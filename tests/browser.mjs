@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { checkControls } from "./controls.mjs";
 import { preview } from "vite";
 import assert from "node:assert/strict";
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
@@ -15,6 +16,7 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(server.resolvedUrls.local[0]);
+  await checkControls(page);
   const { checkWaveform } = await import("./waveform.mjs");
   await checkWaveform(page);
   const click = (text) =>
@@ -118,6 +120,13 @@ try {
   await scope.getByRole("slider", { name: "波形测量游标" }).click();
   assert.equal(await scope.evaluate((el) => el.frame), 16);
   await page.screenshot({ path: "dist/waveform.png", fullPage: true });
+  await click("通用控件");
+  await page.getByRole("slider", { name: "增益" }).press("ArrowRight");
+  assert.equal(
+    await page.locator("edu-parameter").evaluate((el) => el.data.value),
+    1.1,
+  );
+  await page.screenshot({ path: "dist/controls.png", fullPage: true });
   console.log("offline preview OK");
   assert.deepEqual(errors, []);
 } finally {

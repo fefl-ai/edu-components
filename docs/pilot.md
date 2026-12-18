@@ -10,7 +10,7 @@
 |demo 演示|进入后等用户或宿主播放，锁定专业参数，可暂停、逐帧、拖动和重播。使用交互模式同一内核|相同参数和帧的领域结果完全一致，到末帧停止，无隐式循环|
 |roam 漫游|Q 专用。暂停模拟，拖动环绕、右键平移、滚轮缩放，可复位视角|相机操作不写领域数据，退出后保留进度|
 
-切模式自动暂停并保留参数与帧。无自主时间轴的基础件以后使用可回放的示例输入序列。切换接口 setMode(mode)，宿主传入 input.config.mode 初始化。受控模式以 state 为准，宿主收到 edu:intent 后回写。演示期间宿主负责及时响应进度意图。帧编号从 0 开始，界面从 1 开始。重置回到默认参数或传入输入，视角有独立复位按钮。
+切模式自动暂停并保留参数与帧。无自主时间轴的基础件以后使用可回放的示例输入序列。切换接口 setMode(mode)，宿主传入 input.config.mode 初始化。受控模式以 state 为准，宿主收到 edu:intent 后回写。受控演示等待宿主确认进度后再安排下一步。帧编号从 0 开始，界面从 1 开始。重置回到默认参数或传入输入，视角有独立复位按钮。
 
 ## 调用卡
 
@@ -37,7 +37,7 @@ el.play()
 
 信息技术采用浅色仪表面板、深蓝绘图区、青绿主信号、琥珀对照轨迹。代码逐行显示，当前行用箭头和底色双重标记。使用 --edu-surface、--edu-text、--edu-stage、--edu-trace、--edu-mark、--edu-accent、--edu-on-accent、--edu-radius、--edu-font。Q 目前开放 --edu-mat-belt-color，修改后调用 refreshTheme()。预览提供暖色替换样例。
 
-Panel 共享模式、输入与进度控制。Trace 共享程序轨迹视图。五个计算函数可独立测试。当前参数滑块直接复用原生控件；单个样点和执行行按快照统一生成。Q 暂用同一时钟驱动夹爪与输送物体，进入实物建模阶段再按真实机械接口拆出独立机构。波形观察器已可独立注册，尚未发布。
+Panel 共享模式、输入与进度控制。Trace 共享程序轨迹视图。五个计算函数可独立测试。参数与播放控件共用原生滑块和按钮模板；单个样点和执行行按快照统一生成。Q 暂用同一时钟驱动夹爪与输送物体，进入实物建模阶段再按真实机械接口拆出独立机构。波形观察器已可独立注册，尚未发布。
 
 ## 发布前缺口
 
@@ -64,3 +64,24 @@ document.body.append(scope)
 samples 为 2–1024 个有限数值的普通数组，rate 为正采样率（Hz）。第 i 点时刻 i/rate 秒，右端标记为采样窗口终点 N/rate。纵向按绝对峰值缩放，折线仅连接样点。无输入时使用 32 点示例。非法序列发 edu:error 并保留有效图形。不适用不等间隔采集或实时流式分析。
 
 点击或拖动按横轴定位，越界钳制。方向键步进，Home/End 跳至两端。拖动期间 Esc、失焦或 pointercancel 恢复起点。操作游标会暂停演示。默认每 220 ms 推进一步，仅用于观察，不代表采集周期。受控接入时将 state: scope.snapshot() 加入初始输入，监听 edu:intent，用 scope.input = {...input, state: event.detail.payload} 回写，保留原始 data。
+
+## UI01 参数控制与播放控制
+
+从工作区入口 @edu-kit/it/controls 分别调用 registerParameter() 和 registerPlayback()，也可用 register2D() 一次注册。独立实例与学科面板共用 control-views.ts 的两个模板，组合时由面板持有状态和计时器，避免子控件重复发送事件。两件均可独立切换交互与演示。预览中的两个实例相互独立。
+
+```js
+import { registerParameter, registerPlayback } from '@edu-kit/it/controls'
+registerParameter()
+registerPlayback()
+const gain = document.createElement('edu-parameter')
+gain.input = { version: 1, id: 'gain', kind: gain.localName,
+  config: { label: '增益', min: 0, max: 2, step: 0.1 }, data: { value: 1 } }
+const bar = document.createElement('edu-playback')
+bar.input = { version: 1, id: 'steps', kind: bar.localName,
+  config: { mode: 'demo' }, data: { frames: 12 } }
+document.body.append(gain, bar)
+```
+
+- 参数控件适用于等距数值。默认范围 0–100、步长 1。步长为正，范围必须恰好分成 1–100000 步，初值落在刻度上。演示时锁定参数滑块，用播放和进度逐档观察。frame 为从零开始的刻度序号，params.value 为数值。重置回 data.value。
+- 播放控件接受正整数 frames，重置回第 0 帧。默认每步 750 ms，播放前可设置元素 interval。定位和步进按钮暂停播放，到末帧自动停止，重播从头开始，移除后重新挂载保持暂停。
+- 受控时传 state 并按序将 edu:intent 的 detail.payload 回写到 input.state，保留原数据与配置。自动推进每次只请求一帧，未回写时不重复请求。下一步等待时间从确认后起算，不用于严格实时同步。暂停不会撤销已经发出的意图，异步宿主应丢弃过期响应。

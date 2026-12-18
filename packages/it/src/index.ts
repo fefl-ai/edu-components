@@ -1,3 +1,5 @@
+import { registerParameter, registerPlayback } from "./controls";
+export * from "./controls";
 import { WavePanel, registerWaveform } from "./waveform";
 export { Waveform, registerWaveform } from "./waveform";
 import { html } from "lit";
@@ -205,6 +207,8 @@ export class Loops extends Trace {
 }
 export function register2D() {
   registerWaveform();
+  registerParameter();
+  registerPlayback();
   register("edu-signal", Signal);
   register("edu-expression", Expression);
   register("edu-branch", Branch);

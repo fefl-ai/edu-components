@@ -1,3 +1,4 @@
+import { parameters, playback } from "./control-views";
 import { LitElement, css, html } from "lit";
 export type Mode = "interactive" | "demo" | "roam";
 type State = { frame: number; params: Record<string, number>; mode: Mode };
@@ -133,9 +134,17 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
     this.source = structuredClone(v);
     this.mode = mode;
     this.frame = frame;
+    if (this.playing) this.schedule(count ?? this.count);
     return true;
   }
-  private apply(action: string, next: State) {
+  protected changeParameter(key: string, value: number) {
+    this.apply("parameter", {
+      mode: this.mode,
+      frame: 0,
+      params: { ...this.data, [key]: value },
+    });
+  }
+  protected apply(action: string, next: State) {
     if (this.source?.state) {
       this.emit("intent", action, next);
       return;
@@ -160,15 +169,28 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
   }
   play() {
     if (this.mode !== "demo" || this.playing || !this.isConnected) return;
-    if (this.frame === this.count - 1) this.seek(0);
     this.playing = true;
-    this.timer = window.setInterval(() => {
-      this.seek(this.frame + 1);
-      if (this.frame >= this.count - 1) this.pause();
-    }, this.interval);
+    if (this.frame === this.count - 1) this.advance(0);
+    else this.schedule(this.count);
+  }
+  private schedule(count: number) {
+    window.clearTimeout(this.timer);
+    if (this.frame >= count - 1) {
+      this.pause();
+      return;
+    }
+    this.timer = window.setTimeout(
+      () => this.advance(this.frame + 1),
+      this.interval,
+    );
+  }
+  private advance(frame: number) {
+    this.seek(frame);
+    // Controlled playback resumes only when acceptInput commits the next frame.
+    if (this.playing && !this.source?.state) this.schedule(this.count);
   }
   pause() {
-    clearInterval(this.timer);
+    window.clearTimeout(this.timer);
     this.playing = false;
   }
   reset() {
@@ -345,46 +367,8 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
         </div>
       </header>
       ${this.view()}
-      <section>
-        ${this.fields.map(([key, label, min, max, step]) => html`<label>${label}<b>${this.data[key]}</b><input type="range" min=${min} max=${max} step=${step} .value=${String(this.data[key])} ?disabled=${this.mode !== "interactive"} @input=${(e: Event) => this.apply("parameter", { mode: this.mode, frame: 0, params: { ...this.data, [key]: (e.target as HTMLInputElement).valueAsNumber } })} /></label>`)}
-      </section>
-      <footer>
-        <button @click=${() => this.reset()}>重置</button>
-        ${this.mode === "demo" ? html`<button class="primary" @click=${() => (this.playing ? this.pause() : this.play())}>${this.playing ? "暂停" : this.frame === this.count - 1 ? "重播" : "播放"}</button>` : ""}
-        ${
-          this.mode === "roam"
-            ? html`拖动环绕 · 滚轮缩放 · 右键平移`
-            : html` <button
-                  ?disabled=${!this.frame}
-                  @click=${() => {
-                    this.pause();
-                    this.seek(this.frame - 1);
-                  }}
-                >
-                  上一步
-                </button>
-                <input
-                  type="range"
-                  aria-label="进度"
-                  max=${this.count - 1}
-                  .value=${String(this.frame)}
-                  @input=${(e: Event) => {
-                    this.pause();
-                    this.seek((e.target as HTMLInputElement).valueAsNumber);
-                  }}
-                />
-                <span>${this.frame + 1} / ${this.count}</span>
-                <button
-                  ?disabled=${this.frame === this.count - 1}
-                  @click=${() => {
-                    this.pause();
-                    this.seek(this.frame + 1);
-                  }}
-                >
-                  下一步
-                </button>`
-        }
-      </footer>`;
+      ${parameters(this, (key, value) => this.changeParameter(key, value))}
+      ${playback(this)}`;
   }
 }
 export function register(name: string, ctor: CustomElementConstructor) {
