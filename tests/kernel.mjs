@@ -88,8 +88,41 @@ import {
   expression,
   branch,
   loop,
+  whileLoop,
   transport,
 } from "../packages/it/src/kernels.ts";
+test("H01 break retains j without activating a cell in the next row", () => {
+  const frames = loop(2, 4, 2, 0);
+  const next = frames.find((f) => f.line === 0 && f.values.i === 1);
+  assert.deepEqual(next.values, { i: 1, j: 2 });
+  assert.equal(next.cell, undefined);
+  assert.deepEqual(next.cells.slice(0, 4), [
+    "printed",
+    "printed",
+    "break",
+    "blocked",
+  ]);
+  assert.deepEqual(next.out, ["0 0", "0 1"]);
+  assert.deepEqual(frames.at(-1).out, ["0 0", "0 1", "1 0", "1 1"]);
+  assert.equal(frames[0].values.j, undefined);
+  assert.ok(frames[0].cells.every((x) => x === "pending"));
+  const skip = loop(1, 3, 1, 1);
+  assert.deepEqual(skip.at(-1).cells, ["printed", "continue", "printed"]);
+  assert.deepEqual(skip.at(-1).out, ["0 0", "0 2"]);
+});
+test("H01 while checks termination before enforcing the iteration budget", () => {
+  const exact = whileLoop(5, 2, 3);
+  assert.deepEqual(exact.at(-1).out, ["0", "2", "4"]);
+  assert.equal(exact.at(-1).values.i, 6);
+  assert.equal(exact.at(-1).status, "done");
+  assert.equal(whileLoop(0, 0, 1).at(-1).out.length, 0);
+  const stuck = whileLoop(5, 0, 3);
+  assert.equal(stuck.at(-1).status, "limited");
+  assert.deepEqual(stuck.at(-1).out, ["0", "0", "0"]);
+  assert.equal(stuck[1].out.length, 0);
+  assert.equal(whileLoop(6, 1, 2).at(-1).status, "limited");
+  assert.throws(() => whileLoop(1, 1, Infinity), RangeError);
+});
 test("A01 非正弦边界、混叠与临界采样", () => {
   assert.equal(waveform(0.25, 1), 1);
   assert.equal(waveform(0.5, 2), -1);

@@ -52,6 +52,39 @@ try {
     await open(name);
     const panel = page.locator("edu-" + name);
     await panel.waitFor();
+    if (name === "loop") {
+      const end = () => panel.evaluate((el) => el.seek(el.count - 1));
+      const output = () =>
+        panel.locator('output[aria-label="标准输出"]').textContent();
+      const cell = (i, j) =>
+        panel.getByRole("button", { name: new RegExp("i=" + i + ", j=" + j) });
+      await cell(0, 2).click();
+      assert.equal(await output(), "0 0\n0 1");
+      assert.ok(await cell(0, 3).isDisabled());
+      await click("下一步");
+      await panel.getByText(/暂时保留/).waitFor();
+      assert.deepEqual(
+        await panel.locator(".metric output").allTextContents(),
+        ["1", "2"],
+      );
+      await click("for · continue");
+      await cell(0, 3).click();
+      assert.equal(await output(), "0 0\n0 1\n0 3");
+      await click("上一步");
+      assert.equal(await output(), "0 0\n0 1");
+      await end();
+      await page.screenshot({ path: "dist/loop-continue.png", fullPage: true });
+      await click("while");
+      await end();
+      assert.equal(await output(), "0\n1\n2\n3\n4");
+      await panel.getByText(/正常结束/).waitFor();
+      await panel.getByRole("slider", { name: "步长" }).press("Home");
+      await end();
+      await panel.getByText(/保护停止/).waitFor();
+      assert.equal(await output(), Array(8).fill("0").join("\n"));
+      await page.screenshot({ path: "dist/while.png", fullPage: true });
+      await click("重置");
+    }
     if (name === "branch") {
       const end = () => panel.evaluate((el) => el.seek(el.count - 1));
       const output = () => panel.locator("output").textContent();
@@ -92,12 +125,16 @@ try {
       assert.equal(await output(), "2");
       await end();
       assert.equal(await output(), "14");
-      await parse("a != 0 and 10 / a > 2")
-      await panel.getByRole("slider",{name:"变量 a",exact:true}).press("ArrowLeft")
-      await panel.getByRole("slider",{name:"变量 a",exact:true}).press("ArrowLeft")
-      await end()
-      assert.equal(await output(),"False")
-      assert.ok(await panel.locator("svg").getByText("已跳过").count()>0)
+      await parse("a != 0 and 10 / a > 2");
+      await panel
+        .getByRole("slider", { name: "变量 a", exact: true })
+        .press("ArrowLeft");
+      await panel
+        .getByRole("slider", { name: "变量 a", exact: true })
+        .press("ArrowLeft");
+      await end();
+      assert.equal(await output(), "False");
+      assert.ok((await panel.locator("svg").getByText("已跳过").count()) > 0);
       await parse('2 + "3"');
       await end();
       assert.equal(await output(), "TYPE");
@@ -235,6 +272,39 @@ try {
     1.1,
   );
   await page.screenshot({ path: "dist/controls.png", fullPage: true });
+  await open("loop");
+  const offlineLoop = page.locator("edu-loop");
+  assert.deepEqual(
+    await offlineLoop.evaluate(async (el) => {
+      const input = {
+        version: 1,
+        id: "controlled-loop",
+        kind: "edu-loop",
+        config: {},
+        data: { kind: 1, limit: 4, increment: 2, budget: 2 },
+      };
+      el.input = input;
+      el.input = { ...input, state: el.snapshot() };
+      let state,
+        events = 0;
+      el.addEventListener("edu:intent", (e) => {
+        state = e.detail.payload;
+        events++;
+      });
+      el.seek(el.count - 1);
+      const before = el.frame;
+      await new Promise((resolve) => setTimeout(resolve, 60));
+      el.input = { ...input, state };
+      await el.updateComplete;
+      return [
+        before,
+        events,
+        el.shadowRoot.querySelector("output[aria-label]").textContent,
+        el.trace()[el.frame].status,
+      ];
+    }),
+    [0, 1, "0\n2", "done"],
+  );
   console.log("offline preview OK");
   assert.deepEqual(errors, []);
 } finally {

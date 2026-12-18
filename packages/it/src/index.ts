@@ -1,3 +1,5 @@
+import { Loops } from "./loop-panel";
+export { Loops } from "./loop-panel";
 import { registerParameter, registerPlayback } from "./controls";
 export * from "./controls";
 import { WavePanel, registerWaveform } from "./waveform";
@@ -13,8 +15,6 @@ import {
   sample,
   branch,
   scenarios,
-  loop,
-  type Frame,
 } from "./kernels";
 type Fields = Panel["fields"];
 function metric(k: string, v: string | number) {
@@ -98,50 +98,6 @@ export class Signal extends WavePanel {
       >`;
   }
 }
-abstract class Trace extends Panel {
-  abstract trace(): Frame[];
-  abstract code(): string[];
-  get count() {
-    return this.trace().length;
-  }
-  view() {
-    const f = this.trace()[this.frame];
-    return html`<article>
-      <pre>
-${this.code().map((line, i) => html`<div class=${i === f.line ? "active" : ""}>${i === f.line ? "▶" : " "} ${i + 1} ${line}</div>`)}</pre>
-      <aside>
-        <small>第 ${f.line + 1} 行</small><strong>${f.label}</strong>
-        <div class="row">
-          ${Object.entries(f.values).map(([k, v]) => metric(k, v))}
-        </div>
-        <small>标准输出</small
-        ><output style="white-space:pre-wrap;max-height:145px;overflow:auto"
-          >${f.out.join("\n") || "—"}</output
-        >
-        ${
-          this instanceof Loops
-            ? html`<div
-                  style="display:grid;grid-template-columns:repeat(${this.data.cols},1fr);gap:3px"
-                >
-                  ${Array.from(
-                    { length: this.data.rows * this.data.cols },
-                    (_, k) => {
-                      const i = Math.floor(k / this.data.cols),
-                        j = k % this.data.cols;
-                      return html`<span
-                        style="text-align:center;border:1px solid var(--line);outline:${i === f.values.i && j === f.values.j ? "2px solid var(--ink)" : "none"}"
-                        >${f.out.includes(i + " " + j) ? "✓" : "·"}</span
-                      >`;
-                    },
-                  )}
-                </div>
-                <small>行 i · 列 j · ✓ 已输出</small>`
-            : ""
-        }
-      </aside>
-    </article>`;
-  }
-}
 export class Branch extends Panel {
   title = "条件分支";
   fields: Fields = [
@@ -175,11 +131,19 @@ export class Branch extends Panel {
     const { conditions, outputs } = scenarios[scenario];
     const f = this.trace()[this.frame];
     const row = (line: number, content: unknown) =>
-      html`<div class=${f.line===line?"active":""} style="white-space:pre-wrap;overflow-wrap:anywhere">${[f.line===line?"▶":" "," ",line+1,"  ",content]}</div>`;
+      html`<div
+        class=${f.line === line ? "active" : ""}
+        style="white-space:pre-wrap;overflow-wrap:anywhere"
+      >
+        ${[f.line === line ? "▶" : " ", " ", line + 1, "  ", content]}
+      </div>`;
     const condition = (text: string, line: number) => {
-      if(f.skipped.length&&line===1){
-        const start=Math.min(...f.skipped)
-        return html`${text.slice(0,start)}<s style="color:var(--edu-mark,#ffbe71)">${text.slice(start)}</s>`
+      if (f.skipped.length && line === 1) {
+        const start = Math.min(...f.skipped);
+        return html`${text.slice(0, start)}<s
+            style="color:var(--edu-mark,#ffbe71)"
+            >${text.slice(start)}</s
+          >`;
       }
       if (f.at === undefined || line !== f.line) return text;
       const at = f.at;
@@ -207,29 +171,6 @@ ${row(0, scenario ? "x = " + x : "x, threshold = " + x + ", " + threshold)}${out
       <p>
         ${scenario ? "将 x 设为 0、4、5，比较右侧是否执行，以及最终进入哪条分支。" : "将 x 调到阈值两侧，再试试恰好相等时的路径。"}
       </p>`;
-  }
-}
-export class Loops extends Trace {
-  title = "嵌套循环";
-  fields: Fields = [
-    ["rows", "外层次数", 1, 6, 1, 3],
-    ["cols", "内层次数", 1, 6, 1, 4],
-    ["stop", "触发值 j", 0, 6, 1, 2],
-    ["skip", "0 退出 / 1 跳过", 0, 1, 1, 0],
-  ];
-  trace() {
-    const { rows, cols, stop, skip } = this.data;
-    return loop(rows, cols, stop, skip);
-  }
-  code() {
-    const { rows, cols, stop, skip } = this.data;
-    return [
-      "for i in range(" + rows + "):",
-      "    for j in range(" + cols + "):",
-      "        if j == " + stop + ":",
-      "            " + (skip ? "continue" : "break"),
-      "        print(i, j)",
-    ];
   }
 }
 export function register2D() {

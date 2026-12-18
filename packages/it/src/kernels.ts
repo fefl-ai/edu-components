@@ -140,12 +140,43 @@ export function branch(
   record(2 + chosen * 2, "仅执行命中的分支", undefined, [outputs[chosen]]);
   return frames;
 }
+export type Cell = "pending" | "printed" | "break" | "continue" | "blocked";
+export type LoopFrame = Frame & {
+  cell?: number;
+  cells: Cell[];
+  status: "running" | "done" | "limited";
+};
+
+// Copy every mutable collection at the instruction boundary so seeking never replays side effects.
+function recorder(size: number) {
+  const frames: LoopFrame[] = [];
+  const values: Frame["values"] = {};
+  const out: string[] = [];
+  const cells: Cell[] = Array(size).fill("pending");
+  function add(
+    line: number,
+    label: string,
+    cell?: number,
+    status: LoopFrame["status"] = "running",
+  ) {
+    frames.push({
+      line,
+      label,
+      cell,
+      status,
+      values: { ...values },
+      out: [...out],
+      cells: [...cells],
+    });
+  }
+  return { frames, values, out, cells, add };
+}
 export function loop(
   rows: number,
   cols: number,
   stop: number,
   skip: number,
-): Frame[] {
+): LoopFrame[] {
   if (
     ![rows, cols, stop, skip].every(Number.isInteger) ||
     rows < 1 ||
@@ -157,26 +188,78 @@ export function loop(
     ![0, 1].includes(skip)
   )
     throw RangeError("循环参数越界");
-  const list: Frame[] = [],
-    out: string[] = [];
+  const { frames, values, out, cells, add } = recorder(rows * cols);
   for (let i = 0; i < rows; i++) {
-    list.push({ line: 0, label: "外层迭代", values: { i }, out: [...out] });
+    values.i = i;
+    add(0, i === 0 ? "进入外层，j 尚未赋值" : "外层更新 i，j 暂时保留上轮的值");
     for (let j = 0; j < cols; j++) {
-      const values = { i, j };
-      const push = (line: number, label: string) =>
-        list.push({ line, label, values, out: [...out] });
-      push(1, "内层迭代");
-      push(2, "j == " + stop + " → " + (j === stop ? "True" : "False"));
-      if (j === stop) {
-        push(3, skip ? "跳过本次内层迭代" : "退出当前内层循环");
+      const cell = i * cols + j;
+      values.j = j;
+      add(1, "内层赋值 j = " + j, cell);
+      const hit = evaluateExpression("j == stop", { j, stop }).value;
+      add(2, `${j} == ${stop} → ${hit ? "True" : "False"}`, cell);
+      if (hit) {
+        cells[cell] = skip ? "continue" : "break";
+        if (!skip) cells.fill("blocked", cell + 1, (i + 1) * cols);
+        add(
+          3,
+          skip ? "continue 跳过本次输出" : "break 只退出当前内层循环",
+          cell,
+        );
         if (skip) continue;
         break;
       }
+      cells[cell] = "printed";
       out.push(i + " " + j);
-      push(4, "追加输出");
+      add(4, `输出 ${i} ${j}`, cell);
     }
   }
-  return list;
+  add(0, "外层循环结束，保留最后一次赋值", undefined, "done");
+  return frames;
+}
+export function whileLoop(
+  limit: number,
+  increment: number,
+  budget: number,
+): LoopFrame[] {
+  if (
+    ![limit, increment, budget].every(Number.isInteger) ||
+    limit < 0 ||
+    limit > 20 ||
+    increment < 0 ||
+    increment > 5 ||
+    budget < 1 ||
+    budget > 20
+  )
+    throw RangeError("while 参数越界");
+  const { frames, values, out, cells, add } = recorder(budget);
+  let i = 0;
+  values.i = i;
+  add(0, "初始化 i = 0");
+  for (let k = 0; k <= budget; k++) {
+    const hit = evaluateExpression("i < limit", { i, limit }).value;
+    if (!hit) {
+      add(1, `${i} < ${limit} → False，循环结束`, undefined, "done");
+      break;
+    }
+    if (k === budget) {
+      add(
+        1,
+        `${i} < ${limit} 仍成立，已达 ${budget} 次上限，停止模拟`,
+        undefined,
+        "limited",
+      );
+      break;
+    }
+    add(1, `${i} < ${limit} → True，进入第 ${k + 1} 轮`, k);
+    cells[k] = "printed";
+    out.push(String(i));
+    add(2, "输出 " + i, k);
+    i += increment;
+    values.i = i;
+    add(3, increment ? `计数器更新为 ${i}` : "步长为 0，计数器未改变", k);
+  }
+  return frames;
 }
 export function transport(speed: number, delay: number, time: number) {
   if (

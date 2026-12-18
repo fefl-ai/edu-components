@@ -21,7 +21,7 @@
 |edu-signal|A 观察采样、量化、混叠和重建。shape 0 正弦、1 三角、2 方波，hz 1–12、rate 4–64、bits 1–8|固定 1 秒，均匀量化，对量化样点作实傅里叶周期插值，不承诺还原唯一原信号|
 |edu-expression|E 编辑表达式、点击节点和回放。a、b、c 为 −10 到 10 的整数|受限语法，见 E01|
 |edu-branch|G 阈值判断与短路。x 和 threshold 0–100，scenario 0–2|三种预设分支，条件自定义见表达式组件|
-|edu-loop|H 内外层次数 rows、cols 1–6，触发值 stop 0–6，skip 0 退出、1 跳过|固定双层 for，非完整 Python 解释器|
+|edu-loop|H 循环调试器。kind 0 为嵌套 for，1 为 while|预设轨迹，参数与保护规则见 H01|
 |edu-sorter|Q 时序验证。speed 0–0.8 步长 0.05 m/s，delay 1–3 步长 0.1 s|4 秒、25 个模拟步/秒。程序化示意模型，不含真实传感器、物理碰撞或实物复刻|
 
 ```js
@@ -37,7 +37,7 @@ el.play()
 
 信息技术采用浅色仪表面板、深蓝绘图区、青绿主信号、琥珀对照轨迹。代码逐行显示，当前行用箭头和底色双重标记。使用 --edu-surface、--edu-text、--edu-stage、--edu-trace、--edu-mark、--edu-accent、--edu-on-accent、--edu-radius、--edu-font。Q 目前开放 --edu-mat-belt-color，修改后调用 refreshTheme()。预览提供暖色替换样例。
 
-Panel 共享模式、输入与进度控制。Trace 共享程序轨迹视图。五个计算函数可独立测试。参数与播放控件共用原生滑块和按钮模板；单个样点和执行行按快照统一生成。Q 暂用同一时钟驱动夹爪与输送物体，进入实物建模阶段再按真实机械接口拆出独立机构。波形观察器已可独立注册，尚未发布。
+Panel 共享模式、输入与进度控制。循环组件使用 LoopFrame 记录逐步状态。五个计算函数可独立测试。参数与播放控件共用原生滑块和按钮模板；单个样点和执行行按快照统一生成。Q 暂用同一时钟驱动夹爪与输送物体，进入实物建模阶段再按真实机械接口拆出独立机构。波形观察器已可独立注册，尚未发布。
 
 ## 发布前缺口
 
@@ -108,3 +108,21 @@ document.body.append(el)
 [分支演示](http://127.0.0.1:5173/#branch) 使用 data.scenario 选择案例。0 为阈值判断，1 为 x != 0 and 10 / x > 2，2 为 x == 0 or 10 / x > 2。交互从阈值切换到短路时将 x 置零，短路之间切换保留 x，返回阈值时取相等值。演示时锁定案例。进入短路后，划线表示未求值。paths 记录每条路径状态，skipped 记录跳过节点的源码偏移。旧版帧号不适用。
 
 E01 与 G01 共享受限内核。可在表达式组件自行输入条件。先完整检查语法，再按需计算。支持 True、False、==、!=、数字大小比较、not、and、or。比较先于 not，not 先于 and，and 先于 or。and 和 or 返回决定结果的操作数，等值判断使用严格相等。连续比较请拆成两个比较式用 and 连接。未实现完整 Python 类型转换和任意分支脚本。
+
+## H01 循环调试器
+
+[打开循环调试器](http://127.0.0.1:5173/#loop)。原标签与输入继续可用，新增帧后旧帧号不适合直接复用。data.kind 决定循环类型，与外层 kind 的组件标签不同。
+
+- data.kind=0（默认）。rows、cols 各 1–6，stop 为 0–6，skip 为 0 时 break，为 1 时 continue。stop 大于等于 cols 则不触发。外层更新 i 时保留上次 j，但不标记新的内层格子。点击格子定位输出或控制指令，被 break 阻断的格子不可选。
+- data.kind=1。i 从 0 开始，条件 i < limit，输出后递增 increment。limit 为 0–20，increment 为 0–5，budget 为 1–20，均为整数。每轮先判断条件，仅在条件仍真且已用完次数时保护停止。上限按循环体执行次数计，不按展示帧计。保护停止不代表已证明死循环。
+- 面板和内核使用相同快照。loop 与 whileLoop 返回每步行号、变量、输出、副本矩阵和状态 running、done 或 limited。矩阵与代码共享同一帧索引，暂不单独注册。使用工作区 @edu-kit/it/kernels 可直接获取轨迹。
+
+```js
+import { register2D } from '@edu-kit/it'
+register2D()
+const el = document.createElement('edu-loop')
+el.input = {version:1,id:'counter',kind:'edu-loop',config:{mode:'demo'},
+  data:{kind:1,limit:5,increment:0,budget:8}}
+document.body.append(el)
+el.play()
+```
