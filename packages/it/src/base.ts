@@ -1,15 +1,24 @@
 import { LitElement, css, html } from "lit";
 export type Mode = "interactive" | "demo" | "roam";
 type State = { frame: number; params: Record<string, number>; mode: Mode };
-type Input = {
+export type Input<D = Record<string, number>> = {
   version: 1;
   id: string;
   kind: string;
   config: { mode?: Mode };
-  data: Record<string, number>;
+  data: D;
   state?: State;
 };
-export abstract class Panel extends LitElement {
+function numericInput(input: Input<unknown>): input is Input {
+  const data = input?.data;
+  return (
+    !!data &&
+    typeof data === "object" &&
+    !Array.isArray(data) &&
+    Object.values(data).every(Number.isFinite)
+  );
+}
+export abstract class Panel<D = Record<string, number>> extends LitElement {
   static properties = {
     mode: { reflect: true },
     frame: { state: true },
@@ -65,7 +74,18 @@ export abstract class Panel extends LitElement {
       }),
     );
   }
-  set input(v: Input) {
+  set input(v: Input<D>) {
+    if (!numericInput(v)) {
+      this.emit("error", "validate", {
+        code: "INPUT",
+        path: "data",
+        message: "参数必须是有限数值",
+      });
+      return;
+    }
+    this.acceptInput(v);
+  }
+  protected acceptInput(v: Input, count?: number) {
     const p = v?.state?.params ?? v?.data;
     const mode = v?.state?.mode ?? v?.config?.mode ?? "interactive";
     const frame = v?.state?.frame ?? 0;
@@ -96,23 +116,24 @@ export abstract class Panel extends LitElement {
         path: "input",
         message: "请检查标识、模式与参数范围",
       });
-      return;
+      return false;
     }
     const old = this.params;
     this.params = { ...p };
-    if (frame >= this.count) {
+    if (frame >= (count ?? this.count)) {
       this.params = old;
       this.emit("error", "validate", {
         code: "RANGE",
         path: "state.frame",
         message: "帧超出范围",
       });
-      return;
+      return false;
     }
     if (mode !== this.mode || !v.state) this.pause();
     this.source = structuredClone(v);
     this.mode = mode;
     this.frame = frame;
+    return true;
   }
   private apply(action: string, next: State) {
     if (this.source?.state) {

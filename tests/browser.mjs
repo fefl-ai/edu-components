@@ -15,6 +15,8 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(server.resolvedUrls.local[0]);
+  const { checkWaveform } = await import("./waveform.mjs");
+  await checkWaveform(page);
   const click = (text) =>
     page.getByRole("button", { name: text, exact: true }).click();
   for (const [i, name] of [
@@ -111,6 +113,11 @@ try {
   await page.locator("nav button").nth(4).click();
   await page.locator("edu-sorter canvas").waitFor();
   assert.ok(await page.locator("edu-sorter").evaluate((p) => !!p.draw));
+  await click("波形观察器");
+  const scope = page.locator("edu-waveform");
+  await scope.getByRole("slider", { name: "波形测量游标" }).click();
+  assert.equal(await scope.evaluate((el) => el.frame), 16);
+  await page.screenshot({ path: "dist/waveform.png", fullPage: true });
   console.log("offline preview OK");
   assert.deepEqual(errors, []);
 } finally {

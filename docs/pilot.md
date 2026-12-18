@@ -37,7 +37,7 @@ el.play()
 
 信息技术采用浅色仪表面板、深蓝绘图区、青绿主信号、琥珀对照轨迹。代码逐行显示，当前行用箭头和底色双重标记。使用 --edu-surface、--edu-text、--edu-stage、--edu-trace、--edu-mark、--edu-accent、--edu-on-accent、--edu-radius、--edu-font。Q 目前开放 --edu-mat-belt-color，修改后调用 refreshTheme()。预览提供暖色替换样例。
 
-Panel 共享模式、输入与进度控制。Trace 共享程序轨迹视图。五个计算函数可独立测试。当前参数滑块直接复用原生控件；单个样点和执行行按快照统一生成。Q 暂用同一时钟驱动夹爪与输送物体，进入实物建模阶段再按真实机械接口拆出独立机构。当前未独立发布 UI 原子件。
+Panel 共享模式、输入与进度控制。Trace 共享程序轨迹视图。五个计算函数可独立测试。当前参数滑块直接复用原生控件；单个样点和执行行按快照统一生成。Q 暂用同一时钟驱动夹爪与输送物体，进入实物建模阶段再按真实机械接口拆出独立机构。波形观察器已可独立注册，尚未发布。
 
 ## 发布前缺口
 
@@ -46,3 +46,21 @@ Panel 共享模式、输入与进度控制。Trace 共享程序轨迹视图。�
 ## A01 测量约定
 
 样点取 [0,1) 秒，量化覆盖 [−1,1] 含端点，正中值向上取整。误差读数为选中点的绝对误差与全体样点的均方根误差。基频折叠显示与最近采样率整数倍的频差绝对值，不代表完整频谱。偶数样点的奈奎斯特项取余弦。紫色虚线可通过 --edu-fit 改色，方波跳变附近可能出现振铃。例：采样率 8 Hz 时切换 2 Hz 与 10 Hz 正弦，比较码字和重建曲线。
+
+## A02 独立波形观察器
+
+适用于等间隔单通道测量序列。只需波形时使用独立入口，register2D() 也会注册。信号实验台与观察器复用 WavePanel 的 SVG 和指针处理，避免嵌套两套进度和重复事件。
+
+```js
+import { registerWaveform } from '@edu-kit/it/waveform'
+registerWaveform()
+const scope = document.createElement('edu-waveform')
+const input = { version: 1, id: 'sensor', kind: 'edu-waveform',
+  config: {mode: 'interactive'}, data: {samples: [0, 1, 0, -1], rate: 4} }
+scope.input = input
+document.body.append(scope)
+```
+
+samples 为 2–1024 个有限数值的普通数组，rate 为正采样率（Hz）。第 i 点时刻 i/rate 秒，右端标记为采样窗口终点 N/rate。纵向按绝对峰值缩放，折线仅连接样点。无输入时使用 32 点示例。非法序列发 edu:error 并保留有效图形。不适用不等间隔采集或实时流式分析。
+
+点击或拖动按横轴定位，越界钳制。方向键步进，Home/End 跳至两端。拖动期间 Esc、失焦或 pointercancel 恢复起点。操作游标会暂停演示。默认每 220 ms 推进一步，仅用于观察，不代表采集周期。受控接入时将 state: scope.snapshot() 加入初始输入，监听 edu:intent，用 scope.input = {...input, state: event.detail.payload} 回写，保留原始 data。

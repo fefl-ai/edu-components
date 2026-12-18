@@ -1,4 +1,6 @@
-import { html, svg } from "lit";
+import { WavePanel, registerWaveform } from "./waveform";
+export { Waveform, registerWaveform } from "./waveform";
+import { html } from "lit";
 import { Panel, register } from "./base";
 import {
   waveform,
@@ -16,7 +18,7 @@ function metric(k: string, v: string | number) {
     <small>${k}</small><output>${v}</output>
   </div>`;
 }
-export class Signal extends Panel {
+export class Signal extends WavePanel {
   title = "信号数字化";
   interval = 220;
   fields: Fields = [
@@ -47,7 +49,15 @@ export class Signal extends Panel {
     const rms = Math.sqrt(
       pts.reduce((sum, p) => sum + (p.value - p.quantized) ** 2, 0) / rate,
     );
-    return { wave, steps, curve, pts, y, rms };
+    return {
+      wave,
+      steps: "M30 " + y(pts[0].quantized) + steps + "H750",
+      curve,
+      pts,
+      y,
+      rms,
+      duration: 1,
+    };
   }
   private plot?: ReturnType<Signal["buildPlot"]>;
   private key = "";
@@ -58,7 +68,7 @@ export class Signal extends Panel {
       this.plot = this.buildPlot(this.data);
       this.key = key;
     }
-    const { wave, steps, curve, pts, y, rms } = this.plot;
+    const { pts, rms } = this.plot;
     const p = pts[this.frame];
     return html`<div class="stage">
         <div class="row" style="padding:12px 20px 0;font-size:14px">
@@ -66,55 +76,9 @@ export class Signal extends Panel {
           ><span style="color:var(--edu-mark,#ffb85e)">▰ 量化保持</span
           ><span style="color:var(--edu-fit,#d3afff)">┄ 量化样点周期重建</span>
         </div>
-        <svg
-          viewBox="0 0 780 300"
-          role="img"
-          aria-label="原信号、量化阶梯与周期重建"
-        >
-          <defs>
-            <pattern
-              id="grid"
-              width="30"
-              height="26"
-              patternUnits="userSpaceOnUse"
-              y="12"
-            >
-              <path d="M30 0H0V26" fill="none" stroke="#ffffff26" />
-            </pattern>
-          </defs>
-          <rect x="30" y="12" width="720" height="260" fill="url(#grid)" />
-          <path d="M30 142H750" stroke="#ffffff50" />
-          <polyline
-            points=${wave}
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2.6"
-          />
-          <path
-            d=${"M30 " + y(pts[0].quantized) + steps + "H750"}
-            stroke="var(--edu-mark,#ffb85e)"
-            stroke-width="2"
-            fill="none"
-          />
-          <polyline
-            points=${curve}
-            fill="none"
-            stroke="var(--edu-fit,#d3afff)"
-            stroke-width="2.4"
-            stroke-dasharray="6 4"
-          />
-          ${pts.map((d, i) => svg`<circle cx=${30 + 720 * d.t} cy=${y(d.value)} r=${i === this.frame ? 7 : 3} fill="currentColor"/>`)}
-          <path
-            d=${"M" + (30 + 720 * p.t) + " 12V272"}
-            stroke="white"
-            stroke-dasharray="5 4"
-          />
-          <g fill="white" font-size="14">
-            <text x="30" y="289">0 s</text>
-            <text x="724" y="289">1 s</text>
-          </g>
-        </svg>
+        ${this.chart(this.plot)}
       </div>
+      <small>点击或拖动测量 · 方向键逐点移动 · Esc 取消拖动</small>
       <div class="row">
         ${metric("采样时刻 · s", p.t.toFixed(3))}${metric("原始值", p.value.toFixed(3))}${metric("量化值", p.quantized.toFixed(3))}${metric("码字 · " + 2 ** bits + " 级", p.binary)}${metric("绝对误差", Math.abs(p.value - p.quantized).toFixed(3))}
       </div>
@@ -240,6 +204,7 @@ export class Loops extends Trace {
   }
 }
 export function register2D() {
+  registerWaveform();
   register("edu-signal", Signal);
   register("edu-expression", Expression);
   register("edu-branch", Branch);

@@ -2,8 +2,15 @@ import { register2D } from "./packages/it/src/index";
 register2D();
 const nav = document.querySelector("nav")!,
   preview = document.querySelector("#preview")!;
-const names = ["signal", "expression", "branch", "loop", "sorter"];
-const titles = ["A　信号", "E　求值", "G　分支", "H　循环", "Q　分拣"];
+const names = ["signal", "expression", "branch", "loop", "sorter", "waveform"];
+const titles = [
+  "A　信号",
+  "E　求值",
+  "G　分支",
+  "H　循环",
+  "Q　分拣",
+  "波形观察器",
+];
 const tabs = names.map((name, i) => {
   const btn = document.createElement("button");
   btn.textContent = titles[i];
