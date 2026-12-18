@@ -6,10 +6,10 @@ export function parameters(
   panel: Panel<unknown>,
   change: (key: string, value: number) => void,
 ) {
-  if (!panel.fields.length) return null;
+  if (!panel.parameterFields.length) return null;
   const values = panel.data;
   return html`<section>
-    ${panel.fields.map(
+    ${panel.parameterFields.map(
       ([key, label, min, max, step]) =>
         html` <label
           >${label}<b>${values[key]}</b>

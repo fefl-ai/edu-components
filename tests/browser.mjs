@@ -52,6 +52,26 @@ try {
     await open(name);
     const panel = page.locator("edu-" + name);
     await panel.waitFor();
+    if (name === "branch") {
+      const end = () => panel.evaluate((el) => el.seek(el.count - 1));
+      const output = () => panel.locator("output").textContent();
+      await end();
+      assert.equal(await output(), "等于");
+      await click("and 短路");
+      await end();
+      assert.equal(await output(), "不满足");
+      await panel.getByText(/未执行除法/).waitFor();
+      await page.screenshot({ path: "dist/short-circuit.png", fullPage: true });
+      await panel.evaluate((el) => el.seek(0));
+      assert.equal(await panel.getByText(/未执行除法/).count(), 0);
+      await click("or 短路");
+      await end();
+      assert.equal(await output(), "满足");
+      await panel.getByRole("slider", { name: "输入 x" }).press("ArrowRight");
+      await end();
+      assert.equal(await panel.getByText(/未执行除法/).count(), 0);
+      await click("重置");
+    }
     if (name === "expression") {
       const editor = panel.getByRole("textbox");
       const parse = async (src) => {
@@ -72,6 +92,12 @@ try {
       assert.equal(await output(), "2");
       await end();
       assert.equal(await output(), "14");
+      await parse("a != 0 and 10 / a > 2")
+      await panel.getByRole("slider",{name:"变量 a",exact:true}).press("ArrowLeft")
+      await panel.getByRole("slider",{name:"变量 a",exact:true}).press("ArrowLeft")
+      await end()
+      assert.equal(await output(),"False")
+      assert.ok(await panel.locator("svg").getByText("已跳过").count()>0)
       await parse('2 + "3"');
       await end();
       assert.equal(await output(), "TYPE");

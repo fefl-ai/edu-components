@@ -1,7 +1,8 @@
-export type Value = number | string;
+export type Value = number | string | boolean;
 export type ExprNode = { token: string; at: number; children: ExprNode[] };
 export type Step = {
   node: ExprNode;
+  skipped: number[];
   values: Record<number, Value>;
   label: string;
 };
@@ -23,12 +24,25 @@ class Problem extends Error {
     this.issue = { code, at, message };
   }
 }
-const power: Record<string, number> = { "+": 1, "-": 1, "*": 2, "/": 2 };
+const power: Record<string, number> = {
+  or: 1,
+  and: 2,
+  "==": 4,
+  "!=": 4,
+  "<": 4,
+  ">": 4,
+  "<=": 4,
+  ">=": 4,
+  "+": 5,
+  "-": 5,
+  "*": 6,
+  "/": 6,
+};
 function parse(source: string) {
   if (source.length > 120)
     throw new Problem("LIMIT", 120, "最多输入 120 个字符");
   const pattern =
-    /\s+|[A-Za-z_]\w*|\d+(?:\.\d*)?|\.\d+|"[^"\\\r\n]*"|'[^'\\\r\n]*'|[()+*/-]/y;
+    /\s+|[A-Za-z_]\w*|\d+(?:\.\d*)?|\.\d+|"[^"\\\r\n]*"|'[^'\\\r\n]*'|==|!=|<=|>=|[<>()+*/-]/y;
   let cursor = 0,
     nodes = 0;
   function next() {
@@ -58,16 +72,32 @@ function parse(source: string) {
         throw new Problem("SYNTAX", look.at, "需要右括号 )");
       take();
     } else {
-      if (!head.token || [")", "*", "/"].includes(head.token))
+      if (
+        !head.token ||
+        head.token === ")" ||
+        (Object.hasOwn(power, head.token) &&
+          !["-", "+"].includes(head.token)) ||
+        (head.token === "not" && min > 3)
+      )
         throw new Problem("SYNTAX", head.at, "需要数字、变量或括号内的表达式");
       nodes++;
       left = {
         ...head,
-        children: ["-", "+"].includes(head.token) ? [read(3)] : [],
+        children: ["-", "+"].includes(head.token)
+          ? [read(7)]
+          : head.token === "not"
+            ? [read(3)]
+            : [],
       };
     }
+    let compared = false;
     while (Object.hasOwn(power, look.token) && power[look.token] >= min) {
       const op = take();
+      if (power[op.token] === 4) {
+        if (compared)
+          throw new Problem("SYNTAX", op.at, "请用 and 连接两个比较式");
+        compared = true;
+      }
       nodes++;
       left = { ...op, children: [left, read(power[op.token] + 1)] };
     }
@@ -85,17 +115,43 @@ export function evaluateExpression(
 ): Evaluation {
   const steps: Step[] = [];
   const values: Record<number, Value> = {};
+  const skipped: number[] = [];
+  function skip(n: ExprNode) {
+    skipped.push(n.at);
+    n.children.forEach(skip);
+  }
   let root: ExprNode | undefined;
   function visit(node: ExprNode): Value {
     const { token, at, children } = node;
-    const args = children.map(visit);
+    const args: Value[] = [];
+    if (children.length) args.push(visit(children[0]));
+    const short =
+      (token === "and" && !args[0]) || (token === "or" && !!args[0]);
+    if (short) skip(children[1]);
+    else if (children.length === 2) args.push(visit(children[1]));
     const [a, b] = args;
     let value: Value;
     if (!args.length) {
       if (/^["']/.test(token)) value = token.slice(1, -1);
       else if (/^[.\d]/.test(token)) value = Number(token);
+      else if (token === "True" || token === "False") value = token === "True";
       else if (Object.hasOwn(bindings, token)) value = bindings[token];
       else throw new Problem("NAME", at, "未定义变量 " + token);
+    } else if (token === "and" || token === "or") value = short ? a : b;
+    else if (token === "not") value = !a;
+    else if (token === "==" || token === "!=")
+      value = token === "==" ? a === b : a !== b;
+    else if (power[token] === 4) {
+      if (typeof a !== "number" || typeof b !== "number")
+        throw new Problem("TYPE", at, "大小比较仅支持数字");
+      value =
+        token === "<"
+          ? a < b
+          : token === ">"
+            ? a > b
+            : token === "<="
+              ? a <= b
+              : a >= b;
     } else if (token === "+" && typeof a === "string" && typeof b === "string")
       value = a + b;
     else {
@@ -115,17 +171,22 @@ export function evaluateExpression(
         value = a / b;
       }
     }
-    if (typeof value !== "string" && !Number.isFinite(value))
+    if (typeof value === "number" && !Number.isFinite(value))
       throw new Problem("LIMIT", at, "结果超出有限数值范围");
     values[at] = value;
-    const show = (v: Value) => JSON.stringify(v);
-    const part =
-      args.length === 2
-        ? show(a) + " " + token + " " + show(b)
-        : args.length
-          ? token + show(a)
-          : "读取 " + token;
+    const show = (v: Value) =>
+      typeof v === "boolean" ? (v ? "True" : "False") : JSON.stringify(v);
+    const part = short
+      ? show(a) + " " + token + " …（短路，跳过右侧）"
+      : token === "not"
+        ? "not " + show(a)
+        : args.length === 2
+          ? show(a) + " " + token + " " + show(b)
+          : args.length
+            ? token + show(a)
+            : "读取 " + token;
     steps.push({
+      skipped: [...skipped],
       node,
       values: { ...values },
       label: part + " → " + show(value),

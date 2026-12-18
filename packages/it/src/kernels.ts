@@ -65,7 +65,8 @@ export function expression(a: number, b: number, group: number): Frame[] {
   return result.steps.map((step, index) => {
     const done = index === result.steps.length - 1;
     const values: Frame["values"] = { a, b };
-    values[done ? "c" : "中间值"] = step.values[step.node.at];
+    const v = step.values[step.node.at];
+    values[done ? "c" : "中间值"] = typeof v === "boolean" ? String(v) : v;
     return {
       line: done ? 3 : 2,
       label: step.label,
@@ -74,33 +75,70 @@ export function expression(a: number, b: number, group: number): Frame[] {
     };
   });
 }
-export function branch(x: number, threshold: number): Frame[] {
-  const values = { x, threshold };
-  const list: Frame[] = [
-    { line: 0, label: "读取输入", values, out: [] },
-    {
-      line: 1,
-      label: "x > threshold → " + (x > threshold ? "True" : "False"),
-      values,
-      out: [],
-    },
-  ];
-  if (x <= threshold)
-    list.push({
-      line: 3,
-      label: "x == threshold → " + (x === threshold ? "True" : "False"),
-      values,
-      out: [],
+export const scenarios = [
+  {
+    name: "阈值判断",
+    conditions: ["x > threshold", "x == threshold"],
+    outputs: ["高于", "等于", "低于"],
+  },
+  {
+    name: "and 短路",
+    conditions: ["x != 0 and 10 / x > 2"],
+    outputs: ["满足", "不满足"],
+  },
+  {
+    name: "or 短路",
+    conditions: ["x == 0 or 10 / x > 2"],
+    outputs: ["满足", "不满足"],
+  },
+];
+type BranchFrame = Frame & { paths: string[]; at?: number; skipped: number[] };
+export function branch(
+  x: number,
+  threshold: number,
+  scenario = 0,
+): BranchFrame[] {
+  const { conditions, outputs } = scenarios[scenario];
+  const paths: string[] = outputs.map(() => "待判断");
+  const frames: BranchFrame[] = [];
+  let skipped: number[] = [];
+  const record = (
+    line: number,
+    label: string,
+    at?: number,
+    out: string[] = [],
+  ) => {
+    frames.push({
+      line,
+      label,
+      at,
+      out,
+      values: { x, threshold },
+      paths: [...paths],
+      skipped: [...skipped],
     });
-  if (x < threshold)
-    list.push({ line: 5, label: "其余条件均未命中", values, out: [] });
-  list.push({
-    line: x > threshold ? 2 : x === threshold ? 4 : 6,
-    label: "只执行命中分支",
-    values,
-    out: [x > threshold ? "高于" : x === threshold ? "等于" : "低于"],
-  });
-  return list;
+  };
+  record(0, "读取输入");
+  let chosen = 0;
+  for (const condition of conditions) {
+    const r = evaluateExpression(condition, { x, threshold });
+    if (r.error) throw new Error(r.error.message);
+    for (const step of r.steps) {
+      skipped = step.skipped;
+      paths[chosen] =
+        step.node === r.root ? (r.value ? "命中" : "未命中") : "判断中";
+      if (paths[chosen] === "命中") paths.fill("跳过", chosen + 1);
+      record(1 + chosen * 2, step.label, step.node.at);
+    }
+    if (r.value) break;
+    chosen++;
+  }
+  if (chosen === conditions.length) {
+    paths[chosen] = "命中";
+    record(1 + chosen * 2, "前面的条件均未命中，进入 else");
+  }
+  record(2 + chosen * 2, "仅执行命中的分支", undefined, [outputs[chosen]]);
+  return frames;
 }
 export function loop(
   rows: number,

@@ -1,5 +1,51 @@
 import { test } from "node:test";
 import { evaluateExpression } from "../packages/it/src/expression.ts";
+test("G01 lazy logic skips a whole subtree but still checks syntax", () => {
+  for (const [formula, expected] of [
+    ["a != 0 and 10 / a > 2", false],
+    ["a == 0 or 10 / a > 2", true],
+  ]) {
+    const r = evaluateExpression(formula, { a: 0 });
+    assert.equal(r.value, expected);
+    assert.equal(
+      r.steps.some((s) => s.node.token === "/"),
+      false,
+    );
+    assert.ok(r.steps.at(-1).skipped.includes(formula.indexOf("/")));
+    assert.deepEqual(r.steps.at(-2).skipped, []);
+  }
+  assert.equal(evaluateExpression("1 == 1 and 1/0").error.code, "ZERO");
+  assert.equal(evaluateExpression("1 == 1 or (1 + )").error.code, "SYNTAX");
+  assert.equal(
+    evaluateExpression("not 2 + 1 <= 3 or 3 >= 2 and 0 != 1").value,
+    true,
+  );
+  assert.equal(evaluateExpression("0 or 5").value, 5);
+  assert.equal(evaluateExpression("1 < 2 < 3").error.code, "SYNTAX");
+});
+test("G01 branch selection, equality and skipped conditions", () => {
+  for (const [x, scenario, expected] of [
+    [59, 0, "低于"],
+    [60, 0, "等于"],
+    [61, 0, "高于"],
+    [0, 1, "不满足"],
+    [0, 2, "满足"],
+    [4, 1, "满足"],
+    [5, 2, "不满足"],
+  ]) {
+    const frames = branch(x, 60, scenario);
+    assert.deepEqual(
+      frames.flatMap((f) => f.out),
+      [expected],
+    );
+    assert.equal(frames.at(-1).paths.filter((p) => p === "命中").length, 1);
+    assert.equal(
+      frames[0].paths.every((p) => p === "待判断"),
+      true,
+    );
+  }
+  assert.deepEqual(branch(61, 60).at(-1).paths, ["命中", "跳过", "跳过"]);
+});
 test("E01 precedence, left associativity, unary and independent snapshots", () => {
   const result = evaluateExpression("a + b * (c - 2)", { a: 2, b: 3, c: 6 });
   assert.equal(result.value, 14);

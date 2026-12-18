@@ -1,3 +1,4 @@
+function formatValue(v:unknown){return typeof v==="boolean"?(v?"True":"False"):JSON.stringify(v)}
 import { html, svg } from "lit";
 
 import { Panel, type Input } from "./base";
@@ -105,13 +106,16 @@ export class Expression extends Panel {
     this.apply("formula", { ...this.snapshot(), frame: 0, formula: text });
     this.requestUpdate();
   }
-  protected updated(){
-    const box=this.renderRoot.querySelector(".stage")
-    const node=box?.querySelector('[aria-current="step"]')
-    if(!box||!node)return
-    const area=box.getBoundingClientRect(),rect=node.getBoundingClientRect()
-    if(rect.left<area.left||rect.right>area.right)box.scrollLeft+=rect.left-area.left+(rect.width-area.width)/2
-    if(rect.top<area.top||rect.bottom>area.bottom)box.scrollTop+=rect.top-area.top+(rect.height-area.height)/2
+  protected updated() {
+    const box = this.renderRoot.querySelector(".stage");
+    const node = box?.querySelector('[aria-current="step"]');
+    if (!box || !node) return;
+    const area = box.getBoundingClientRect(),
+      rect = node.getBoundingClientRect();
+    if (rect.left < area.left || rect.right > area.right)
+      box.scrollLeft += rect.left - area.left + (rect.width - area.width) / 2;
+    if (rect.top < area.top || rect.bottom > area.bottom)
+      box.scrollTop += rect.top - area.top + (rect.height - area.height) / 2;
   }
   private tree() {
     const r = this.result;
@@ -134,9 +138,11 @@ export class Expression extends Panel {
           const index = r.steps.findIndex((s) => s.node.at === node.at);
           const target =
             index >= 0 ? index : node.at === r.error?.at ? r.steps.length : -1;
-          const label = Object.hasOwn(values, node.at)
-            ? JSON.stringify(values[node.at])
-            : "待求值";
+          const label = r.steps[this.frame]?.skipped.includes(node.at)
+            ? "已跳过"
+            : Object.hasOwn(values, node.at)
+              ? formatValue(values[node.at])
+              : "待求值";
           const short = (s: string) =>
             s.length > 10 ? s.slice(0, 9) + "…" : s;
           const go = () => {
@@ -145,7 +151,7 @@ export class Expression extends Panel {
               this.seek(target);
             }
           };
-          return svg`<g transform="translate(${x},${y})" role="button" aria-current=${active?"step":"false"} tabindex=${target < 0 ? -1 : 0} aria-disabled=${target < 0} aria-label=${`第 ${node.at + 1} 列 ${node.token}，${label}`} style="cursor:${target < 0 ? "default" : "pointer"}" @click=${go} @keydown=${(
+          return svg`<g transform="translate(${x},${y})" role="button" aria-current=${active ? "step" : "false"} tabindex=${target < 0 ? -1 : 0} aria-disabled=${target < 0} aria-label=${`第 ${node.at + 1} 列 ${node.token}，${label}`} style="cursor:${target < 0 ? "default" : "pointer"}" @click=${go} @keydown=${(
             e: KeyboardEvent,
           ) => {
             if (["Enter", " "].includes(e.key)) {
@@ -167,7 +173,10 @@ export class Expression extends Panel {
     const r = this.result;
     const step = r.steps[this.frame];
     const at = step?.node.at ?? r.error!.at;
-    const token = step?.node.token ?? this.formula.slice(at).match(/^\w+/)?.[0] ?? this.formula[at];
+    const token =
+      step?.node.token ??
+      this.formula.slice(at).match(/^\w+/)?.[0] ??
+      this.formula[at];
     const locked = this.mode !== "interactive";
     return html`<form
         class="row"
@@ -201,20 +210,21 @@ export class Expression extends Panel {
         </button>
       </form>
       <small
-        >支持 a、b、c、数字、引号字符串、括号与 + − × ÷（输入 + - * /）。</small
+        >支持 a、b、c、数字、引号字符串、括号与 + − × ÷（输入 + - *
+        /），以及比较、and、or、not。</small
       >
       ${this.issue ? html`<p role="alert">${this.issue}，保留上一次有效算式。</p>` : ""}
       <article style="margin-top:14px">
         ${this.tree()}
         <aside>
           <small>第 ${this.frame + 1} 步 · 第 ${at + 1} 列</small>
-          <p style="font:20px/1.6 Consolas,monospace;white-space:pre-wrap">${this.formula.slice(0,at)}<mark style="background:var(--edu-mark,#ffbe71)">${token}</mark>${this.formula.slice(at+token.length)}</p>
+          <p style="font:20px/1.6 Consolas,monospace;white-space:pre-wrap">${[this.formula.slice(0,at),html`<mark style="background:var(--edu-mark,#ffbe71)">${token}</mark>`,this.formula.slice(at+token.length)]}</p>
           <strong aria-live="polite">${step?.label ?? r.error!.message}</strong>
           <p>
             ${!step ? "求值已停止" : this.frame === this.count - 1 ? "最终结果" : "当前节点的值"}
           </p>
           <output
-            >${step ? JSON.stringify(step.values[at]) : r.error!.code}</output
+            >${step ? formatValue(step.values[at]) : r.error!.code}</output
           >
         </aside>
       </article>`;

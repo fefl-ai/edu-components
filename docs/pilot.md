@@ -20,7 +20,7 @@
 |---|---|---|
 |edu-signal|A 观察采样、量化、混叠和重建。shape 0 正弦、1 三角、2 方波，hz 1–12、rate 4–64、bits 1–8|固定 1 秒，均匀量化，对量化样点作实傅里叶周期插值，不承诺还原唯一原信号|
 |edu-expression|E 编辑表达式、点击节点和回放。a、b、c 为 −10 到 10 的整数|受限语法，见 E01|
-|edu-branch|G 比较大于、等于、低于。x 和 threshold 0–100|单条 if / elif / else 链|
+|edu-branch|G 阈值判断与短路。x 和 threshold 0–100，scenario 0–2|三种预设分支，条件自定义见表达式组件|
 |edu-loop|H 内外层次数 rows、cols 1–6，触发值 stop 0–6，skip 0 退出、1 跳过|固定双层 for，非完整 Python 解释器|
 |edu-sorter|Q 时序验证。speed 0–0.8 步长 0.05 m/s，delay 1–3 步长 0.1 s|4 秒、25 个模拟步/秒。程序化示意模型，不含真实传感器、物理碰撞或实物复刻|
 
@@ -102,3 +102,9 @@ document.body.append(el)
 初始算式可通过 config.formula 设置。省略时兼容 data.group 为 0 或 1 的两个旧示例。state.formula 保存本次算式，编辑产生 formula 动作。受控宿主应保留初始 config 与 data，回传完整 state。求值步骤包含操作数读取，旧版帧号不能直接复用。
 
 工作区 @edu-kit/it/kernels 导出 evaluateExpression(source, bindings)。返回 root、steps、value 或 error。每步 values 按源码零基 UTF-16 偏移记录已计算节点，面板列号从 1 开始。先左后右，乘除优先于加减，同级左结合，支持一元正负号。数字采用 JS 有限双精度，字符串限无转义单引号或双引号，两个字符串可用 + 拼接。输入最多 120 个 UTF-16 单元、31 个节点。语法无效保留上次有效树，类型错误、未知变量、除零或数值超限在对应节点停止。不支持函数调用、属性访问、赋值或任意脚本。
+
+## G01 条件判断与短路
+
+[分支演示](http://127.0.0.1:5173/#branch) 使用 data.scenario 选择案例。0 为阈值判断，1 为 x != 0 and 10 / x > 2，2 为 x == 0 or 10 / x > 2。交互从阈值切换到短路时将 x 置零，短路之间切换保留 x，返回阈值时取相等值。演示时锁定案例。进入短路后，划线表示未求值。paths 记录每条路径状态，skipped 记录跳过节点的源码偏移。旧版帧号不适用。
+
+E01 与 G01 共享受限内核。可在表达式组件自行输入条件。先完整检查语法，再按需计算。支持 True、False、==、!=、数字大小比较、not、and、or。比较先于 not，not 先于 and，and 先于 or。and 和 or 返回决定结果的操作数，等值判断使用严格相等。连续比较请拆成两个比较式用 and 连接。未实现完整 Python 类型转换和任意分支脚本。

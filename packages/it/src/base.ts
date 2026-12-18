@@ -32,6 +32,9 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
   declare params: Record<string, number>;
   abstract title: string;
   abstract fields: [string, string, number, number, number, number][];
+  get parameterFields() {
+    return this.fields;
+  }
   abstract get count(): number;
   abstract view(): unknown;
   roam = false;
