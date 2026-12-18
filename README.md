@@ -1,5 +1,9 @@
 # edu-components
 
+## 展示站
+
+运行 `pnpm dev` 后打开终端显示的本地地址，也可以构建后双击 `dist/preview.html`。首页可搜索名称和标签，点击卡片体验交互、切换主题或查看接入代码。地址末尾使用 `#signal`、`#sorter` 等组件标识直达详情页。新增组件时同步 main.ts 的目录、art.ts 的图示和 tests/browser.mjs。
+
 面向宿主 AI 的高保真 2D / 3D 交互组件库。首批 A、E、G、H、Q 已有本地原型，尚未发布。详见[模式与接入卡](docs/pilot.md)。
 
 本机使用 Node 24、pnpm 11。执行 `pnpm install`、`pnpm build` 后双击 `dist/preview.html`，或使用 `pnpm dev`。构建后执行 `pnpm test`（需要 Edge 和 WebGL2）。预览全量内联仅供测试，标准构建按需加载 3D。

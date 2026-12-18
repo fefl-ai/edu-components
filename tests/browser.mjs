@@ -16,6 +16,27 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(server.resolvedUrls.local[0]);
+  const open = async (name) => {
+    await page.evaluate((id) => (location.hash = id), name);
+    await page.locator("edu-" + name).waitFor();
+  };
+  assert.equal(await page.locator("#cards a").count(), 8);
+  await page.getByRole("searchbox").fill("波形观察");
+  assert.equal(await page.locator("#cards a").count(), 1);
+  await page.locator("#cards a").click();
+  await page.locator("edu-waveform").waitFor();
+  await page.getByText("返回组件库").click();
+  await page.getByRole("searchbox").clear();
+  await page.getByRole("button", { name: "通用组件" }).click();
+  assert.equal(await page.locator("#cards a").count(), 3);
+  await page.getByRole("button", { name: "全部" }).click();
+  await page.screenshot({ path: "dist/gallery.png", fullPage: true });
+  await page.setViewportSize({ width: 375, height: 800 });
+  assert.ok(
+    await page.evaluate(() => document.documentElement.scrollWidth <= 375),
+  );
+  await page.setViewportSize({ width: 1100, height: 840 });
+  await open("signal");
   await checkControls(page);
   const { checkWaveform } = await import("./waveform.mjs");
   await checkWaveform(page);
@@ -28,7 +49,7 @@ try {
     "loop",
     "sorter",
   ].entries()) {
-    await page.locator("nav button").nth(i).click();
+    await open(name);
     const panel = page.locator("edu-" + name);
     await panel.waitFor();
     if (i === 0) {
@@ -84,7 +105,7 @@ try {
   }
   await click("切换主题");
   await page.screenshot({ path: "dist/alternate.png" });
-  await page.locator("nav button").first().click();
+  await open("signal");
   assert.deepEqual(
     await page.evaluate(async () => {
       const a = document.querySelector("edu-signal"),
@@ -111,16 +132,16 @@ try {
     [4, 2, 0],
   );
   await page.goto(new URL("../dist/preview.html", import.meta.url).href);
-  await page.locator("edu-signal").waitFor();
-  await page.locator("nav button").nth(4).click();
+  await open("signal");
+  await open("sorter");
   await page.locator("edu-sorter canvas").waitFor();
   assert.ok(await page.locator("edu-sorter").evaluate((p) => !!p.draw));
-  await click("波形观察器");
+  await open("waveform");
   const scope = page.locator("edu-waveform");
   await scope.getByRole("slider", { name: "波形测量游标" }).click();
   assert.equal(await scope.evaluate((el) => el.frame), 16);
   await page.screenshot({ path: "dist/waveform.png", fullPage: true });
-  await click("通用控件");
+  await open("parameter");
   await page.getByRole("slider", { name: "增益" }).press("ArrowRight");
   assert.equal(
     await page.locator("edu-parameter").evaluate((el) => el.data.value),

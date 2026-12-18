@@ -1,12 +1,12 @@
 # 最近本地验证
 
-2026-12-18T03:47:21.433Z · Node v24.23.0 · UI01
+2026-12-18T05:48:51.977Z · Node v24.23.0 · WEB01
 
 代码及配置 SHA-256（不含 Markdown、忽略项和 Git 元数据）
 
-17f182074acdc2d66cf018f6a39c4a4afb1574a8665cd14d494d198c8131b768
+9ec480caeb90b74286882aaa9400714bd55a01974429363a1bbe40f705fab176
 
-- pnpm exec eslint -- packages/it/src/base.ts packages/it/src/control-views.ts packages/it/src/controls.ts packages/it/src/index.ts tests/browser.mjs tests/controls.mjs main.ts → 成功
+- pnpm exec eslint -- main.ts art.ts tests/browser.mjs → 成功
 - pnpm build → 成功
 - pnpm test → 成功
 
