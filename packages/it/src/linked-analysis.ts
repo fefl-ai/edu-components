@@ -1,3 +1,4 @@
+import { interactionStyles } from "./tokens";
 import { LitElement, css, html } from "lit";
 import {
   DEFAULT_LINKED_RECORDS,
@@ -141,7 +142,7 @@ export class LinkedAnalysis extends LitElement {
       padding: 4px 11px;
       border-radius: 9px;
       border: 1px solid #cfd6e6;
-      background: #f6f8fc;
+      background: var(--edu-surface-alt, #f6f8fc);
       color: inherit;
       cursor: pointer;
     }
@@ -212,6 +213,7 @@ export class LinkedAnalysis extends LitElement {
       border-top: 1px solid #e6eaf2;
       font-size: 13px;
     }
+    ${interactionStyles}
   `;
 
   constructor() {

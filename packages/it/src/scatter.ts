@@ -1,3 +1,4 @@
+import { interactionStyles } from "./tokens";
 import { LitElement, css, html, svg } from "lit";
 import {
   DEFAULT_LINKED_RECORDS,
@@ -151,6 +152,7 @@ export class Scatter extends LitElement {
       cursor: pointer;
       transition: r 120ms ease;
     }
+    ${interactionStyles}
   `;
 
   constructor() {

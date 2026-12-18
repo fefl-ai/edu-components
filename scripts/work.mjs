@@ -101,7 +101,7 @@ function syncProgressPage() {
 const files = inventory();
 const hash = fingerprint();
 const queue = [
-  ...read("docs/progress.md").matchAll(/^- \[([ ~!x])\] (\w+) (.+)$/gm),
+  ...read("docs/progress.md").matchAll(/^- \[([ ~!x])\] ([\w-]+) (.+)$/gm),
 ];
 const active = queue.filter((m) => m[1] === "~");
 if (

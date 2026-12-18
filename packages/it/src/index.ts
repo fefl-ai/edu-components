@@ -174,9 +174,7 @@ export class Branch extends Panel {
       html`<div
         class=${f.line === line ? "active" : ""}
         style="white-space:pre-wrap;overflow-wrap:anywhere"
-      >
-        ${[f.line === line ? "▶" : " ", " ", line + 1, "  ", content]}
-      </div>`;
+      >${[f.line === line ? "▶" : " ", " ", line + 1, "  ", content]}</div>`;
     const condition = (text: string, line: number) => {
       if (f.skipped.length && line === 1) {
         const start = Math.min(...f.skipped);

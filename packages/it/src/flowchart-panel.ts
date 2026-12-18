@@ -1,3 +1,4 @@
+import { interactionStyles } from "./tokens";
 import { LitElement, css, html } from "lit";
 import { register, type Mode } from "./base";
 import { validateInput } from "./contracts";
@@ -88,7 +89,7 @@ export class FlowchartPanel extends LitElement {
       padding: 4px 11px;
       border-radius: 9px;
       border: 1px solid #cfd6e6;
-      background: #f6f8fc;
+      background: var(--edu-surface-alt, #f6f8fc);
       color: inherit;
       cursor: pointer;
     }
@@ -117,7 +118,7 @@ export class FlowchartPanel extends LitElement {
       flex-wrap: wrap;
       gap: 12px;
       font-size: 13px;
-      background: #f5f7fc;
+      background: var(--edu-surface-alt, #f5f7fc);
       border-radius: 10px;
       padding: 10px 12px;
     }
@@ -128,6 +129,12 @@ export class FlowchartPanel extends LitElement {
       color: #be123c;
       font-size: 13px;
     }
+    .edge-pulse { animation: follow-edge 420ms var(--_edu-ease); }
+    @keyframes follow-edge {
+      from { transform: translate(var(--dx), var(--dy)); }
+      to { transform: none; }
+    }
+    ${interactionStyles}
   `;
 
   constructor() {

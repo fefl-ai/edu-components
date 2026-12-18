@@ -140,7 +140,7 @@ export class NetworkPanel extends LitElement {
 
       @keyframes net-hop {
         0% {
-          transform: translateX(-22px);
+          transform: translateX(-5px);
           opacity: 0.4;
         }
         50% {
@@ -148,7 +148,7 @@ export class NetworkPanel extends LitElement {
           opacity: 1;
         }
         100% {
-          transform: translateX(22px);
+          transform: translateX(5px);
           opacity: 0.4;
         }
       }
@@ -560,6 +560,9 @@ export class NetworkPanel extends LitElement {
             const subColor = isActive && !isDropped && !isDelivered ? "#451a03" : "#94a3b8";
             return svg`
               <g data-node-id=${n.id}>
+                ${idx > 0 && idx < 3 && res.steps.slice(0,this.frame+1).some(s=>s.nodeId===n.id && s.status==="forwarding")
+                  ? svg`<text data-hop-ttl x=${n.x} y="42" text-anchor="middle" fill="#7dd3fc" font-size="13" font-weight="700">TTL ${res.steps.find(s=>s.nodeId===n.id)?.ttlLeft}</text>`
+                  : ""}
                 <rect
                   x=${n.x - 58}
                   y=${n.y - 28}

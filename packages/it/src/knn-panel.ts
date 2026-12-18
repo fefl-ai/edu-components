@@ -1,3 +1,4 @@
+import { interactionStyles } from "./tokens";
 import { LitElement, css, html, svg } from "lit";
 import { createAxisScale } from "./analysis";
 import { register, type Mode } from "./base";
@@ -142,7 +143,7 @@ export class KnnPanel extends LitElement {
       padding: 4px 11px;
       border-radius: 9px;
       border: 1px solid #cfd6e6;
-      background: #f6f8fc;
+      background: var(--edu-surface-alt, #f6f8fc);
       color: inherit;
       cursor: pointer;
     }
@@ -173,13 +174,22 @@ export class KnnPanel extends LitElement {
       flex-wrap: wrap;
       gap: 12px;
       font-size: 13px;
-      background: #f5f7fc;
+      background: var(--edu-surface-alt, #f5f7fc);
       border-radius: 10px;
       padding: 10px 12px;
     }
     .pt {
       cursor: grab;
     }
+    :host([data-classroom]) svg { max-height: 58vh; }
+    :host([mode="demo"]) [data-neighbor-line] {
+      animation: neighbor-link 450ms ease-out;
+    }
+    @keyframes neighbor-link {
+      from { stroke-dashoffset: 35; stroke-opacity: 0; }
+      to { stroke-dashoffset: 0; stroke-opacity: 0.7; }
+    }
+    ${interactionStyles}
   `;
 
   constructor() {
@@ -704,8 +714,12 @@ export class KnnPanel extends LitElement {
             const sx = PAD_L + xScale.toUnit(s.x) * PLOT_W;
             const sy = PAD_T + (1 - yScale.toUnit(s.y)) * PLOT_H;
             const color = s.label === "甲" ? "#2dd4bf" : "#f59e0b";
+            const rank = pred.neighbors.findIndex(n => n.sample.id === s.id);
             const isActive = s.id === this.activeId;
-            return svg`<circle
+            return svg`${rank >= 0 ? svg`<circle data-neighbor-rank=${rank+1} cx=${sx} cy=${sy} r=${rank===0?12:10}
+              fill="none" stroke=${color} stroke-width=${rank===0?3:1.5} pointer-events="none">
+              <title>第 ${rank+1} 近 · 距离 ${pred.neighbors[rank].distance.toFixed(2)}</title></circle>` : ""}
+              <circle
               class="pt"
               data-sample-id=${s.id}
               cx=${sx}
@@ -737,7 +751,7 @@ export class KnnPanel extends LitElement {
       <div class="status">
         <strong data-knn-prediction>预测结果：${pred.predicted}</strong>
         <span data-knn-tie-rule>${pred.tieRule}</span>
-        <span>近邻：${pred.neighbors.map((n) => `${n.sample.id}(${n.sample.label})`).join("、")}</span>
+        <span>近邻（由近到远）：${pred.neighbors.map((n) => `${n.sample.id}(${n.sample.label})`).join("、")}</span>
       </div>
 
       ${this.mode === "demo"

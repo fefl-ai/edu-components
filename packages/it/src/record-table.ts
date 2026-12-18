@@ -1,3 +1,4 @@
+import { interactionStyles } from "./tokens";
 import { LitElement, css, html } from "lit";
 import { DEFAULT_LINKED_RECORDS, type LinkedRecord } from "./analysis";
 import { register, type Mode } from "./base";
@@ -101,6 +102,7 @@ export class RecordTable extends LitElement {
       color: #5e6880;
       font-size: 13px;
     }
+    ${interactionStyles}
   `;
 
   constructor() {

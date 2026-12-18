@@ -1,3 +1,4 @@
+import { interactionStyles } from "./tokens";
 import { LitElement, css, html } from "lit";
 import type { LinkedRecord } from "./analysis";
 import { register, type Mode } from "./base";
@@ -105,7 +106,7 @@ export class CleaningPanel extends LitElement {
       padding: 4px 11px;
       border-radius: 9px;
       border: 1px solid #cfd6e6;
-      background: #f6f8fc;
+      background: var(--edu-surface-alt, #f6f8fc);
       color: inherit;
       cursor: pointer;
     }
@@ -146,6 +147,7 @@ export class CleaningPanel extends LitElement {
       padding: 10px;
       border-radius: 8px;
     }
+    ${interactionStyles}
   `;
 
   constructor() {

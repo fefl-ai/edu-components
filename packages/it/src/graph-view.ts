@@ -83,6 +83,9 @@ export function renderGraphSvg(opts: GraphRenderOptions) {
             stroke-dasharray=${e.broken ? "5 5" : "none"}
             marker-end="url(#${markerId})"
           />
+          ${isActive && !e.broken ? svg`<circle class="edge-pulse" r="5" fill="#fef08a"
+            cx=${x2} cy=${y2} pointer-events="none"
+            style="--dx:${x1-x2}px;--dy:${y1-y2}px" />` : ""}
           <rect
             x=${mx - 18}
             y=${my - 10}

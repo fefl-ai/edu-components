@@ -115,6 +115,7 @@ export abstract class WavePanel<D = Record<string, number>> extends Panel<D> {
         </pattern>
       </defs>
       <rect x="30" y="12" width="720" height="260" fill="url(#grid)" />
+      ${this.frame > 0 ? svg`<rect data-sample-window x=${x-720/pts.length} y="12" width=${720/pts.length} height="260" fill="#38bdf8" fill-opacity="0.18" stroke="#7dd3fc" stroke-opacity="0.5" />` : ""}
       <path d="M30 142H750" stroke="#ffffff50" />
       <polyline
         points=${wave}
@@ -124,7 +125,7 @@ export abstract class WavePanel<D = Record<string, number>> extends Panel<D> {
       />
       ${steps ? svg`<path d=${steps} stroke="var(--edu-mark,#ffb85e)" stroke-width="2" fill="none"/>` : ""}
       ${curve ? svg`<polyline points=${curve} fill="none" stroke="var(--edu-fit,#d3afff)" stroke-width="2.4" stroke-dasharray="6 4"/>` : ""}
-      ${pts.map((d, i) => svg`<circle cx=${30 + (720 * i) / pts.length} cy=${y(d.value)} r=${i === this.frame ? 7 : 3} fill="currentColor"/>`)}
+      ${pts.map((d, i) => svg`<circle class=${i === this.frame ? "sample-current" : ""} cx=${30 + (720 * i) / pts.length} cy=${y(d.value)} r=${i === this.frame ? 7 : 3} fill="currentColor"/>`)}
       <path d=${"M" + x + " 12V272"} stroke="white" stroke-dasharray="5 4" />
       <circle
         cx=${x}

@@ -1,6 +1,6 @@
 # 统一组件契约草案
 
-原子件、复合件、Hub 共用信封。版本 1 以 `packages/it/src/contracts.ts` 的严格 Zod Schema 作为运行时字段来源，同时导出 TS 输入类型，并在打包时生成 8 份 JSON Schema。三者均由同一定义派生，发布前用契约测试和独立安装夹具验证一致性。当前为本地候选版，未发布。
+原子件、复合件、Hub 共用信封。版本 1 以 `packages/it/src/contracts.ts` 的严格 Zod Schema 作为运行时字段来源，同时导出 TS 输入类型，并在打包时生成 28 份 JSON Schema。三者均由同一定义派生，发布前用契约测试和独立安装夹具验证一致性。版本号以 packages/it/package.json 为准，工作区变更不代表已发布。
 
 ```ts
 interface Input<C,D,S> {

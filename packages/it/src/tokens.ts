@@ -9,7 +9,36 @@ export interface LegendItem {
  * Shared design tokens and component-level UI primitives.
  * Default theme: Dark Tech Cyan-Teal (`--edu-*` inherited across Shadow DOM via `--_edu-*`).
  */
+export const interactionStyles = css`
+  :host {
+    --_edu-focus: var(--edu-focus, #0284c7);
+    --_edu-feedback: var(--edu-feedback-duration, 180ms);
+    --_edu-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  :is(button, input, select, [tabindex]):focus-visible {
+    outline: 3px solid var(--_edu-focus);
+    outline-offset: 3px;
+  }
+  button {
+    transition: background-color var(--_edu-feedback), border-color var(--_edu-feedback);
+  }
+  button:enabled:active { transform: translateY(1px); }
+  .status { font-variant-numeric: tabular-nums; }
+  :host([data-classroom]) :is(button, .status, .legend, .stage-head, .bar-val, .bar-idx, .row, output) {
+    font-size: clamp(16px, 1.35vw, 22px);
+  }
+  :host([data-classroom]) button { min-height: 44px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+    button:enabled:active { transform: none; }
+  }
+`;
+
 export const designTokensStyles = css`
+  ${interactionStyles}
   :host {
     display: block;
     container-type: inline-size;

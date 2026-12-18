@@ -98,9 +98,9 @@ export class SortSearchPanel extends LitElement {
       .bars {
         display: grid;
         grid-auto-flow: column;
-        grid-auto-columns: minmax(42px, 1fr);
+        grid-auto-columns: minmax(26px, 1fr);
         align-items: end;
-        gap: 10px;
+        gap: clamp(3px, 1vw, 10px);
         min-height: 178px;
         padding: 18px 8px 6px;
       }
@@ -128,6 +128,7 @@ export class SortSearchPanel extends LitElement {
       }
 
       .bar-col {
+        box-sizing: border-box;
         width: 100%;
         max-width: 56px;
         height: var(--bar-h, 48px);
@@ -136,7 +137,6 @@ export class SortSearchPanel extends LitElement {
         border: 2px solid rgba(153, 246, 228, 0.45);
         box-shadow: 0 6px 16px rgba(13, 148, 136, 0.35);
         transition:
-          height 240ms var(--_edu-ease),
           background 180ms ease,
           border-color 180ms ease,
           box-shadow 180ms ease;
@@ -407,6 +407,13 @@ export class SortSearchPanel extends LitElement {
   }
 
   updated() {
+    if (this.lastAnimatedFrame !== this.frame) {
+      this.renderRoot.querySelectorAll<HTMLElement>(".bar-slot").forEach(slot => {
+        slot.getAnimations().forEach(animation => {
+          if (!("animationName" in animation) && !("transitionProperty" in animation)) animation.cancel();
+        });
+      });
+    }
     const reduced =
       typeof window !== "undefined" &&
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -422,8 +429,10 @@ export class SortSearchPanel extends LitElement {
     ) {
       const trace = sortSearchTrace(this.array, this.algo, this.target);
       const f = trace[Math.min(this.frame, trace.length - 1)];
-      if (f.swap.length === 2) {
-        const [a, b] = f.swap;
+      // Reversing a swap moves the pair from the frame being left.
+      const moved = this.frame < this.lastAnimatedFrame ? trace[this.lastAnimatedFrame] : f;
+      if (moved?.swap.length === 2) {
+        const [a, b] = moved.swap;
         const elA = this.renderRoot.querySelector<HTMLElement>(`[data-slot-idx="${a}"]`);
         const elB = this.renderRoot.querySelector<HTMLElement>(`[data-slot-idx="${b}"]`);
         const rectA = this.prevRects.get(a);
@@ -456,6 +465,16 @@ export class SortSearchPanel extends LitElement {
   render() {
     const trace = sortSearchTrace(this.array, this.algo, this.target);
     const f = trace[Math.min(this.frame, trace.length - 1)];
+    // A bubble pass fixes its rightmost element after the last comparison or swap.
+    let settledFrom = f.array.length;
+    if (this.algo === "bubble") {
+      for (let i = 1; i <= this.frame && i < trace.length; i++) {
+        const step = trace[i];
+        const right = step.swap[1] ?? step.compare[1];
+        if (right === settledFrom - 1 && (step.swap.length || !trace[i+1]?.swap.length))
+          settledFrom--;
+      }
+    }
     const maxVal = Math.max(1, ...f.array);
     const isComplete =
       this.frame === trace.length - 1 &&
@@ -535,7 +554,7 @@ export class SortSearchPanel extends LitElement {
         <div class="bars" role="list" aria-label="排序与查找数组高度条">
           ${f.array.map((v, idx) => {
             const role =
-              f.foundIndex === idx || isComplete
+              f.foundIndex === idx || isComplete || (idx >= settledFrom && !f.swap.includes(idx))
                 ? "done"
                 : f.swap.includes(idx)
                   ? "swap"
@@ -550,13 +569,14 @@ export class SortSearchPanel extends LitElement {
             return html`<div
               role="listitem"
               data-slot-idx=${idx}
+              ?data-settled=${idx >= settledFrom || isComplete}
               data-role=${role}
               class="bar-slot ${excluded ? "is-excluded" : ""} ${isComplete ? "is-complete" : ""}"
               style="--bar-h:${h}px;--idx:${idx}"
             >
               <span class="bar-val">${v}</span>
               <div class="bar-col"></div>
-              <span class="bar-idx">#${idx}</span>
+              <span class="bar-idx">${idx >= settledFrom || isComplete ? "✓ " : ""}#${idx}</span>
             </div>`;
           })}
         </div>

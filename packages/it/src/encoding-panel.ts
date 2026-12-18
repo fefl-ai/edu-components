@@ -1,3 +1,4 @@
+import { interactionStyles } from "./tokens";
 import { LitElement, css, html } from "lit";
 import { register, type Mode } from "./base";
 import { renderByteCells } from "./bit-grid";
@@ -107,7 +108,7 @@ export class EncodingPanel extends LitElement {
       padding: 4px 10px;
       border-radius: 9px;
       border: 1px solid #cfd6e6;
-      background: #f6f8fc;
+      background: var(--edu-surface-alt, #f6f8fc);
       color: inherit;
     }
     button {
@@ -124,7 +125,7 @@ export class EncodingPanel extends LitElement {
       cursor: not-allowed;
     }
     .status {
-      background: #f5f7fc;
+      background: var(--edu-surface-alt, #f5f7fc);
       border-radius: 10px;
       padding: 10px 12px;
       font-size: 13px;
@@ -150,6 +151,7 @@ export class EncodingPanel extends LitElement {
       padding: 0;
       border-radius: 6px;
     }
+    ${interactionStyles}
   `;
 
   constructor() {

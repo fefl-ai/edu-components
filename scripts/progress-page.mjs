@@ -35,7 +35,7 @@ function parseProgress(md) {
       currentGroup.goal = line.trim().slice("阶段目标：".length);
       continue;
     }
-    const item = line.match(/^- \[([ ~!x])\] (\w+) (.+)$/);
+    const item = line.match(/^- \[([ ~!x])\] ([\w-]+) (.+)$/);
     if (item && currentGroup) {
       const statusMap = { x: "done", "~": "active", " ": "todo", "!": "blocked" };
       currentGroup.items.push({

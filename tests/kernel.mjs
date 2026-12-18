@@ -595,6 +595,9 @@ test("U01 网络分包与路由：子网判断、TTL=1 丢弃、断链不可达"
   const ok = simulateNetwork({ dataBytes: 1500, mtu: 600, ttl: 4, linkBroken: false });
   assert.equal(ok.delivered, true);
   assert.equal(ok.packetCount, 3);
+  assert.deepEqual(ok.steps.map(s=>s.ttlLeft), [4,4,3,2,2]);
+  const minimum = simulateNetwork({ dataBytes: 1500, mtu: 600, ttl: 3, linkBroken: false });
+  assert.equal(minimum.steps.at(-1).ttlLeft, 1);
   const ttlDrop = simulateNetwork({ dataBytes: 1500, mtu: 600, ttl: 1, linkBroken: false });
   assert.equal(ttlDrop.delivered, false);
 });

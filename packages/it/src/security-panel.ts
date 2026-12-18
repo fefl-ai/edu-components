@@ -1,3 +1,4 @@
+import { interactionStyles } from "./tokens";
 import { LitElement, css, html } from "lit";
 import { register, type Mode } from "./base";
 import { validateInput } from "./contracts";
@@ -88,7 +89,7 @@ export class SecurityPanel extends LitElement {
       padding: 4px 10px;
       border-radius: 9px;
       border: 1px solid #cfd6e6;
-      background: #f6f8fc;
+      background: var(--edu-surface-alt, #f6f8fc);
       color: inherit;
     }
     button {
@@ -120,6 +121,7 @@ export class SecurityPanel extends LitElement {
       color: #be123c;
       font-size: 13px;
     }
+    ${interactionStyles}
   `;
 
   constructor() {

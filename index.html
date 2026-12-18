@@ -477,6 +477,80 @@
       #preview {
         margin: 20px 0 18px;
       }
+      #classroom.active {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        overflow: auto;
+        background: #f0f5fa;
+        color: #172b44;
+        padding: clamp(10px, 2vw, 32px);
+        outline: none;
+        overscroll-behavior: contain;
+      }
+      body:has(#classroom.active) { overflow: hidden; }
+      #lesson, #classroom.active #preview { max-width: 1280px; margin: 0 auto 16px; }
+      .lesson-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      #lesson-title { margin-right: auto; font-size: 24px; }
+      #lesson button { font-size: 18px; min-height: 44px; }
+      #lesson small { font-size: 16px; }
+      #lesson button {
+        border: 1px solid #b4c8db;
+        border-radius: 10px;
+        background: white;
+        color: #193951;
+        padding: 8px 12px;
+        cursor: pointer;
+      }
+      #lesson :is(#lesson-start, #lesson-reveal) {
+        background: #08685e;
+        color: white;
+        border-color: #08685e;
+      }
+      #lesson button:hover { box-shadow: 0 0 0 2px #60bcae; }
+      #lesson-card { border-radius: 0 12px 12px 0; }
+      #lesson-track {
+        margin-top: 18px;
+        background: #10283e;
+        color: #e5f3ff;
+        border-radius: 16px;
+        padding: 16px;
+        font-size: 17px;
+        font-variant-numeric: tabular-nums;
+      }
+      #lesson-progress { width: 100%; height: 10px; accent-color: #26c9ab; }
+      #lesson-result strong { display: block; color: #79f5d8; font-size: 21px; margin: 8px 0; }
+      #lesson-answer { font-size: 19px; line-height: 1.45; margin: 8px 0; }
+      #lesson-review { margin-bottom: 12px; }
+      #lesson-review button { margin: 2px 0; font-size: 16px; }
+      #lesson-card {
+        margin: 12px 0 6px;
+        padding: 12px 18px;
+        font-size: clamp(20px, 2vw, 32px);
+        line-height: 1.4;
+        background: #d9f4ef;
+        border-left: 5px solid #047866;
+      }
+      #lesson-card[data-question] { background: #fff1ce; border-color: #ad5b00; }
+      @media (min-width: 1040px) {
+        #classroom.active {
+          display: grid;
+          grid-template-columns: clamp(260px, 24vw, 360px) minmax(0, 1fr);
+          gap: 20px;
+          align-items: start;
+          padding: 12px;
+          align-content: safe center;
+        }
+        #classroom.active #preview { width: 100%; margin: 0 auto; }
+        #lesson-title { width: 100%; margin-bottom: 10px; }
+        #lesson-card { margin-top: 24px; margin-bottom: 16px; }
+        #lesson { margin: 0; }
+        .lesson-tools { gap: 6px; }
+        #lesson button { padding: 8px 12px; }
+      }
+      @media (min-width: 1700px) and (min-height: 1000px) {
+        #classroom.active #preview { zoom: 1.2; }
+      }
       #preview.alt {
         --edu-surface: #0f172a;
         --edu-surface-alt: #1e293b;
@@ -623,7 +697,7 @@
                   <button data-room="2">III</button>
                   <button data-room="3">IV</button>
                 </div>
-                <span class="hud-credit">@cleverfengliang/it@0.1.0 · 26 Labs</span>
+                <span class="hud-credit">@cleverfengliang/it@0.1.0 · <span id="lab-count">26</span> Labs</span>
               </div>
             </div>
           </div>
@@ -665,13 +739,36 @@
       <section id="detail" hidden>
         <div class="actions">
           <a href="#gallery">← <span>返回组件库</span></a
-          ><button id="theme" class="outline">切换主题</button
+          ><button id="teach" hidden>课堂模式</button><button id="theme" class="outline">切换主题</button
           ><a id="next">下一个 →</a>
         </div>
         <code id="tag"></code>
         <h1 id="title"></h1>
         <p id="hint"></p>
-        <div id="preview"></div>
+        <section id="classroom" aria-label="课堂实验" tabindex="-1">
+          <div id="lesson" hidden>
+            <div class="lesson-tools">
+              <strong id="lesson-title"></strong>
+              <button id="lesson-start">载入例题</button>
+              <button id="lesson-full">全屏</button>
+              <button id="lesson-close">退出课堂</button>
+            </div>
+            <div id="lesson-track" hidden>
+              <div id="lesson-phase"></div>
+              <progress id="lesson-progress" aria-label="例题进度"></progress>
+              <div id="lesson-result"><strong></strong><span></span></div>
+            </div>
+            <div id="lesson-card" role="status"></div>
+            <div id="lesson-review" hidden>
+              <button id="lesson-reveal">揭晓依据</button>
+              <p id="lesson-answer" hidden></p>
+              <button id="lesson-back">回到问题</button>
+              <button id="lesson-end">查看终局</button>
+            </div>
+            <small>空格 播放或暂停　← → 单步　按 Esc 退出全屏或课堂</small>
+          </div>
+          <div id="preview"></div>
+        </section>
         <details>
           <summary>查看接入代码</summary>
           <pre id="snippet"></pre>

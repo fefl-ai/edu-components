@@ -1,0 +1,342 @@
+import { pilotStep } from "./pilot";
+
+const examples: Record<string, [string, string, string]> = {
+  signal: [
+    "先分清连续波形、采样点和量化阶梯。",
+    "采样时刻相同，量化后的幅值一定等于原值吗？",
+    "比较采样值和量化值，找出误差。",
+  ],
+  sorter: [
+    "观察传送带、传感器和夹爪的位置。",
+    "如果传送带加速，夹爪按原时间闭合还抓得住吗？",
+    "观察物体经过传感器到夹爪闭合之间的位移。",
+  ],
+  expression: [
+    "先按运算优先级预测表达式的结果。",
+    "哪两个操作数会先参与计算？",
+    "顺着树向上看，子表达式的值会代入哪一步？",
+  ],
+  branch: [
+    "先给出输入，再判断条件的真假。",
+    "条件成立时，另一个分支还会执行吗？",
+    "用高亮路径核对预测，区分跳过和执行。",
+  ],
+  loop: [
+    "记录循环开始时的变量。",
+    "下一步会改变哪个变量？",
+    "找到一次完整迭代，观察何时退出循环。",
+  ],
+  "linked-analysis": [
+    "记下全部记录的数量。",
+    "选中一组点后，表格与汇总值应该如何变化？",
+    "对照散点、汇总和原始记录，核实选中范围。",
+  ],
+  clustering: [
+    "先标出初始中心与各个样本的距离。",
+    "样本按最近中心分组后，中心会向哪里移动？",
+    "比较两次分组结果，观察中心是否还会移动。",
+  ],
+  association: [
+    "先找出同时购买甲和乙的记录。",
+    "计算甲推出乙的置信度时，分母该选哪些记录？",
+    "交换前件与后件，比较分母及置信度。",
+  ],
+  cleaning: [
+    "先检查原始记录，找出空值和重复项。",
+    "删掉缺失值会影响哪些记录？",
+    "回查来源，确认保留下来的记录和处理理由。",
+  ],
+  "stream-sampling": [
+    "记录输入速度和单位时间的处理能力。",
+    "如果输入快于处理，所有数据都能保留吗？",
+    "比较不同采样方式保留的数据和统计偏差。",
+  ],
+  pathfinding: [
+    "从 A 出发，起点代价为零。",
+    "已知直达 C 的代价为 9，经过 B 会更省吗？",
+    "比较新路线和已有代价，只在更小时更新。",
+  ],
+  sequence: [
+    "注意两个输入的类型。",
+    "字符串 12 和 3 使用加号会得到 15 吗？",
+    "比较字符串拼接和转换为整数后的加法。",
+  ],
+  flowchart: [
+    "从起点沿箭头追踪变量。",
+    "循环条件第一次不成立时，应该走哪个出口？",
+    "对照累加值和判断条件，定位循环出口。",
+  ],
+  encoding: [
+    "先观察汉字“中”的 UTF-8 字节序列。",
+    "一个汉字一定只占一个字节吗？",
+    "对照字节数与字符数，解释解码结果。",
+  ],
+  binary: [
+    "观察十进制 42 的各位权值和偶校验位。",
+    "传输中翻转一位后，1 的总数还会是偶数吗？",
+    "再看两位翻转，为何校验通过也可能有错误？",
+  ],
+  structures: [
+    "先确认栈底和栈顶的位置。",
+    "如果再压入一个元素，下次会弹出谁？",
+    "对照每步的栈顶位置，核实后进先出的顺序。",
+  ],
+  "control-loop": [
+    "先比较目标温度和传感器读数。",
+    "测量值在阈值附近波动，开关会怎样变化？",
+    "统计开关次数，思考怎样减少频繁切换。",
+  ],
+  security: [
+    "记录原文对应的摘要和验签结果。",
+    "只改一个字符，原来的签名还能通过验证吗？",
+    "对照摘要和验签状态，解释数据完整性。",
+  ],
+  "qa-rules": [
+    "圈出问句中的关键条件。",
+    "只匹配到部分条件就能给出确定答案吗？",
+    "检查命中规则及证据，讨论何时应当拒答。",
+  ],
+  parameter: [
+    "增益范围为 0 到 2，每步增加 0.1。",
+    "从零开始，前进几步会到 1？",
+    "核对步数和增益，注意端点也算一个取值。",
+  ],
+  playback: [
+    "将 12 帧看作 12 个离散状态。",
+    "从第一帧走到最后一帧需要前进几次？",
+    "逐步核对帧号，区分状态数与切换次数。",
+  ],
+  "sort-search": [
+    "从左到右观察相邻两项的大小。",
+    "比较高亮的两个数。升序排列时，它们需要交换吗？",
+    "跟踪较大的数。一轮结束后它会移动到哪里？",
+  ],
+  network: [
+    "先观察域名如何解析为目标 IP。",
+    "根据子网判断，分片下一跳应该发给谁？",
+    "跟踪分片所在节点，观察每次转发时 TTL 的变化。",
+  ],
+  "logic-cpu": [
+    "取指时，观察 PC 和指令寄存器的变化。",
+    "译码后，ALU 将用哪两个数做什么运算？",
+    "核对运算结果和写回的寄存器。",
+  ],
+  knn: [
+    "先数一数距离最近的三个样本各属于哪一类。",
+    "此时两个近邻各投一票，怎样打破平局？",
+    "比较样本分布和待测点位置，解释分类结果的变化。",
+  ],
+  waveform: [
+    "观察第一个采样点的时间和幅值。",
+    "每秒采样 32 次，相邻采样点相隔多少秒？",
+    "对照游标和时间读数，验证相邻采样点相隔 1/32 秒。",
+  ],
+};
+
+type Player = HTMLElement & {
+  mode: string;
+  frame: number;
+  playing: boolean;
+  pause(): void;
+  play(): void;
+  seek(frame: number): void;
+};
+
+export function bindLesson(
+  name: string,
+  title: string,
+  component: HTMLElement,
+  input: { data: object; config: object },
+) {
+  const get = (id: string) => document.getElementById(id)!;
+  const teach = get("teach");
+  const notes = examples[name];
+  teach.hidden = !notes;
+  if (!notes) return;
+  const player = component as Player;
+  const room = get("classroom");
+  const lesson = get("lesson");
+  const card = get("lesson-card");
+  const full = get("lesson-full");
+  const controller = new AbortController();
+  const options = { signal: controller.signal };
+  let running = false;
+  let asked = false;
+  const siblings = Array.from(room.parentElement!.children).filter(
+    (node): node is HTMLElement =>
+      node instanceof HTMLElement && node !== room && !node.inert,
+  );
+  function update() {
+    if (lesson.hidden) return;
+    if (player.mode !== "demo") running = false;
+    const step = running
+      ? pilotStep(name, player, player.frame, input.data)
+      : undefined;
+    const atStop = running && player.frame === (step?.stop ?? 1);
+    const question = atStop && !asked;
+    get("lesson-track").hidden = get("lesson-review").hidden = !step;
+    get("lesson-answer").hidden = true;
+    if (step) {
+      get("lesson-phase").textContent =
+        step.title + "　" + (player.frame + 1) + " / " + step.total;
+      Object.assign(get("lesson-progress"), {
+        max: step.total,
+        value: player.frame + 1,
+      });
+      get("lesson-result").querySelector("strong")!.textContent = step.result;
+      get("lesson-result").querySelector("span")!.textContent = step.caption;
+      get("lesson-answer").textContent = step.answer;
+      get("lesson-reveal").hidden = !atStop;
+      get("lesson-back").hidden = atStop;
+      get("lesson-end").hidden = player.frame === step.total - 1;
+    }
+    if (question) {
+      player.pause();
+      asked = true;
+    }
+    card.toggleAttribute("data-question", atStop);
+    card.textContent = running
+      ? step
+        ? atStop
+          ? step.question
+          : notes[player.frame < step.stop ? 0 : 2]
+        : "第 " +
+          (player.frame + 1) +
+          " 步 · " +
+          notes[Math.min(player.frame, 2)]
+      : "载入例题将重置当前实验。播放到关键步骤时会暂停提问。";
+  }
+  get("lesson-reveal").addEventListener(
+    "click",
+    () => {
+      player.pause();
+      get("lesson-answer").hidden = false;
+      get("lesson-reveal").hidden = true;
+      room.focus();
+    },
+    options,
+  );
+  for (const id of ["lesson-back", "lesson-end"]) {
+    get(id).addEventListener(
+      "click",
+      () => {
+        const step = pilotStep(name, player, player.frame, input.data);
+        if (!step) return;
+        player.pause();
+        player.seek(id === "lesson-back" ? step.stop : step.total - 1);
+        room.focus();
+      },
+      options,
+    );
+  }
+  function start() {
+    player.pause();
+    running = false;
+    const data =
+      name === "logic-cpu" ? { ...input.data, tab: "cpu" } : input.data;
+    Object.assign(player, {
+      input: { ...input, data, config: { ...input.config, mode: "demo" } },
+    });
+    player.seek(0);
+    running = true;
+    asked = false;
+    update();
+    room.focus();
+  }
+  function close() {
+    if (lesson.hidden) return;
+    player.pause();
+    if (document.fullscreenElement === room) void document.exitFullscreen();
+    room.classList.remove("active");
+    player.removeAttribute("data-classroom");
+    siblings.forEach((node) => (node.inert = false));
+    lesson.hidden = true;
+    teach.focus();
+  }
+  teach.addEventListener(
+    "click",
+    () => {
+      player.pause();
+      running = false;
+      siblings.forEach((node) => (node.inert = true));
+      room.classList.add("active");
+      player.toggleAttribute("data-classroom", true);
+      lesson.hidden = false;
+      get("lesson-title").textContent = title;
+      full.hidden = !document.fullscreenEnabled;
+      update();
+      room.focus();
+      room.scrollTop = 0;
+    },
+    options,
+  );
+  get("lesson-start").addEventListener("click", start, options);
+  get("lesson-close").addEventListener("click", close, options);
+  full.addEventListener(
+    "click",
+    async () => {
+      try {
+        if (document.fullscreenElement === room)
+          await document.exitFullscreen();
+        else await room.requestFullscreen();
+      } catch {
+        full.textContent = "全屏不可用";
+      }
+      if (!lesson.hidden) room.focus();
+    },
+    options,
+  );
+  document.addEventListener(
+    "fullscreenchange",
+    () => {
+      full.textContent =
+        document.fullscreenElement === room ? "退出全屏" : "全屏";
+    },
+    options,
+  );
+  player.addEventListener("edu:change", update, options);
+  room.addEventListener(
+    "keydown",
+    (e) => {
+      if (
+        lesson.hidden ||
+        e.defaultPrevented ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.isComposing
+      )
+        return;
+      if (e.key === "Escape" && !document.fullscreenElement) return close();
+      if (
+        e
+          .composedPath()
+          .some(
+            (x) =>
+              x instanceof HTMLElement &&
+              x.matches(
+                "input,select,textarea,button,a,[contenteditable],[role=slider]",
+              ),
+          )
+      )
+        return;
+      if (!running || ![" ", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+      e.preventDefault();
+      if (e.key === " ") {
+        if (!e.repeat) {
+          if (player.playing) player.pause();
+          else player.play();
+        }
+      } else {
+        player.pause();
+        player.seek(player.frame + (e.key === "ArrowLeft" ? -1 : 1));
+      }
+    },
+    options,
+  );
+  return () => {
+    close();
+    controller.abort();
+    teach.hidden = true;
+  };
+}

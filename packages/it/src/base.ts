@@ -1,3 +1,4 @@
+import { interactionStyles } from "./tokens";
 import { validateInput, type BeltMaterial } from "./contracts";
 import { parameters, playback } from "./control-views";
 import { LitElement, css, html } from "lit";
@@ -375,6 +376,33 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
         padding: 0 9px;
       }
     }
+    header .row {
+      gap: 2px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--edu-surface-alt, color-mix(in srgb, var(--ink) 9%, transparent));
+    }
+    header .row button { min-height: 40px; border-color: transparent; }
+    .sample-current {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: sample-land 200ms var(--_edu-ease);
+    }
+    @keyframes sample-land {
+      from { transform: translateY(-10px) scale(0.6); }
+      to { transform: none; }
+    }
+    @media (min-width: 1040px) {
+      :host([data-classroom]) { padding: 12px; }
+      :host([data-classroom]) header { margin-bottom: 6px; }
+      :host([data-classroom]) section { margin: 6px 0; gap: 10px; }
+      :host([data-classroom]) section input { height: 34px; }
+      :host([data-classroom]) pre { line-height: 1.5; }
+      :host([data-classroom]) aside { padding: 10px; }
+      :host([data-classroom]) aside p { margin: 4px 0; }
+      :host([data-classroom]) .stage svg { max-height: 38vh; }
+    }
+    ${interactionStyles}
   `;
   render() {
     return html`<header>

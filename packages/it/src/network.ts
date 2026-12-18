@@ -124,7 +124,8 @@ export function simulateNetwork(opts: {
         steps,
       };
     }
-    ttlLeft--;
+    // Only routers forward the packet. Local delivery consumes no further hop.
+    if (h.node !== "SRV") ttlLeft--;
     if (ttlLeft <= 0 && h.node !== "SRV") {
       steps.push({
         step: steps.length,

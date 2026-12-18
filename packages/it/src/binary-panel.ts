@@ -1,3 +1,4 @@
+import { interactionStyles } from "./tokens";
 import { LitElement, css, html } from "lit";
 import { register, type Mode } from "./base";
 import { inspectBinary8421 } from "./binary";
@@ -82,7 +83,7 @@ export class BinaryPanel extends LitElement {
       padding: 4px 10px;
       border-radius: 9px;
       border: 1px solid #cfd6e6;
-      background: #f6f8fc;
+      background: var(--edu-surface-alt, #f6f8fc);
       color: inherit;
       cursor: pointer;
     }
@@ -97,8 +98,13 @@ export class BinaryPanel extends LitElement {
     }
     .weights {
       display: grid;
-      grid-template-columns: repeat(8, minmax(40px, 1fr));
-      gap: 6px;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: clamp(2px, 1vw, 6px);
+    }
+    .weights button {
+      min-width: 0;
+      padding-inline: 0;
+      min-height: 44px;
     }
     .bit-btn {
       display: grid;
@@ -107,7 +113,7 @@ export class BinaryPanel extends LitElement {
       padding: 6px 4px;
     }
     .status {
-      background: #f5f7fc;
+      background: var(--edu-surface-alt, #f5f7fc);
       border-radius: 10px;
       padding: 10px 12px;
       font-size: 13px;
@@ -122,6 +128,13 @@ export class BinaryPanel extends LitElement {
       color: #be123c;
       font-size: 13px;
     }
+    .bit-btn strong {
+      transition: transform 300ms var(--_edu-ease);
+      transform: perspective(200px) rotateX(0);
+    }
+    .bit-btn[aria-pressed="true"] strong { transform: perspective(200px) rotateX(360deg); }
+    .bit-btn[data-flipped] { outline: 3px dashed #dc5826; outline-offset: -3px; }
+    ${interactionStyles}
   `;
 
   constructor() {
@@ -345,6 +358,7 @@ export class BinaryPanel extends LitElement {
           (b, i) => html`<button
             class="bit-btn"
             data-bit-idx=${i}
+            ?data-flipped=${this.flipped.includes(i)}
             aria-pressed=${b ? "true" : "false"}
             ?disabled=${this.mode !== "interactive"}
             @click=${() => {

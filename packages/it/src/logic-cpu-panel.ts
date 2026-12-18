@@ -418,10 +418,15 @@ export class LogicCpuPanel extends LitElement {
     return svg`
       <svg viewBox="0 0 600 185" role="img" aria-label="冯·诺依曼取指译码执行部件框图">
         ${bus("M 140 52 H 215", fetchOn, "#38bdf8")}
-        ${bus("M 140 124 H 215", fetchOn, "#38bdf8")}
+        ${bus("M 78 98 V 80", fetchOn, "#38bdf8")}
         ${bus("M 345 52 H 415", decodeOn, "#fbbf24")}
         ${bus("M 480 80 V 104", decodeOn || execOn, "#fbbf24")}
-        ${bus("M 345 132 H 415", execOn, "#34d399")}
+        ${bus("M 345 115 H 415", execOn, "#34d399")}
+        ${execOn ? svg`<g data-writeback>
+          ${bus("M 415 144 H 345",true,"#34d399")}
+          <path d="M 346 144 l 10 -6 v 12 Z M 414 115 l -10 -6 v 12 Z" fill="#34d399"/>
+          <text x="380" y="166" fill="#6ee7b7" text-anchor="middle" font-size="12">写回 R1</text>
+        </g>` : ""}
         ${box(16, 24, 124, 56, "内存 Memory", "[0] ADD R1,R2", fetchOn, "#38bdf8")}
         ${box(16, 98, 124, 56, "程序计数器 PC", `PC = ${c.pc}`, fetchOn, "#38bdf8")}
         ${box(215, 24, 130, 56, "指令寄存器 IR", c.ir, fetchOn || decodeOn, "#fbbf24")}

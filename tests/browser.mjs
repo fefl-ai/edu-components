@@ -702,6 +702,99 @@ try {
   await page.evaluate(() => document.getElementById("o03-lab")?.remove());
   console.log("O03 linked-analysis OK");
 
+  const labs = await page.locator("#cards a").evaluateAll(links => links.map(link => link.hash.slice(1)));
+  assert.equal(new Set(labs).size, 26);
+  for (const width of [375, 390, 768, 1280, 1366, 1920]) {
+    await page.setViewportSize({ width, height: 720 });
+    for (const name of labs) {
+      await open(name);
+      const lab = page.locator("edu-" + name);
+      await lab.evaluate(e => e.updateComplete);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, name);
+      assert.ok(await lab.evaluate(e => getComputedStyle(e).getPropertyValue("--_edu-focus").trim()), name);
+      if (["binary", "sort-search"].includes(name))
+        assert.ok(await lab.evaluate(e => Array.from(e.shadowRoot.querySelectorAll(".weights,.bars-stage")).every(x => x.scrollWidth <= x.clientWidth + 1)));
+
+    }
+  }
+  await open("pathfinding");
+  await pf.evaluate(e => { e.setMode("demo"); e.seek(1); });
+  assert.equal(await pf.locator(".edge-pulse").count(), 1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await pf.locator(".edge-pulse").evaluate(e => getComputedStyle(e).animationName), "none");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const pilots = ["sort-search", "network", "logic-cpu", "knn", "waveform"];
+  for (const name of labs) {
+    await open(name);
+    const panel = page.locator("edu-" + name);
+    await page.locator("#teach").click();
+    await page.locator("#lesson-start").click();
+    if (pilots.includes(name)) for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+      await page.setViewportSize({width, height});
+      const size = await page.locator("#classroom").evaluate(e => [e.scrollWidth, e.scrollHeight]);
+      assert.deepEqual(size, [width, height], name + " classroom " + width);
+    }
+    if (name === "network") {
+      await page.locator("#lesson-full").click();
+      await page.waitForFunction(() => document.fullscreenElement?.id === "classroom");
+      await page.locator("#lesson-full").click();
+      await page.waitForFunction(() => !document.fullscreenElement);
+    }
+    await page.setViewportSize({width: 1280, height: 720});
+    if (!pilots.includes(name)) {
+      await page.keyboard.press("ArrowRight");
+    } else {
+      await page.keyboard.press("Space");
+    }
+    const stop = name === "waveform" ? 4 : name === "network" ? 2 : 1;
+    await page.locator("#lesson-card[data-question]").waitFor();
+    assert.deepEqual(await panel.evaluate(e => [e.frame, e.playing]), [stop, false], name);
+    assert.match(await page.locator("#lesson-card").innerText(), /？/, name);
+    assert.equal(await page.locator("#classroom").evaluate(e => e.scrollHeight), 720, name + " pause height");
+    if (name === "branch")
+      assert.ok(await panel.locator("pre div").first().evaluate(e => !e.textContent.includes("\n")));
+    if (pilots.includes(name)) {
+      if (name === "waveform") assert.equal(await panel.locator("[data-sample-window]").getAttribute("width"),"22.5");
+      if (name === "network") assert.equal(await panel.locator("[data-hop-ttl]").first().textContent(),"TTL 3");
+      if (name === "knn") assert.equal(await panel.locator("[data-neighbor-rank]").count(),2);
+      const reveal = page.locator("#lesson-reveal");
+      assert.equal(await page.locator("#lesson-answer").isVisible(), false);
+      await reveal.click();
+      assert.equal(await page.locator("#classroom").evaluate(e=>e.scrollHeight),720,name+" answer height");
+      const expected = {"sort-search":/5.*2/,network:/TTL.*3/,"logic-cpu":/3.*5.*8/,knn:/平票/,waveform:/31.25/};
+      assert.match(await page.locator("#lesson-answer").innerText(), expected[name]);
+    }
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await panel.evaluate(e => e.frame), stop - 1);
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await panel.evaluate(e => e.frame), stop);
+    if (pilots.includes(name)) {
+      assert.equal(await page.locator("#lesson-answer").isVisible(), false);
+      await page.locator("#lesson-end").click();
+      const final = {"sort-search":/1 · 2 · 3 · 4 · 5 · 7 · 8 · 9/,network:/重组/,"logic-cpu":/R1.*8/,knn:/乙/,waveform:/968.75/};
+      assert.match(await page.locator("#lesson-result").innerText(), final[name]);
+      assert.equal(await page.locator("#classroom").evaluate(e => e.scrollHeight),720,name);
+      if (name === "logic-cpu") assert.equal(await panel.locator("[data-writeback]").count(),1);
+      if (name === "sort-search") {
+        const heights = await panel.locator(".bar-col").evaluateAll(bars=>bars.map(b=>b.offsetHeight));
+        assert.deepEqual(heights,[...heights].sort((a,b)=>a-b));
+        assert.equal(new Set(heights).size,8);
+        await panel.evaluate(e=>e.seek(14));
+        assert.ok(await panel.locator("[data-settled]").count()>0);
+        await panel.evaluate(e=>e.seek(0));
+        assert.equal(await panel.locator("[data-settled]").count(),0);
+      }
+      await page.locator("#lesson-back").click();
+      assert.equal(await panel.evaluate(e => e.frame), stop);
+    }
+    await page.locator("#lesson-close").click();
+    assert.equal(await page.locator("#lesson").isVisible(), false);
+  }
+  await page.locator("#teach").click();
+  await page.locator("#lesson-start").click();
+  await open("network");
+  assert.equal(await page.locator("#lesson").isVisible(), false);
+  assert.equal(await page.locator("#theme").evaluate(e => e.parentElement.inert), false);
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

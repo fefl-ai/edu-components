@@ -13,6 +13,7 @@ import {
   DEFAULT_SORT_ARRAY,
 } from "./packages/it/src/kernels";
 import { art } from "./art";
+import { bindLesson } from "./lesson";
 import { CORRIDOR_ROOMS, mountCorridor } from "./corridor";
 register2D();
 const entries = [
@@ -235,6 +236,7 @@ const entries = [
   group: i < 23 ? 1 : 2,
 }));
 const el = (id: string) => document.getElementById(id)!;
+el("lab-count").textContent = String(entries.length);
 
 function initFxCanvas() {
   const canvas = document.getElementById("fx-bg") as HTMLCanvasElement | null;
@@ -440,9 +442,12 @@ el("copy").onclick = async () => {
     el("copy").textContent = "请手动复制";
   }
 };
+let disposeLesson: (() => void) | undefined;
 let revision = 0;
 let scroll = 0;
 async function route() {
+  disposeLesson?.();
+  disposeLesson = undefined;
   const rev = ++revision;
   const i = entries.findIndex((it) => location.hash === "#" + it.name),
     it = entries[i];
@@ -592,6 +597,7 @@ document.body.append(component)`;
   const component = document.createElement(it.tag);
   Object.assign(component, { input });
   preview.replaceChildren(component);
+  disposeLesson = bindLesson(it.name, it.title, component, input);
 }
 window.addEventListener("hashchange", route);
 void route();

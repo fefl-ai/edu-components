@@ -1,3 +1,4 @@
+import { interactionStyles } from "./tokens";
 import { LitElement, css, html, svg } from "lit";
 import { createAxisScale } from "./analysis";
 import { register, type Mode } from "./base";
@@ -121,7 +122,7 @@ export class Clustering extends LitElement {
       padding: 4px 11px;
       border-radius: 9px;
       border: 1px solid #cfd6e6;
-      background: #f6f8fc;
+      background: var(--edu-surface-alt, #f6f8fc);
       color: inherit;
       cursor: pointer;
     }
@@ -160,6 +161,7 @@ export class Clustering extends LitElement {
     .pt {
       cursor: pointer;
     }
+    ${interactionStyles}
   `;
 
   constructor() {
