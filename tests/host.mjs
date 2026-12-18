@@ -39,7 +39,7 @@ const pkg = {
   name: "isolated-host",
   private: true,
   type: "module",
-  dependencies: { "@edu-kit/it": "file:" + file.replaceAll("\\", "/") },
+  dependencies: { "@cleverfengliang/it": "file:" + file.replaceAll("\\", "/") },
 };
 write("package.json", JSON.stringify(pkg));
 install();
@@ -49,19 +49,25 @@ assert.ok(
   ),
 );
 assert.equal(
-  readdirSync(resolve(root, "node_modules/@edu-kit/it/schemas")).length,
-  8,
+  readdirSync(resolve(root, "node_modules/@cleverfengliang/it/schemas")).length,
+  28,
 );
-const module2d = `import {register2D} from '@edu-kit/it'
-import {validateInput} from '@edu-kit/it/contracts'
+const module2d = `import {register2D} from '@cleverfengliang/it'
+import {registerScatter} from '@cleverfengliang/it/scatter'
+import {registerRecordTable} from '@cleverfengliang/it/record-table'
+import {registerLinkedAnalysis} from '@cleverfengliang/it/linked-analysis'
+import {validateInput} from '@cleverfengliang/it/contracts'
 register2D()
+registerScatter()
+registerRecordTable()
+registerLinkedAnalysis()
 const v={version:1,id:'a',kind:'edu-signal',config:{},data:{hz:5}}
 if(validateInput(v))throw Error('schema')
 const el=document.createElement('edu-signal');el.input=v;document.body.append(el)`;
 write(
   "host.ts",
-  `import type {ComponentInput} from '@edu-kit/it/contracts'
-import {register2D} from '@edu-kit/it'
+  `import type {ComponentInput} from '@cleverfengliang/it/contracts'
+import {register2D} from '@cleverfengliang/it'
 register2D()
 const v: ComponentInput<'edu-signal'>={version:1,id:'a',kind:'edu-signal',config:{},data:{hz:5}}
 console.log(v)`,
@@ -90,7 +96,7 @@ try {
       assert.ok(existsSync(resolve(root, "node_modules/three")));
     }
     const code = three
-      ? `import {register3D} from '@edu-kit/it/sorter'
+      ? `import {register3D} from '@cleverfengliang/it/sorter'
  register3D();document.body.append(document.createElement('edu-sorter'))`
       : module2d;
     write(

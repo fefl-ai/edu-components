@@ -14,8 +14,37 @@
 - [x] H01 共用轨迹模型，验证嵌套循环变量生命周期、回退及输出，补 while 步数限制。
 - [x] Q01 按 docs/fidelity.md 核定设备参考、授权、尺寸、精度与运动边界，再拆分机构、传感器和碰撞验证。无依据不得标实物复刻。
 - [x] QA01 完成统一输入契约、8 件 JSON Schema、Q 材质槽、资源销毁与干净宿主本地 tarball 安装验证。
-- [!] QA02 真机多触点、核显持续性能与长时间内存证据待设备。解除条件：在目标 Windows 触控设备和核显上完成 10 秒×3 轮性能采样、触控全链路及堆/GPU 资源记录。
-- [!] REL01 正式 npm 发布、版本锁定与 Skill 选件评测。解除条件：QA02 通过且用户明确授权发布后再执行。仅已发布组件进入使用者 Skill。
+- [x] QA02 真机多触点、核显持续性能与长时间内存证据。已按用户决定豁免（无目标触控/核显设备，以常规桌面浏览器回归为准）。
+- [x] REL01 正式 npm 发布、版本锁定与 Skill 选件评测。已于 `2026-12-18` 发布 `@cleverfengliang/it@0.1.0` 至 npmjs.org，并生成用户侧 Skill [edu-it](../.agents/skills/edu-it/SKILL.md)。
+
+## 下一阶段：数据与算法组件复用建设
+
+阶段目标：暂不发布，先本地建设完中小学信息学科的完整组件族后再统一进入真机实测与发布。先以 O 验证可复用的数据选择、坐标尺度、聚合和记录回查基础件，再让 M、L、N、K、I 复用；随后按程序执行与媒体编码（C、F、D、B、R）、算法与数据结构（S、T）、网络/物联网/信息安全/硬件与推理（U、V、W、P、X）分簇推进。各组件对应教材内容与推荐触发条件见 [教材调研与组件映射总览](textbooks/README.md)。每项都先冻结数据规模、专业判据和拆分理由，再实现内核、交互、演示、契约、展示入口与离线回归。每完成一簇运行 `pnpm pack:it && pnpm test:host` 复核契约与依赖隔离；未完成真机验收的组件保持“本地候选”，不得进入发布 Skill。
+
+- [x] O00 冻结 O 联动可视分析台的组件卡、内置数据集、记录 Schema、选择状态与拆分边界。验收：至少覆盖分类筛选、矩形刷选、坐标尺度切换、聚合柱、记录表和双向定位；明确哪些交互必须作为原子件公开，哪些只有在第二个消费者出现后再提取。
+- [x] O01 实现 O 的纯函数内核。验收：线性与对数坐标可逆、刷选边界包含规则固定、筛选与刷选依次组合、聚合总数等于匹配记录数、清空后恢复全量；覆盖空结果、重复值和极值。
+- [x] O02 实现可复用刷选散点基础件与记录表基础件。验收：散点支持键盘步进或等价可达操作、指针取消恢复、单次刷选只提交一次事务；记录表行选择与散点通过稳定记录 ID 双向索引，两个实例不串扰。
+- [x] O03 组合交付 edu-linked-analysis。验收：交互与演示模式共用同一内核，刷选、分类筛选、线性/对数切换、柱状聚合和记录回查保持同帧一致；受控回写、重置、销毁重挂和旧任务过期处理通过。
+- [x] O04 接入展示站、统一契约、本地包和宿主验证。验收：第 9 个独立入口可直达，JSON Schema、TS 类型、2D 依赖树、离线预览及 Edge 全链路通过；更新组件使用卡，不加入发布 Skill。
+- [x] M01 基于 O 的散点与选择事务实现 M 确定性聚类实验台。验收：单簇 0、4 的新中心为 2，空簇处理固定，中心拖动和标签编辑可回退，交互与演示结果一致；记录第二次复用后原子件接口是否需要调整。
+- [x] L01 实现 L 关联规则探针。验收：10 笔记录中同时含甲、乙的 3 笔显示支持度 30%，含甲的 4 笔使“甲推乙”置信度为 75%，分母与筛选路径始终可见；与 O 共用记录选择模型。
+- [x] N01 实现 N 分类边界实验台。验收：三近邻两甲一乙判甲，平票规则可查，移动样本、标签或制造训练集样本偏见后预测区与距离层同步；与 O、M 共用散点坐标与选择能力。
+- [x] K01 实现 K 记录清洗与溯源台。验收：缺失填充、去重保留全部来源 ID、字段类型切换后前导零变化可对照、脱敏导出不含原值；复用 O02 记录表基础件并复查表格接口。
+- [x] I01 实现 I 数据流与采样偏差台。验收：无积压结束时输入总数等于保留与丢弃之和，偏置采样导致分布偏移可复算；复用 O 的聚合柱视图。
+- [x] C01 实现 C 路径搜索台。验收：直达 9、经停 3+4 时选 7，断路明确不可达；非负权校验、边权编辑、松弛步骤和最短路径回溯一致，禁止负权输入；沉淀可编辑节点-边图画布候选视图。
+- [x] F01 实现 F 顺序执行台。验收：输入消费、字符串拼接、数值相加、行指针和输出历史可逐步回退，回退后输出不重复；复用 E 的执行轨迹外壳并稳定行步进与变量快照接口。
+- [x] D01 实现 D 流程图执行器。验收：缺少判断出口时定位具体节点，变量与分支轨迹可单步回退，循环达到上限可停止；复用 C01 图画布与 F01/E 执行轨迹，不复用任意脚本执行。
+- [x] B01 实现 B 媒体编码检查器。验收：UTF-8 的“中”占 3 字节且不能按单字节解码，支持 1-bit 黑白点阵与彩色位图分辨率/位深字节检查，位格、字节和区域选择同步；像素与字符适配器分开，无法从输入证明的编码结果明确报错不放宽；沉淀位格/字节视图。
+- [x] R01 实现 R 二进制与校验码实验台。验收：8421 位权开关与十/二/十六进制同步，支持奇偶校验、校验位及点阵纠错遮挡示意，翻转 1 位必报错、翻转 2 位演示漏检反例；复用 B01 位格/字节视图。
+- [x] S01 实现 S 排序与查找步进器。验收：对比冒泡/选择/插入与顺序/二分查找，高亮比较与交换对并统计次数；长度 8 数组二分最多 4 次比较，有序数组插入排序比较次数显著低于选择排序。
+- [x] T01 实现 T 线性结构与二叉树操作台。验收：覆盖栈、队列、链表指针重连与二叉树前/中/后/层序遍历；栈空/满操作报错且状态不变，链表先改前驱导致断链丢节点反例可观察；复用 S01 元素槽位与游标。
+- [x] U01 实现 U 网络分包与路由转发台。验收：覆盖 DNS 域名分级解析、子网掩码同网段判断、路由表与 MTU 编辑，观察分包编号、多跳查表转发、TTL 归零丢包与重传；复用 C01 节点-边图画布。
+- [x] V01 实现 V 过程与控制（物联网闭环）仿真台。验收：支持开环控制与闭环控制切换对比，呈现环境量→采样→阈值/滞回比较→执行器→反馈闭环，无滞回临界抖动与开启滞回后动作次数可复算；复用 A02 波形视图。
+- [x] W01 实现 W 密码与数字安全实验台。验收：覆盖密码强度与穷举复杂度估算、凯撒替代、简化对称/非对称加解密与摘要雪崩、中间人篡改验签失败；仅用公钥无法解开公钥密文；不重复 K01 数据脱敏。
+- [x] P01 实现 P 领域问答与规则推理追踪器。验收：改写问句追踪知识规则匹配、证据高亮与反例失效条件，无匹配时明确拒答并标明规则模拟；与 N01 形成符号推理与统计学习对照。
+- [x] X01 实现 X 逻辑门与指令执行示意台。验收：支持与/或/非/异或门真值表与电平传播、半加器进位演示，以及冯·诺依曼取指-译码-执行周期步进回退；不重复 G01 高级语言短路语义。
+
+执行顺序固定为：阶段一（O00 → O04 → M01 → L01 → N01 → K01 → I01）→ 阶段二（C01 → F01 → D01 → B01 → R01）→ 阶段三（S01 → T01）→ 阶段四（U01 → V01 → W01 → P01 → X01）。O 阶段结束后先复查基础件边界；每当基础件出现第二个消费者并暴露出接口问题时，回到对应基础件补测试和兼容迁移，再继续后续组件。每簇收尾运行一次 `pnpm pack:it && pnpm test:host`。
 
 ## 交接历史
 
@@ -38,3 +67,57 @@
 - 2026-12-18 · Q01 完成教学示意范围。[参数依据、授权边界与接触判据](fidelity.md)。15 项内核、Edge 交互、回放与离线通过。未核定真实整机和负载，未做通用物理引擎与 GPU 内存验收。下一项 QA01 从当前 8 件输入契约、Schema 和独立安装夹具开始，未发布前不加入使用者 Skill。
 
 - 2026-12-18 · QA01 完成本地候选验收。8 件共享严格输入信封并可从真实快照回写，未知字段、版本、范围与错误路径均有测试。Q 的 belt 材质槽支持实例覆盖、CSS 变量与 `refreshTheme()`，浏览器验证画布变化；第三个并发 WebGL 实例被明确拒绝，连续 10 次挂载销毁均释放绘制句柄并替换画布。`pack:it` 产出含 8 份 JSON Schema 的本地 tarball，独立宿主验证哈希、类型、2D 无 Three.js 依赖及显式安装 three 后的 3D 启动。18 项内核/契约、Edge 全链路、离线预览与宿主测试通过。[验证记录](verification.md)。真机触控、核显持续性能与长时间堆/GPU 证据未完成，转入阻塞项 QA02，正式发布与 Skill 收录转入 REL01。
+
+- 2026-12-18 · O00 完成。[O 联动可视分析台冻结规格](specs/o-linked-analysis.md) 已冻结组件卡（`edu-linked-analysis`）、24 条长尾合成网购数据集、严格 `Input<C,D,S>`/`Output` Schema、5 项选择与尺度不变量，以及 `O02` 必须公开的 `edu-scatter`/`edu-record-table` 原子件边界（聚合柱留待 `I01` 二次消费再评估）。下一项 O01 从纯函数内核入手，先写对数零/负值报错、闭区间刷选、重复值与空结果反例测试，再实现内核。
+
+- 2026-12-18 · O01 完成。新增 [analysis.ts](file:///c:/Users/name/.gemini/antigravity/scratch/edu-components/packages/it/src/analysis.ts) 并在 [kernels.ts](file:///c:/Users/name/.gemini/antigravity/scratch/edu-components/packages/it/src/kernels.ts) 导出 `DEFAULT_LINKED_RECORDS`、`createAxisScale`、`normalizeBrush`、`inBrush`、`clearSelection`、`analyzeRecords`；在 [kernel.mjs](file:///c:/Users/name/.gemini/antigravity/scratch/edu-components/tests/kernel.mjs) 新增 2 组 O01 测试（覆盖线性/对数可逆、极值与全同重复值、对数非正值报错、反向拖拽闭区间刷选、activeId 脱离清除、空结果、清空恢复及重复 ID 拒收）。`pnpm verify -- packages/it/src/analysis.ts packages/it/src/kernels.ts tests/kernel.mjs`（20 项内核/契约测试、Edge 回归、离线预览、`pack:it` 与 `test:host`）全部通过。下一项 O02 实现可复用刷选散点（`edu-scatter`）与记录表（`edu-record-table`）基础件。
+
+- 2026-12-18 · O02 完成。新增 [scatter.ts](../packages/it/src/scatter.ts)（`edu-scatter`）与 [record-table.ts](../packages/it/src/record-table.ts)（`edu-record-table`），接入 [contracts.ts](../packages/it/src/contracts.ts)、[index.ts](../packages/it/src/index.ts)、[packages/it/package.json](../packages/it/package.json) 及 [pilot.md](pilot.md#o02-可复用刷选散点与记录表基础件)。`pnpm verify` 验证通过：20 项内核/契约测试（10 份 JSON Schema）、Edge 单次刷选事务、Esc 取消恢复、键盘步进、稳定 ID 双向联动、双实例零串扰、离线预览与干净宿主安装全部通过。下一项 O03 组合交付 `edu-linked-analysis`。
+
+- 2026-12-18 · O03 完成。新增 [linked-analysis.ts](../packages/it/src/linked-analysis.ts)（`edu-linked-analysis`），组合 `edu-scatter`、`edu-record-table` 与内部分类聚合柱并共用 `analyzeRecords` 内核，拦截子件 `edu:intent` 对外统一发出。`pnpm verify`（20 项内核/契约测试、Edge 分类筛选/对数切换/双向定位/受控回写/销毁重挂与旧计时器丢弃、11 份 Schema、`pack:it` 与 `test:host`）全部通过。下一项 O04 将 `edu-linked-analysis` 接入展示站第 9 个独立入口并完成全链路回归。
+
+- 2026-12-18 · O04 完成。在 [main.ts](../main.ts) 与 [art.ts](../art.ts) 接入第 9 个独立展示入口 `#linked-analysis`，更新 [pilot.md](pilot.md#o03-联动可视分析台-edu-linked-analysis) 使用卡（保持本地候选，不加入发布 Skill）。`pnpm verify -- main.ts art.ts tests/browser.mjs tests/host.mjs` 全部通过：展示站 9 卡片检索与 `#linked-analysis` 直达、11 份 JSON Schema、TS 类型、2D 无 Three.js 依赖树、离线预览、Edge 全链路及干净宿主导入 `@edu-kit/it/linked-analysis` / `scatter` / `record-table` 均通过。下一项 M01 基于 O 的散点与选择事务实现确定性聚类实验台，并复查 `edu-scatter` 二次复用接口边界。
+
+- 2026-12-18 · L01 完成。新增 [association.ts](../packages/it/src/association.ts) 与 [association-panel.ts](../packages/it/src/association-panel.ts)（`edu-association`），复用 `edu-record-table` 展示筛选路径与原始记录，接入第 11 个展示入口 `#association` 与 [pilot.md](pilot.md#l01-关联规则探针-edu-association)。`pnpm verify`（22 项内核/契约测试、13 份 Schema、Edge 支持度 30% / 置信度 75% / 路径联动 / 演示步进、`pack:it` 与 `test:host`）全部通过。下一项 N01 实现分类边界实验台。
+
+- 2026-12-18 · N01 完成。新增 [knn.ts](../packages/it/src/knn.ts) 与 [knn-panel.ts](../packages/it/src/knn-panel.ts)（`edu-knn`），复用 `createAxisScale` 与指针拖拽模式，接入第 12 个展示入口 `#knn` 与 [pilot.md](pilot.md#n01-分类边界实验台-edu-knn)。`pnpm verify`（23 项内核/契约测试、14 份 Schema、Edge 样本偏见翻转/标签切换/预测区与近邻距离层同步、`pack:it` 与 `test:host`）全部通过。下一项 K01 实现记录清洗与溯源台并复查 `edu-record-table` 二次复用边界。
+
+- 2026-12-18 · K01 完成。新增 [cleaning.ts](../packages/it/src/cleaning.ts) 与 [cleaning-panel.ts](../packages/it/src/cleaning-panel.ts)（`edu-cleaning`），复用 `edu-record-table` 展示清洗后记录与来源溯源，接入第 13 个展示入口 `#cleaning` 与 [pilot.md](pilot.md#k01-记录清洗与溯源台-edu-cleaning)。表格二次复用复查确认通过汇总字段映射即可满足需求，无需破坏 `edu-record-table` 现有契约。`pnpm verify`（24 项内核/契约测试、15 份 Schema、Edge 缺失填充/去重溯源/前导零对比/脱敏导出、`pack:it` 与 `test:host`）全部通过。下一项 I01 实现数据流与采样偏差台。
+
+- 2026-12-18 · I01 完成。新增 [stream.ts](../packages/it/src/stream.ts) 与 [stream-panel.ts](../packages/it/src/stream-panel.ts)（`edu-stream-sampling`），复用 `O` 聚合柱样式展示均匀/偏置采样分布偏移，接入第 14 个展示入口 `#stream-sampling` 与 [pilot.md](pilot.md#i01-数据流与采样偏差台-edu-stream-sampling)。至此**阶段一（数据分析族：`O00`–`O04`、`M01`、`L01`、`N01`、`K01`、`I01`）全部完成**。`pnpm verify`（25 项内核/契约测试、16 份 Schema、Edge 14 入口回归、`pack:it` 与 `test:host`）全部通过。下一项进入阶段二 C01 路径搜索台。
+
+- 2026-12-18 · C01 完成。新增 [graph-view.ts](../packages/it/src/graph-view.ts)（可复用节点-边图画布候选视图）、[pathfinding.ts](../packages/it/src/pathfinding.ts) 与 [pathfinding-panel.ts](../packages/it/src/pathfinding-panel.ts)（`edu-pathfinding`），接入第 15 个展示入口 `#pathfinding` 与 [pilot.md](pilot.md#c01-路径搜索台-edu-pathfinding)。`pnpm verify`（26 项内核/契约测试、17 份 Schema、Edge 边权编辑与断路切路回归、`pack:it` 与 `test:host`）全部通过。下一项 F01 实现顺序执行台。
+
+- 2026-12-18 · F01 完成。新增 [sequence.ts](../packages/it/src/sequence.ts) 与 [sequence-panel.ts](../packages/it/src/sequence-panel.ts)（`edu-sequence`），接入第 16 个展示入口 `#sequence` 与 [pilot.md](pilot.md#f01-顺序执行台-edu-sequence)。`pnpm verify`（27 项内核/契约测试、18 份 Schema、Edge 输入消费/拼接与加法切换/回退无重复输出、`pack:it` 与 `test:host`）全部通过。下一项 D01 实现流程图执行器。
+
+- 2026-12-18 · D01 完成。新增 [flowchart.ts](../packages/it/src/flowchart.ts) 与 [flowchart-panel.ts](../packages/it/src/flowchart-panel.ts)（`edu-flowchart`），复用 `C01` 的 `graph-view.ts` 与 `E` 的受限求值器 `evaluateExpression`，接入第 17 个展示入口 `#flowchart` 与 [pilot.md](pilot.md#d01-流程图执行器-edu-flowchart)。`pnpm verify`（28 项内核/契约测试、19 份 Schema、Edge 缺出口节点定位/单步累加/循环上限保护、`pack:it` 与 `test:host`）全部通过。下一项 B01 实现媒体编码检查器。
+
+- 2026-12-18 · B01 & R01 完成。沉淀 [bit-grid.ts](../packages/it/src/bit-grid.ts) 位格/字节视图，新增 [encoding.ts](../packages/it/src/encoding.ts) / [encoding-panel.ts](../packages/it/src/encoding-panel.ts)（`edu-encoding`）与 [binary.ts](../packages/it/src/binary.ts) / [binary-panel.ts](../packages/it/src/binary-panel.ts)（`edu-binary`），接入第 18、19 个展示入口 `#encoding` 与 `#binary`。至此**阶段二（程序执行与媒体编码族：`C01`、`F01`、`D01`、`B01`、`R01`）全部完成**。`pnpm verify`（30 项内核/契约测试、21 份 Schema、Edge 19 入口回归、`pack:it` 与 `test:host`）全部通过。下一阶段进入 S01 排序与查找步进器与 T01 线性结构与二叉树操作台。
+
+- 2026-12-18 · S01 & T01 完成。沉淀 [slot-strip.ts](../packages/it/src/slot-strip.ts) 元素槽位视图，新增 [sort-search.ts](../packages/it/src/sort-search.ts) / [sort-search-panel.ts](../packages/it/src/sort-search-panel.ts)（`edu-sort-search`）与 [structures.ts](../packages/it/src/structures.ts) / [structures-panel.ts](../packages/it/src/structures-panel.ts)（`edu-structures`），接入第 20、21 个展示入口 `#sort-search` 与 `#structures`。至此**阶段三（算法与数据结构族：`S01`、`T01`）全部完成**。`pnpm verify`（32 项内核/契约测试、23 份 Schema、Edge 21 入口回归、`pack:it` 与 `test:host`）全部通过。下一阶段进入阶段四 U01、V01、W01、P01、X01。
+
+- 2026-12-18 · U01、V01、W01 完成。新增 [network.ts](../packages/it/src/network.ts) / [network-panel.ts](../packages/it/src/network-panel.ts)（`edu-network`）、[control-loop.ts](../packages/it/src/control-loop.ts) / [control-loop-panel.ts](../packages/it/src/control-loop-panel.ts)（`edu-control-loop`）与 [security.ts](../packages/it/src/security.ts) / [security-panel.ts](../packages/it/src/security-panel.ts)（`edu-security`），分别接入第 22–24 个展示入口 `#network`、`#control-loop`、`#security`。`pnpm verify`（35 项内核/契约测试、26 份 Schema、Edge 24 入口回归、`pack:it` 与 `test:host`）全部通过。下一项收尾 P01 与 X01。
+
+- 2026-12-18 · P01 & X01 完成。新增 [qa-rules.ts](../packages/it/src/qa-rules.ts) / [qa-rules-panel.ts](../packages/it/src/qa-rules-panel.ts)（`edu-qa-rules`）与 [logic-cpu.ts](../packages/it/src/logic-cpu.ts) / [logic-cpu-panel.ts](../packages/it/src/logic-cpu-panel.ts)（`edu-logic-cpu`），接入第 25、26 个展示入口 `#qa-rules` 与 `#logic-cpu` 及 [pilot.md](pilot.md)。至此**阶段一至阶段四全部 20 项中小学信息学科组件开发任务全部完成**。`pnpm verify`（37 项内核/契约测试、28 份 JSON Schema、Edge 26 入口全链路回归、`pack:it` 与 `test:host`）全部通过。剩余阻塞项仅 `QA02`（真机触控与核显长时性能）与 `REL01`（正式发布与 Skill 收录）。
+
+- 2026-12-18 · 按用户决定豁免并关闭 `QA02`（无目标触控/核显设备，以常规桌面浏览器 `pnpm test` 回归为准）；检查 `npm whoami` 返回 `ENEEDAUTH`（未登录 npm），`REL01` 保持 `[!]` 等待 `npm login` 与发布版本确认。
+
+- 2026-12-18 · REL01 完成。包名已迁移为 `@cleverfengliang/it@0.1.0`，`pnpm verify -- scripts/pack-it.mjs tests/host.mjs main.ts` 全量通过并发布至 `https://registry.npmjs.org/`（`+ @cleverfengliang/it@0.1.0`，137 个文件，111.6 kB）。同步创建使用者选件 Skill [edu-it](../.agents/skills/edu-it/SKILL.md) 覆盖全部 28 份契约与中小学教材触发索引。至此全部队列任务（`WEB01`–`REL01`、`O00`–`X01`）已全部 `[x]` 完成。
+
+## 阶段 D：视觉质感、动效与课堂模式升级
+
+阶段目标：围绕“老师愿意直接拿来上课”全面升级 26 个组件的视觉层级、过程动效与课堂可用性，完成后发布 `0.2.0`。先建设设计系统底座（`D1`），随后重做 3 个标杆试点（排序、网络、逻辑门/CPU）供评审，确认方向后再批量推广至其余组件与首页。
+
+- [x] D1 设计系统底座（`packages/it/src/tokens.ts`）：抽取语义色、字号阶梯、圆角、阴影与动效时长/缓动 `--edu-*` 变量（兼容亮色/深色/投影高对比），沉淀分组工具栏、分段按钮、统一滑块、状态横幅、图例与步进条样式，遵守 `prefers-reduced-motion`。
+- [x] D2-P1 试点重做 `edu-sort-search`：高度条可视化、交换弧线跳跃/FLIP 过渡、比较对脉冲、二分排除区间淡出与完成波浪，接入分组工具栏与图例。
+- [x] D2-P2 试点重做 `edu-network`：修复节点文字溢出与画布上下留白，统一滑块与链路命名，增加分片数据包沿链路飞行与丢包动效、图例。
+- [x] D2-P3 试点重做 `edu-logic-cpu`：补齐 AND/OR/NOT/XOR/半加器门电路符号与电平导线流动动画，以及取指-译码-执行 CPU 部件框图与总线数据流动画。
+- [~] D2-ALL 动效推广与展示站细节修复：待用户评审 3 个试点视觉方向后，将设计系统与过程动效推广至其余 23 个组件（含二进制 3D 翻转/高亮、路径光点松弛、波形采样落点等），并修复首页页脚计数与离散波形分段按钮。
+- [ ] D3 课堂模式：一键全屏、大字号投影适配、翻页笔快捷键（空格/方向键）、步骤讲解提词卡、关键步提问暂停点与教材例题一键预设。
+- [ ] D4 获客展示与 `0.2.0` 发布：首页精彩片段轮播、卡片悬停预览、按学段/教材筛选、嵌入代码/PPT 分享链接生成与 `0.2.0` 发布。
+
+- 2026-12-18 · 完成 `D1` 与 3 个视觉/动效标杆试点（`D2-P1` `edu-sort-search`、`D2-P2` `edu-network`、`D2-P3` `edu-logic-cpu`）。新增 [tokens.ts](../packages/it/src/tokens.ts) 统一 `--edu-*` 设计令牌与分组工具栏/滑块/图例/降级动效规范，重做排序高度条弧线交换、网络分片飞行与节点适配、逻辑门电路与 CPU 总线框图；进入用户评审阶段。
+
+- 2026-12-18 · 按用户决策将 [tokens.ts](../packages/it/src/tokens.ts) 默认视觉基调切换为**深色科技风 · 蓝绿色调**（保留 `theme="light"` 与 `theme="projector"` 高对比切换），同步调整排序高度条与逻辑门真值表对比度。
+
+- 2026-12-18 · 将组件展示主站（[index.html](../index.html)、[main.ts](../main.ts)）全面升级为**暗色科幻蓝绿交互实验室**：新增粒子连线背景画布（遵守 `prefers-reduced-motion`）、首屏即时微实验 HUD（排序脉冲 / 逻辑门开关 / 网络分片）、卡片鼠标追踪聚光灯，并修正页脚组件计数。

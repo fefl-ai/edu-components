@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>EduKit · 信息学科组件研发进度看板</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #f8f9fd;
+      --surface: #ffffff;
+      --ink: #191e36;
+      --muted: #5e6880;
+      --line: #e2e5ef;
+      --accent: #5846d9;
+      --done-bg: #e7f8ef;
+      --done-fg: #0e7a48;
+      --active-bg: #edeaff;
+      --active-fg: #4b39c6;
+      --todo-bg: #f1f4fa;
+      --todo-fg: #4a556d;
+      --blocked-bg: #fff2e8;
+      --blocked-fg: #b85000;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 15px/1.6 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    .wrap { width: min(1220px, 92%); margin: 0 auto; padding: 28px 0 56px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+      gap: 16px; margin-bottom: 24px;
+    }
+    h1 { margin: 0; font-size: 26px; }
+    .sub { color: var(--muted); margin-top: 4px; font-size: 14px; }
+    .summary-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px; margin-bottom: 20px;
+    }
+    .stat-card, .next-card, .blocked-card, .verify-card, .history-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px;
+    }
+    .stat-num { font-size: 28px; font-weight: 700; color: var(--accent); line-height: 1.2; }
+    .stat-label { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .bar-track {
+      height: 10px; background: #e8ecf6; border-radius: 999px; overflow: hidden; margin-top: 10px;
+    }
+    .bar-fill { height: 100%; background: var(--accent); width: 100%; }
+    .focus-grid {
+      display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 22px;
+    }
+    @media (max-width: 820px) { .focus-grid { grid-template-columns: 1fr; } }
+    .next-card { border-left: 4px solid var(--accent); }
+    .blocked-card { border-left: 4px solid var(--blocked-fg); margin-bottom: 22px; }
+    .next-label { font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+    .blocked-card .next-label { color: var(--blocked-fg); }
+    .next-title { font-size: 17px; font-weight: 700; margin: 6px 0; }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px 0;
+    }
+    .filter-btn {
+      border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+      border-radius: 999px; padding: 7px 14px; cursor: pointer; font: inherit; font-size: 13px;
+    }
+    .filter-btn.is-active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .search-input {
+      margin-left: auto; min-width: 240px; padding: 8px 12px; border-radius: 10px;
+      border: 1px solid var(--line); font: inherit; background: var(--surface);
+    }
+    .cluster { margin-top: 26px; }
+    .cluster-head {
+      display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px;
+    }
+    .cluster-head h2 { margin: 0; font-size: 18px; }
+    .cluster-stat { color: var(--muted); font-size: 13px; }
+    .task-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px;
+    }
+    .task-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px;
+    }
+    .task-card.status-active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(88, 70, 217, .12); }
+    .task-card.is-hidden { display: none; }
+    .task-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .task-id { font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: 14px; }
+    .badge {
+      font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px;
+    }
+    .badge-done { background: var(--done-bg); color: var(--done-fg); }
+    .badge-active { background: var(--active-bg); color: var(--active-fg); }
+    .badge-todo { background: var(--todo-bg); color: var(--todo-fg); }
+    .badge-blocked { background: var(--blocked-bg); color: var(--blocked-fg); }
+    .task-text { margin: 0; font-size: 14px; color: #2b334b; }
+    .verify-card ul, .history-card ul, .blocked-card ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #36405a; }
+    .history-card { margin-top: 28px; }
+    .history-card li + li { margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>EduKit · 信息学科组件研发进度看板</h1>
+        <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
+      </div>
+      <div class="sub">最近验证：<strong>通过</strong>（D3 · 2026-12-18T09:58:14.943Z）</div>
+    </header>
+
+    <div class="summary-grid">
+      <div class="stat-card">
+        <div class="stat-num">100%</div>
+        <div class="stat-label">总体完成率（33 / 33）</div>
+        <div class="bar-track"><div class="bar-fill"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0</div>
+        <div class="stat-label">进行中</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0</div>
+        <div class="stat-label">待办任务</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num">0</div>
+        <div class="stat-label">暂缓 / 阻塞</div>
+      </div>
+    </div>
+
+    <div class="focus-grid">
+      <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
+      <div class="verify-card">
+        <div class="next-label">最近本地验证记录</div>
+        <ul><li>pnpm exec eslint -- main.ts corridor.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+      </div>
+    </div>
+
+    
+
+    <div class="controls">
+      <button class="filter-btn is-active" data-filter="all">全部 (33)</button>
+      <button class="filter-btn" data-filter="active">进行中 (0)</button>
+      <button class="filter-btn" data-filter="todo">待办 (0)</button>
+      <button class="filter-btn" data-filter="done">已完成 (33)</button>
+      <button class="filter-btn" data-filter="blocked">阻塞 (0)</button>
+      <input class="search-input" id="searchInput" type="search" placeholder="搜索编号、组件或知识点..." />
+    </div>
+
+    <section class="cluster">
+  <div class="cluster-head">
+    <h2>首批队列</h2>
+    <span class="cluster-stat">11 / 11 完成</span>
+  </div>
+  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="web01 组件展示站。8 个独立入口、分类搜索、真实交互、示例和离线验证。 首批队列">
+  <div class="task-head">
+    <span class="task-id">WEB01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">组件展示站。8 个独立入口、分类搜索、真实交互、示例和离线验证。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="a01 信号类型、混叠、周期重建与精确测量。入口 packages/it/src/kernels.ts 和 index.ts。验证同采样序列与误差、临界频率及模式一致性。 首批队列">
+  <div class="task-head">
+    <span class="task-id">A01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">信号类型、混叠、周期重建与精确测量。入口 packages/it/src/kernels.ts 和 index.ts。验证同采样序列与误差、临界频率及模式一致性。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="a02 提取独立波形观察器。入口 packages/it/src/index.ts。支持直接点选和拖动样点、键盘步进、取消手势与演示回放。验证双实例不串扰，受控回写无重复事件。 首批队列">
+  <div class="task-head">
+    <span class="task-id">A02</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">提取独立波形观察器。入口 packages/it/src/index.ts。支持直接点选和拖动样点、键盘步进、取消手势与演示回放。验证双实例不串扰，受控回写无重复事件。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="ui01 从 base.ts 提取可单独注册的参数控制与播放控件，保留原生可访问性，验证暂停、末帧、重挂及受控延迟。 首批队列">
+  <div class="task-head">
+    <span class="task-id">UI01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">从 base.ts 提取可单独注册的参数控制与播放控件，保留原生可访问性，验证暂停、末帧、重挂及受控延迟。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="e01 从 kernels.ts 的 expression 扩展受限表达式树、求值顺序、类型错误与快照，禁止执行任意脚本。 首批队列">
+  <div class="task-head">
+    <span class="task-id">E01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">从 kernels.ts 的 expression 扩展受限表达式树、求值顺序、类型错误与快照，禁止执行任意脚本。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="g01 基于 e01 复用条件节点，验证短路与互斥分支，覆盖阈值相等和跳过路径。 首批队列">
+  <div class="task-head">
+    <span class="task-id">G01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">基于 E01 复用条件节点，验证短路与互斥分支，覆盖阈值相等和跳过路径。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="h01 共用轨迹模型，验证嵌套循环变量生命周期、回退及输出，补 while 步数限制。 首批队列">
+  <div class="task-head">
+    <span class="task-id">H01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">共用轨迹模型，验证嵌套循环变量生命周期、回退及输出，补 while 步数限制。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="q01 按 docs/fidelity.md 核定设备参考、授权、尺寸、精度与运动边界，再拆分机构、传感器和碰撞验证。无依据不得标实物复刻。 首批队列">
+  <div class="task-head">
+    <span class="task-id">Q01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">按 docs/fidelity.md 核定设备参考、授权、尺寸、精度与运动边界，再拆分机构、传感器和碰撞验证。无依据不得标实物复刻。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="qa01 完成统一输入契约、8 件 json schema、q 材质槽、资源销毁与干净宿主本地 tarball 安装验证。 首批队列">
+  <div class="task-head">
+    <span class="task-id">QA01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">完成统一输入契约、8 件 JSON Schema、Q 材质槽、资源销毁与干净宿主本地 tarball 安装验证。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="qa02 真机多触点、核显持续性能与长时间内存证据。已按用户决定豁免（无目标触控/核显设备，以常规桌面浏览器回归为准）。 首批队列">
+  <div class="task-head">
+    <span class="task-id">QA02</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">真机多触点、核显持续性能与长时间内存证据。已按用户决定豁免（无目标触控/核显设备，以常规桌面浏览器回归为准）。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="rel01 正式 npm 发布、版本锁定与 skill 选件评测。已于 `2026-12-18` 发布 `@cleverfengliang/it@0.1.0` 至 npmjs.org，并生成用户侧 skill [edu-it](../.agents/skills/edu-it/skill.md)。 首批队列">
+  <div class="task-head">
+    <span class="task-id">REL01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">正式 npm 发布、版本锁定与 Skill 选件评测。已于 `2026-12-18` 发布 `@cleverfengliang/it@0.1.0` 至 npmjs.org，并生成用户侧 Skill [edu-it](../.agents/skills/edu-it/SKILL.md)。</p>
+</article></div>
+</section>
+<section class="cluster">
+  <div class="cluster-head">
+    <h2>阶段一 · 数据分析族</h2>
+    <span class="cluster-stat">10 / 10 完成</span>
+  </div>
+  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="o00 冻结 o 联动可视分析台的组件卡、内置数据集、记录 schema、选择状态与拆分边界。验收：至少覆盖分类筛选、矩形刷选、坐标尺度切换、聚合柱、记录表和双向定位；明确哪些交互必须作为原子件公开，哪些只有在第二个消费者出现后再提取。 阶段一 · 数据分析族">
+  <div class="task-head">
+    <span class="task-id">O00</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">冻结 O 联动可视分析台的组件卡、内置数据集、记录 Schema、选择状态与拆分边界。验收：至少覆盖分类筛选、矩形刷选、坐标尺度切换、聚合柱、记录表和双向定位；明确哪些交互必须作为原子件公开，哪些只有在第二个消费者出现后再提取。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="o01 实现 o 的纯函数内核。验收：线性与对数坐标可逆、刷选边界包含规则固定、筛选与刷选依次组合、聚合总数等于匹配记录数、清空后恢复全量；覆盖空结果、重复值和极值。 阶段一 · 数据分析族">
+  <div class="task-head">
+    <span class="task-id">O01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 O 的纯函数内核。验收：线性与对数坐标可逆、刷选边界包含规则固定、筛选与刷选依次组合、聚合总数等于匹配记录数、清空后恢复全量；覆盖空结果、重复值和极值。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="o02 实现可复用刷选散点基础件与记录表基础件。验收：散点支持键盘步进或等价可达操作、指针取消恢复、单次刷选只提交一次事务；记录表行选择与散点通过稳定记录 id 双向索引，两个实例不串扰。 阶段一 · 数据分析族">
+  <div class="task-head">
+    <span class="task-id">O02</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现可复用刷选散点基础件与记录表基础件。验收：散点支持键盘步进或等价可达操作、指针取消恢复、单次刷选只提交一次事务；记录表行选择与散点通过稳定记录 ID 双向索引，两个实例不串扰。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="o03 组合交付 edu-linked-analysis。验收：交互与演示模式共用同一内核，刷选、分类筛选、线性/对数切换、柱状聚合和记录回查保持同帧一致；受控回写、重置、销毁重挂和旧任务过期处理通过。 阶段一 · 数据分析族">
+  <div class="task-head">
+    <span class="task-id">O03</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">组合交付 edu-linked-analysis。验收：交互与演示模式共用同一内核，刷选、分类筛选、线性/对数切换、柱状聚合和记录回查保持同帧一致；受控回写、重置、销毁重挂和旧任务过期处理通过。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="o04 接入展示站、统一契约、本地包和宿主验证。验收：第 9 个独立入口可直达，json schema、ts 类型、2d 依赖树、离线预览及 edge 全链路通过；更新组件使用卡，不加入发布 skill。 阶段一 · 数据分析族">
+  <div class="task-head">
+    <span class="task-id">O04</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">接入展示站、统一契约、本地包和宿主验证。验收：第 9 个独立入口可直达，JSON Schema、TS 类型、2D 依赖树、离线预览及 Edge 全链路通过；更新组件使用卡，不加入发布 Skill。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="m01 基于 o 的散点与选择事务实现 m 确定性聚类实验台。验收：单簇 0、4 的新中心为 2，空簇处理固定，中心拖动和标签编辑可回退，交互与演示结果一致；记录第二次复用后原子件接口是否需要调整。 阶段一 · 数据分析族">
+  <div class="task-head">
+    <span class="task-id">M01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">基于 O 的散点与选择事务实现 M 确定性聚类实验台。验收：单簇 0、4 的新中心为 2，空簇处理固定，中心拖动和标签编辑可回退，交互与演示结果一致；记录第二次复用后原子件接口是否需要调整。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="l01 实现 l 关联规则探针。验收：10 笔记录中同时含甲、乙的 3 笔显示支持度 30%，含甲的 4 笔使“甲推乙”置信度为 75%，分母与筛选路径始终可见；与 o 共用记录选择模型。 阶段一 · 数据分析族">
+  <div class="task-head">
+    <span class="task-id">L01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 L 关联规则探针。验收：10 笔记录中同时含甲、乙的 3 笔显示支持度 30%，含甲的 4 笔使“甲推乙”置信度为 75%，分母与筛选路径始终可见；与 O 共用记录选择模型。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="n01 实现 n 分类边界实验台。验收：三近邻两甲一乙判甲，平票规则可查，移动样本、标签或制造训练集样本偏见后预测区与距离层同步；与 o、m 共用散点坐标与选择能力。 阶段一 · 数据分析族">
+  <div class="task-head">
+    <span class="task-id">N01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 N 分类边界实验台。验收：三近邻两甲一乙判甲，平票规则可查，移动样本、标签或制造训练集样本偏见后预测区与距离层同步；与 O、M 共用散点坐标与选择能力。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="k01 实现 k 记录清洗与溯源台。验收：缺失填充、去重保留全部来源 id、字段类型切换后前导零变化可对照、脱敏导出不含原值；复用 o02 记录表基础件并复查表格接口。 阶段一 · 数据分析族">
+  <div class="task-head">
+    <span class="task-id">K01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 K 记录清洗与溯源台。验收：缺失填充、去重保留全部来源 ID、字段类型切换后前导零变化可对照、脱敏导出不含原值；复用 O02 记录表基础件并复查表格接口。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="i01 实现 i 数据流与采样偏差台。验收：无积压结束时输入总数等于保留与丢弃之和，偏置采样导致分布偏移可复算；复用 o 的聚合柱视图。 阶段一 · 数据分析族">
+  <div class="task-head">
+    <span class="task-id">I01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 I 数据流与采样偏差台。验收：无积压结束时输入总数等于保留与丢弃之和，偏置采样导致分布偏移可复算；复用 O 的聚合柱视图。</p>
+</article></div>
+</section>
+<section class="cluster">
+  <div class="cluster-head">
+    <h2>阶段二 · 程序执行与编码族</h2>
+    <span class="cluster-stat">5 / 5 完成</span>
+  </div>
+  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="c01 实现 c 路径搜索台。验收：直达 9、经停 3+4 时选 7，断路明确不可达；非负权校验、边权编辑、松弛步骤和最短路径回溯一致，禁止负权输入；沉淀可编辑节点-边图画布候选视图。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">C01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 C 路径搜索台。验收：直达 9、经停 3+4 时选 7，断路明确不可达；非负权校验、边权编辑、松弛步骤和最短路径回溯一致，禁止负权输入；沉淀可编辑节点-边图画布候选视图。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="f01 实现 f 顺序执行台。验收：输入消费、字符串拼接、数值相加、行指针和输出历史可逐步回退，回退后输出不重复；复用 e 的执行轨迹外壳并稳定行步进与变量快照接口。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">F01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 F 顺序执行台。验收：输入消费、字符串拼接、数值相加、行指针和输出历史可逐步回退，回退后输出不重复；复用 E 的执行轨迹外壳并稳定行步进与变量快照接口。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="d01 实现 d 流程图执行器。验收：缺少判断出口时定位具体节点，变量与分支轨迹可单步回退，循环达到上限可停止；复用 c01 图画布与 f01/e 执行轨迹，不复用任意脚本执行。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">D01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 D 流程图执行器。验收：缺少判断出口时定位具体节点，变量与分支轨迹可单步回退，循环达到上限可停止；复用 C01 图画布与 F01/E 执行轨迹，不复用任意脚本执行。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="b01 实现 b 媒体编码检查器。验收：utf-8 的“中”占 3 字节且不能按单字节解码，支持 1-bit 黑白点阵与彩色位图分辨率/位深字节检查，位格、字节和区域选择同步；像素与字符适配器分开，无法从输入证明的编码结果明确报错不放宽；沉淀位格/字节视图。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">B01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 B 媒体编码检查器。验收：UTF-8 的“中”占 3 字节且不能按单字节解码，支持 1-bit 黑白点阵与彩色位图分辨率/位深字节检查，位格、字节和区域选择同步；像素与字符适配器分开，无法从输入证明的编码结果明确报错不放宽；沉淀位格/字节视图。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="r01 实现 r 二进制与校验码实验台。验收：8421 位权开关与十/二/十六进制同步，支持奇偶校验、校验位及点阵纠错遮挡示意，翻转 1 位必报错、翻转 2 位演示漏检反例；复用 b01 位格/字节视图。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">R01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 R 二进制与校验码实验台。验收：8421 位权开关与十/二/十六进制同步，支持奇偶校验、校验位及点阵纠错遮挡示意，翻转 1 位必报错、翻转 2 位演示漏检反例；复用 B01 位格/字节视图。</p>
+</article></div>
+</section>
+<section class="cluster">
+  <div class="cluster-head">
+    <h2>阶段三 · 算法与数据结构族</h2>
+    <span class="cluster-stat">2 / 2 完成</span>
+  </div>
+  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="s01 实现 s 排序与查找步进器。验收：对比冒泡/选择/插入与顺序/二分查找，高亮比较与交换对并统计次数；长度 8 数组二分最多 4 次比较，有序数组插入排序比较次数显著低于选择排序。 阶段三 · 算法与数据结构族">
+  <div class="task-head">
+    <span class="task-id">S01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 S 排序与查找步进器。验收：对比冒泡/选择/插入与顺序/二分查找，高亮比较与交换对并统计次数；长度 8 数组二分最多 4 次比较，有序数组插入排序比较次数显著低于选择排序。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="t01 实现 t 线性结构与二叉树操作台。验收：覆盖栈、队列、链表指针重连与二叉树前/中/后/层序遍历；栈空/满操作报错且状态不变，链表先改前驱导致断链丢节点反例可观察；复用 s01 元素槽位与游标。 阶段三 · 算法与数据结构族">
+  <div class="task-head">
+    <span class="task-id">T01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 T 线性结构与二叉树操作台。验收：覆盖栈、队列、链表指针重连与二叉树前/中/后/层序遍历；栈空/满操作报错且状态不变，链表先改前驱导致断链丢节点反例可观察；复用 S01 元素槽位与游标。</p>
+</article></div>
+</section>
+<section class="cluster">
+  <div class="cluster-head">
+    <h2>阶段四 · 网络、物联网、安全与硬件推理族</h2>
+    <span class="cluster-stat">5 / 5 完成</span>
+  </div>
+  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="u01 实现 u 网络分包与路由转发台。验收：覆盖 dns 域名分级解析、子网掩码同网段判断、路由表与 mtu 编辑，观察分包编号、多跳查表转发、ttl 归零丢包与重传；复用 c01 节点-边图画布。 阶段四 · 网络、物联网、安全与硬件推理族">
+  <div class="task-head">
+    <span class="task-id">U01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 U 网络分包与路由转发台。验收：覆盖 DNS 域名分级解析、子网掩码同网段判断、路由表与 MTU 编辑，观察分包编号、多跳查表转发、TTL 归零丢包与重传；复用 C01 节点-边图画布。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="v01 实现 v 过程与控制（物联网闭环）仿真台。验收：支持开环控制与闭环控制切换对比，呈现环境量→采样→阈值/滞回比较→执行器→反馈闭环，无滞回临界抖动与开启滞回后动作次数可复算；复用 a02 波形视图。 阶段四 · 网络、物联网、安全与硬件推理族">
+  <div class="task-head">
+    <span class="task-id">V01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 V 过程与控制（物联网闭环）仿真台。验收：支持开环控制与闭环控制切换对比，呈现环境量→采样→阈值/滞回比较→执行器→反馈闭环，无滞回临界抖动与开启滞回后动作次数可复算；复用 A02 波形视图。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="w01 实现 w 密码与数字安全实验台。验收：覆盖密码强度与穷举复杂度估算、凯撒替代、简化对称/非对称加解密与摘要雪崩、中间人篡改验签失败；仅用公钥无法解开公钥密文；不重复 k01 数据脱敏。 阶段四 · 网络、物联网、安全与硬件推理族">
+  <div class="task-head">
+    <span class="task-id">W01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 W 密码与数字安全实验台。验收：覆盖密码强度与穷举复杂度估算、凯撒替代、简化对称/非对称加解密与摘要雪崩、中间人篡改验签失败；仅用公钥无法解开公钥密文；不重复 K01 数据脱敏。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="p01 实现 p 领域问答与规则推理追踪器。验收：改写问句追踪知识规则匹配、证据高亮与反例失效条件，无匹配时明确拒答并标明规则模拟；与 n01 形成符号推理与统计学习对照。 阶段四 · 网络、物联网、安全与硬件推理族">
+  <div class="task-head">
+    <span class="task-id">P01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 P 领域问答与规则推理追踪器。验收：改写问句追踪知识规则匹配、证据高亮与反例失效条件，无匹配时明确拒答并标明规则模拟；与 N01 形成符号推理与统计学习对照。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="x01 实现 x 逻辑门与指令执行示意台。验收：支持与/或/非/异或门真值表与电平传播、半加器进位演示，以及冯·诺依曼取指-译码-执行周期步进回退；不重复 g01 高级语言短路语义。 阶段四 · 网络、物联网、安全与硬件推理族">
+  <div class="task-head">
+    <span class="task-id">X01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 X 逻辑门与指令执行示意台。验收：支持与/或/非/异或门真值表与电平传播、半加器进位演示，以及冯·诺依曼取指-译码-执行周期步进回退；不重复 G01 高级语言短路语义。</p>
+</article></div>
+</section>
+
+    <section class="history-card">
+      <div class="next-label">交接与里程碑历史（最新在先）</div>
+      <ul><li>2026-12-18 · 将组件展示主站（[index.html](../index.html)、[main.ts](../main.ts)）全面升级为**暗色科幻蓝绿交互实验室**：新增粒子连线背景画布（遵守 `prefers-reduced-motion`）、首屏即时微实验 HUD（排序脉冲 / 逻辑门开关 / 网络分片）、卡片鼠标追踪聚光灯，并修正页脚组件计数。</li>
+<li>2026-12-18 · 按用户决策将 [tokens.ts](../packages/it/src/tokens.ts) 默认视觉基调切换为**深色科技风 · 蓝绿色调**（保留 `theme=&quot;light&quot;` 与 `theme=&quot;projector&quot;` 高对比切换），同步调整排序高度条与逻辑门真值表对比度。</li>
+<li>2026-12-18 · 完成 `D1` 与 3 个视觉/动效标杆试点（`D2-P1` `edu-sort-search`、`D2-P2` `edu-network`、`D2-P3` `edu-logic-cpu`）。新增 [tokens.ts](../packages/it/src/tokens.ts) 统一 `--edu-*` 设计令牌与分组工具栏/滑块/图例/降级动效规范，重做排序高度条弧线交换、网络分片飞行与节点适配、逻辑门电路与 CPU 总线框图；进入用户评审阶段。</li>
+<li>[ ] D4 获客展示与 `0.2.0` 发布：首页精彩片段轮播、卡片悬停预览、按学段/教材筛选、嵌入代码/PPT 分享链接生成与 `0.2.0` 发布。</li>
+<li>[ ] D3 课堂模式：一键全屏、大字号投影适配、翻页笔快捷键（空格/方向键）、步骤讲解提词卡、关键步提问暂停点与教材例题一键预设。</li>
+<li>[~] D2-ALL 动效推广与展示站细节修复：待用户评审 3 个试点视觉方向后，将设计系统与过程动效推广至其余 23 个组件（含二进制 3D 翻转/高亮、路径光点松弛、波形采样落点等），并修复首页页脚计数与离散波形分段按钮。</li>
+<li>[x] D2-P3 试点重做 `edu-logic-cpu`：补齐 AND/OR/NOT/XOR/半加器门电路符号与电平导线流动动画，以及取指-译码-执行 CPU 部件框图与总线数据流动画。</li>
+<li>[x] D2-P2 试点重做 `edu-network`：修复节点文字溢出与画布上下留白，统一滑块与链路命名，增加分片数据包沿链路飞行与丢包动效、图例。</li>
+<li>[x] D2-P1 试点重做 `edu-sort-search`：高度条可视化、交换弧线跳跃/FLIP 过渡、比较对脉冲、二分排除区间淡出与完成波浪，接入分组工具栏与图例。</li>
+<li>[x] D1 设计系统底座（`packages/it/src/tokens.ts`）：抽取语义色、字号阶梯、圆角、阴影与动效时长/缓动 `--edu-*` 变量（兼容亮色/深色/投影高对比），沉淀分组工具栏、分段按钮、统一滑块、状态横幅、图例与步进条样式，遵守 `prefers-reduced-motion`。</li>
+<li>2026-12-18 · REL01 完成。包名已迁移为 `@cleverfengliang/it@0.1.0`，`pnpm verify -- scripts/pack-it.mjs tests/host.mjs main.ts` 全量通过并发布至 `https://registry.npmjs.org/`（`+ @cleverfengliang/it@0.1.0`，137 个文件，111.6 kB）。同步创建使用者选件 Skill [edu-it](../.agents/skills/edu-it/SKILL.md) 覆盖全部 28 份契约与中小学教材触发索引。至此全部队列任务（`WEB01`–`REL01`、`O00`–`X01`）已全部 `[x]` 完成。</li>
+<li>2026-12-18 · 按用户决定豁免并关闭 `QA02`（无目标触控/核显设备，以常规桌面浏览器 `pnpm test` 回归为准）；检查 `npm whoami` 返回 `ENEEDAUTH`（未登录 npm），`REL01` 保持 `[!]` 等待 `npm login` 与发布版本确认。</li>
+<li>2026-12-18 · P01 &amp; X01 完成。新增 [qa-rules.ts](../packages/it/src/qa-rules.ts) / [qa-rules-panel.ts](../packages/it/src/qa-rules-panel.ts)（`edu-qa-rules`）与 [logic-cpu.ts](../packages/it/src/logic-cpu.ts) / [logic-cpu-panel.ts](../packages/it/src/logic-cpu-panel.ts)（`edu-logic-cpu`），接入第 25、26 个展示入口 `#qa-rules` 与 `#logic-cpu` 及 [pilot.md](pilot.md)。至此**阶段一至阶段四全部 20 项中小学信息学科组件开发任务全部完成**。`pnpm verify`（37 项内核/契约测试、28 份 JSON Schema、Edge 26 入口全链路回归、`pack:it` 与 `test:host`）全部通过。剩余阻塞项仅 `QA02`（真机触控与核显长时性能）与 `REL01`（正式发布与 Skill 收录）。</li>
+<li>2026-12-18 · U01、V01、W01 完成。新增 [network.ts](../packages/it/src/network.ts) / [network-panel.ts](../packages/it/src/network-panel.ts)（`edu-network`）、[control-loop.ts](../packages/it/src/control-loop.ts) / [control-loop-panel.ts](../packages/it/src/control-loop-panel.ts)（`edu-control-loop`）与 [security.ts](../packages/it/src/security.ts) / [security-panel.ts](../packages/it/src/security-panel.ts)（`edu-security`），分别接入第 22–24 个展示入口 `#network`、`#control-loop`、`#security`。`pnpm verify`（35 项内核/契约测试、26 份 Schema、Edge 24 入口回归、`pack:it` 与 `test:host`）全部通过。下一项收尾 P01 与 X01。</li>
+<li>2026-12-18 · S01 &amp; T01 完成。沉淀 [slot-strip.ts](../packages/it/src/slot-strip.ts) 元素槽位视图，新增 [sort-search.ts](../packages/it/src/sort-search.ts) / [sort-search-panel.ts](../packages/it/src/sort-search-panel.ts)（`edu-sort-search`）与 [structures.ts](../packages/it/src/structures.ts) / [structures-panel.ts](../packages/it/src/structures-panel.ts)（`edu-structures`），接入第 20、21 个展示入口 `#sort-search` 与 `#structures`。至此**阶段三（算法与数据结构族：`S01`、`T01`）全部完成**。`pnpm verify`（32 项内核/契约测试、23 份 Schema、Edge 21 入口回归、`pack:it` 与 `test:host`）全部通过。下一阶段进入阶段四 U01、V01、W01、P01、X01。</li>
+<li>2026-12-18 · B01 &amp; R01 完成。沉淀 [bit-grid.ts](../packages/it/src/bit-grid.ts) 位格/字节视图，新增 [encoding.ts](../packages/it/src/encoding.ts) / [encoding-panel.ts](../packages/it/src/encoding-panel.ts)（`edu-encoding`）与 [binary.ts](../packages/it/src/binary.ts) / [binary-panel.ts](../packages/it/src/binary-panel.ts)（`edu-binary`），接入第 18、19 个展示入口 `#encoding` 与 `#binary`。至此**阶段二（程序执行与媒体编码族：`C01`、`F01`、`D01`、`B01`、`R01`）全部完成**。`pnpm verify`（30 项内核/契约测试、21 份 Schema、Edge 19 入口回归、`pack:it` 与 `test:host`）全部通过。下一阶段进入 S01 排序与查找步进器与 T01 线性结构与二叉树操作台。</li>
+<li>2026-12-18 · D01 完成。新增 [flowchart.ts](../packages/it/src/flowchart.ts) 与 [flowchart-panel.ts](../packages/it/src/flowchart-panel.ts)（`edu-flowchart`），复用 `C01` 的 `graph-view.ts` 与 `E` 的受限求值器 `evaluateExpression`，接入第 17 个展示入口 `#flowchart` 与 [pilot.md](pilot.md#d01-流程图执行器-edu-flowchart)。`pnpm verify`（28 项内核/契约测试、19 份 Schema、Edge 缺出口节点定位/单步累加/循环上限保护、`pack:it` 与 `test:host`）全部通过。下一项 B01 实现媒体编码检查器。</li>
+<li>2026-12-18 · F01 完成。新增 [sequence.ts](../packages/it/src/sequence.ts) 与 [sequence-panel.ts](../packages/it/src/sequence-panel.ts)（`edu-sequence`），接入第 16 个展示入口 `#sequence` 与 [pilot.md](pilot.md#f01-顺序执行台-edu-sequence)。`pnpm verify`（27 项内核/契约测试、18 份 Schema、Edge 输入消费/拼接与加法切换/回退无重复输出、`pack:it` 与 `test:host`）全部通过。下一项 D01 实现流程图执行器。</li>
+<li>2026-12-18 · C01 完成。新增 [graph-view.ts](../packages/it/src/graph-view.ts)（可复用节点-边图画布候选视图）、[pathfinding.ts](../packages/it/src/pathfinding.ts) 与 [pathfinding-panel.ts](../packages/it/src/pathfinding-panel.ts)（`edu-pathfinding`），接入第 15 个展示入口 `#pathfinding` 与 [pilot.md](pilot.md#c01-路径搜索台-edu-pathfinding)。`pnpm verify`（26 项内核/契约测试、17 份 Schema、Edge 边权编辑与断路切路回归、`pack:it` 与 `test:host`）全部通过。下一项 F01 实现顺序执行台。</li>
+<li>2026-12-18 · I01 完成。新增 [stream.ts](../packages/it/src/stream.ts) 与 [stream-panel.ts](../packages/it/src/stream-panel.ts)（`edu-stream-sampling`），复用 `O` 聚合柱样式展示均匀/偏置采样分布偏移，接入第 14 个展示入口 `#stream-sampling` 与 [pilot.md](pilot.md#i01-数据流与采样偏差台-edu-stream-sampling)。至此**阶段一（数据分析族：`O00`–`O04`、`M01`、`L01`、`N01`、`K01`、`I01`）全部完成**。`pnpm verify`（25 项内核/契约测试、16 份 Schema、Edge 14 入口回归、`pack:it` 与 `test:host`）全部通过。下一项进入阶段二 C01 路径搜索台。</li>
+<li>2026-12-18 · K01 完成。新增 [cleaning.ts](../packages/it/src/cleaning.ts) 与 [cleaning-panel.ts](../packages/it/src/cleaning-panel.ts)（`edu-cleaning`），复用 `edu-record-table` 展示清洗后记录与来源溯源，接入第 13 个展示入口 `#cleaning` 与 [pilot.md](pilot.md#k01-记录清洗与溯源台-edu-cleaning)。表格二次复用复查确认通过汇总字段映射即可满足需求，无需破坏 `edu-record-table` 现有契约。`pnpm verify`（24 项内核/契约测试、15 份 Schema、Edge 缺失填充/去重溯源/前导零对比/脱敏导出、`pack:it` 与 `test:host`）全部通过。下一项 I01 实现数据流与采样偏差台。</li>
+<li>2026-12-18 · N01 完成。新增 [knn.ts](../packages/it/src/knn.ts) 与 [knn-panel.ts](../packages/it/src/knn-panel.ts)（`edu-knn`），复用 `createAxisScale` 与指针拖拽模式，接入第 12 个展示入口 `#knn` 与 [pilot.md](pilot.md#n01-分类边界实验台-edu-knn)。`pnpm verify`（23 项内核/契约测试、14 份 Schema、Edge 样本偏见翻转/标签切换/预测区与近邻距离层同步、`pack:it` 与 `test:host`）全部通过。下一项 K01 实现记录清洗与溯源台并复查 `edu-record-table` 二次复用边界。</li>
+<li>2026-12-18 · L01 完成。新增 [association.ts](../packages/it/src/association.ts) 与 [association-panel.ts](../packages/it/src/association-panel.ts)（`edu-association`），复用 `edu-record-table` 展示筛选路径与原始记录，接入第 11 个展示入口 `#association` 与 [pilot.md](pilot.md#l01-关联规则探针-edu-association)。`pnpm verify`（22 项内核/契约测试、13 份 Schema、Edge 支持度 30% / 置信度 75% / 路径联动 / 演示步进、`pack:it` 与 `test:host`）全部通过。下一项 N01 实现分类边界实验台。</li>
+<li>2026-12-18 · O04 完成。在 [main.ts](../main.ts) 与 [art.ts](../art.ts) 接入第 9 个独立展示入口 `#linked-analysis`，更新 [pilot.md](pilot.md#o03-联动可视分析台-edu-linked-analysis) 使用卡（保持本地候选，不加入发布 Skill）。`pnpm verify -- main.ts art.ts tests/browser.mjs tests/host.mjs` 全部通过：展示站 9 卡片检索与 `#linked-analysis` 直达、11 份 JSON Schema、TS 类型、2D 无 Three.js 依赖树、离线预览、Edge 全链路及干净宿主导入 `@edu-kit/it/linked-analysis` / `scatter` / `record-table` 均通过。下一项 M01 基于 O 的散点与选择事务实现确定性聚类实验台，并复查 `edu-scatter` 二次复用接口边界。</li>
+<li>2026-12-18 · O03 完成。新增 [linked-analysis.ts](../packages/it/src/linked-analysis.ts)（`edu-linked-analysis`），组合 `edu-scatter`、`edu-record-table` 与内部分类聚合柱并共用 `analyzeRecords` 内核，拦截子件 `edu:intent` 对外统一发出。`pnpm verify`（20 项内核/契约测试、Edge 分类筛选/对数切换/双向定位/受控回写/销毁重挂与旧计时器丢弃、11 份 Schema、`pack:it` 与 `test:host`）全部通过。下一项 O04 将 `edu-linked-analysis` 接入展示站第 9 个独立入口并完成全链路回归。</li>
+<li>2026-12-18 · O02 完成。新增 [scatter.ts](../packages/it/src/scatter.ts)（`edu-scatter`）与 [record-table.ts](../packages/it/src/record-table.ts)（`edu-record-table`），接入 [contracts.ts](../packages/it/src/contracts.ts)、[index.ts](../packages/it/src/index.ts)、[packages/it/package.json](../packages/it/package.json) 及 [pilot.md](pilot.md#o02-可复用刷选散点与记录表基础件)。`pnpm verify` 验证通过：20 项内核/契约测试（10 份 JSON Schema）、Edge 单次刷选事务、Esc 取消恢复、键盘步进、稳定 ID 双向联动、双实例零串扰、离线预览与干净宿主安装全部通过。下一项 O03 组合交付 `edu-linked-analysis`。</li>
+<li>2026-12-18 · O01 完成。新增 [analysis.ts](file:///c:/Users/name/.gemini/antigravity/scratch/edu-components/packages/it/src/analysis.ts) 并在 [kernels.ts](file:///c:/Users/name/.gemini/antigravity/scratch/edu-components/packages/it/src/kernels.ts) 导出 `DEFAULT_LINKED_RECORDS`、`createAxisScale`、`normalizeBrush`、`inBrush`、`clearSelection`、`analyzeRecords`；在 [kernel.mjs](file:///c:/Users/name/.gemini/antigravity/scratch/edu-components/tests/kernel.mjs) 新增 2 组 O01 测试（覆盖线性/对数可逆、极值与全同重复值、对数非正值报错、反向拖拽闭区间刷选、activeId 脱离清除、空结果、清空恢复及重复 ID 拒收）。`pnpm verify -- packages/it/src/analysis.ts packages/it/src/kernels.ts tests/kernel.mjs`（20 项内核/契约测试、Edge 回归、离线预览、`pack:it` 与 `test:host`）全部通过。下一项 O02 实现可复用刷选散点（`edu-scatter`）与记录表（`edu-record-table`）基础件。</li>
+<li>2026-12-18 · O00 完成。[O 联动可视分析台冻结规格](specs/o-linked-analysis.md) 已冻结组件卡（`edu-linked-analysis`）、24 条长尾合成网购数据集、严格 `Input&lt;C,D,S&gt;`/`Output` Schema、5 项选择与尺度不变量，以及 `O02` 必须公开的 `edu-scatter`/`edu-record-table` 原子件边界（聚合柱留待 `I01` 二次消费再评估）。下一项 O01 从纯函数内核入手，先写对数零/负值报错、闭区间刷选、重复值与空结果反例测试，再实现内核。</li>
+<li>2026-12-18 · QA01 完成本地候选验收。8 件共享严格输入信封并可从真实快照回写，未知字段、版本、范围与错误路径均有测试。Q 的 belt 材质槽支持实例覆盖、CSS 变量与 `refreshTheme()`，浏览器验证画布变化；第三个并发 WebGL 实例被明确拒绝，连续 10 次挂载销毁均释放绘制句柄并替换画布。`pack:it` 产出含 8 份 JSON Schema 的本地 tarball，独立宿主验证哈希、类型、2D 无 Three.js 依赖及显式安装 three 后的 3D 启动。18 项内核/契约、Edge 全链路、离线预览与宿主测试通过。[验证记录](verification.md)。真机触控、核显持续性能与长时间堆/GPU 证据未完成，转入阻塞项 QA02，正式发布与 Skill 收录转入 REL01。</li>
+<li>2026-12-18 · Q01 完成教学示意范围。[参数依据、授权边界与接触判据](fidelity.md)。15 项内核、Edge 交互、回放与离线通过。未核定真实整机和负载，未做通用物理引擎与 GPU 内存验收。下一项 QA01 从当前 8 件输入契约、Schema 和独立安装夹具开始，未发布前不加入使用者 Skill。</li>
+<li>2026-12-18 · H01 完成。[循环调试器](pilot.md#h01-循环调试器) 已支持 for 和 while 快照、矩阵定位、回退和迭代保护。13 项内核、Edge 交互、离线受控回写测试通过。未做真机验收。下一项 Q01 先读 fidelity.md 和 sorter.ts，核定分拣设备参考、授权、尺寸和运动边界。资料不充分时继续独立机构测试，保留示意标识。</li>
+<li>2026-12-18 · G01 完成。[条件分支](pilot.md#g01-条件判断与短路) 与表达式树共享短路求值。11 项内核、Edge 阈值相等、短路回退与恢复、表达式跳过标识、离线回归通过。未真机验收。下一项 H01 从 kernels.ts 的 loop 和 index.ts 的 Loops 开始，先测试内层退出后变量状态、回退、while 终止与超限，再复用条件内核。</li>
+<li>2026-12-18 · E01 完成。见[使用卡](pilot.md#e01-表达式求值)。新增 expression.ts 和 expression-panel.ts。9 项内核测试、Edge 交互与离线受控回写通过。本地站核验第 5 步减法，尚未实机触控。下一项 G01 从 expression.ts 的 parse 和 visit 以及 kernels.ts 的 branch 入手。先写跳过除零分支的反例，短路运算不能预先求值全部子节点。</li>
+<li>2026-12-18 · WEB01 完成。展示站提供 8 个独立组件链接、分类检索、操作提示、主题和接入代码。已验证本地 8 卡入口、窄屏、浏览器回归和离线预览。未部署公网。下一项仍为 E01。</li>
+<li>2026-12-18 · UI01 完成。[独立控件与宿主回写](pilot.md#ui01-参数控制与播放控制)。复现并修复延迟回写重复末帧。7 项内核、Edge 键盘、小数步进、暂停、重播、重挂、波形和五组件回归及离线入口通过。未做真机、外部发布验收。下一项 E01，从 packages/it/src/kernels.ts 的 expression、index.ts 的 Expression 和 tests/kernel.mjs 入手，先固定已有优先级与括号结果，再加受限表达式树、类型反例和逐步快照。</li>
+<li>2026-12-18 · A02 完成。新增 [波形观察器](pilot.md#a02-独立波形观察器) 独立入口并接入信号实验台。7 项内核测试、Edge 鼠标和键盘、双指模拟与取消、受控回写、双实例隔离、演示及本地预览通过。真机多触点和长时性能待验。下一项 UI01 从 base.ts 的 section 和 footer 入手，先写受控延迟与重挂反例，再拆控制器，保持 A02 游标与进度同步。</li>
+<li>2026-12-18 · A01 已完成。新增三种波形、基频折叠、量化误差与周期重建。7 项内核测试、Edge 五件回归和 file:// 预览通过。[验证记录](verification.md) 会在下一次验证时覆盖。已核默认截图。下一项 A02，先从 Signal.buildPlot 分离数据和 SVG，复用 Panel.seek，注意受控意图与触控取消。尚未做真机验收。</li>
+<li>2026-12-18 · 88b5bf1 记录五件原型基线。Q 仅运动学示意，E/G/H 为限定示例。首批范围见 [使用卡](pilot.md)，发布门槛见 [验收](acceptance_criteria.md)。</li></ul>
+    </section>
+  </div>
+
+  <script>
+    const buttons = [...document.querySelectorAll('.filter-btn')];
+    const cards = [...document.querySelectorAll('.task-card')];
+    const search = document.getElementById('searchInput');
+    let activeFilter = 'all';
+    function applyFilter() {
+      const q = search.value.trim().toLowerCase();
+      for (const card of cards) {
+        const matchStatus = activeFilter === 'all' || card.dataset.status === activeFilter;
+        const matchText = !q || card.dataset.search.includes(q);
+        card.classList.toggle('is-hidden', !(matchStatus && matchText));
+      }
+    }
+    for (const btn of buttons) {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        buttons.forEach((b) => b.classList.toggle('is-active', b === btn));
+        applyFilter();
+      });
+    }
+    search.addEventListener('input', applyFilter);
+  </script>
+</body>
+</html>

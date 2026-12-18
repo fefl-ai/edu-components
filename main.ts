@@ -1,5 +1,19 @@
 import { register2D } from "./packages/it/src/index";
-import { art, cover } from "./art";
+import {
+  DEFAULT_LINKED_RECORDS,
+  DEFAULT_CLUSTER_POINTS,
+  DEFAULT_CLUSTER_CENTERS,
+  DEFAULT_BASKET_RECORDS,
+  DEFAULT_KNN_SAMPLES,
+  DEFAULT_KNN_QUERY,
+  DEFAULT_CLEAN_RECORDS,
+  DEFAULT_STREAM_EVENTS,
+  DEFAULT_PATH_NODES,
+  DEFAULT_PATH_EDGES,
+  DEFAULT_SORT_ARRAY,
+} from "./packages/it/src/kernels";
+import { art } from "./art";
+import { CORRIDOR_ROOMS, mountCorridor } from "./corridor";
 register2D();
 const entries = [
   [
@@ -43,6 +57,150 @@ const entries = [
     "#b6456f",
   ],
   [
+    "linked-analysis",
+    "联动可视分析台",
+    "联动散点刷选、尺度切换、聚合柱与记录表。",
+    "在散点图拖拽矩形刷选，切换「对数」展开长尾分布，点击表格行或散点双向定位。",
+    "#e6f7f1",
+    "#0f7b6c",
+  ],
+  [
+    "clustering",
+    "确定性聚类实验台",
+    "拖动聚类中心与样本标签，观察质心重算与空簇处理。",
+    "点击「执行一步」观察中心移动；拖动中心或改样本簇标签后可点击「回退」恢复。",
+    "#fff1e6",
+    "#c2560a",
+  ],
+  [
+    "association",
+    "关联规则探针",
+    "追踪支持度、置信度分母与共现筛选路径。",
+    "比较「甲 → 乙」与「乙 → 甲」的置信度分母差异，点击路径按钮回查对应原始记录。",
+    "#f2ecff",
+    "#673ab7",
+  ],
+  [
+    "knn",
+    "分类边界实验台",
+    "调节近邻数 k、移动样本与制造样本偏见，观察边界翻转。",
+    "在 k=3 与 k=2 之间切换观察平票规则，再点「制造样本偏见」看同一点预测如何翻转。",
+    "#e7f5ff",
+    "#1864ab",
+  ],
+  [
+    "cleaning",
+    "记录清洗与溯源台",
+    "缺失填充、去重溯源、字段类型切换与隐私脱敏。",
+    "对比编号「文本」与「数值」前导零变化，开启去重与脱敏后查看来源 ID 与导出内容。",
+    "#f3f0ff",
+    "#5f3dc4",
+  ],
+  [
+    "stream-sampling",
+    "数据流与采样偏差台",
+    "调节流入速率与处理窗口，对比均匀与偏置采样分布。",
+    "在速率大于窗口时切换「偏置采样」，观察保留数 + 丢弃数与采样均值偏移。",
+    "#e3fafc",
+    "#0c8599",
+  ],
+  [
+    "pathfinding",
+    "路径搜索台",
+    "编辑边权与断路，单步回溯非负权最短路径。",
+    "比较直达 9 与经停 B (3+4=7) 的总代价；尝试将关键边设为断路观察不可达状态。",
+    "#edf2ff",
+    "#3b5bdb",
+  ],
+  [
+    "sequence",
+    "顺序执行台",
+    "追踪输入消费、字符串拼接与数值相加，支持逐步回退。",
+    "先直接步进观察 \"12\" + \"3\" = \"123\"，再启用 int() 对比 15；回退一步输入与输出同步恢复。",
+    "#fff4e6",
+    "#d9480f",
+  ],
+  [
+    "flowchart",
+    "流程图执行器",
+    "校验判断出口、追踪循环变量并在达到上限时保护停止。",
+    "点击「模拟缺少否出口」观察节点定位；步进观察 1+2+3 累加，或调低步数上限触发保护停止。",
+    "#e6fcf5",
+    "#087f5b",
+  ],
+  [
+    "encoding",
+    "媒体编码检查器",
+    "分别检查 UTF-8 多字节序列、黑白点阵与彩色位图字节布局。",
+    "输入「中」观察 3 字节与单字节解码报错；切到像素适配器比较 1-bit 与 24-bit 字节数。",
+    "#fff0f6",
+    "#a61e4d",
+  ],
+  [
+    "binary",
+    "二进制与校验码实验台",
+    "8421 位权开关同步十/二/十六进制，验证奇偶校验检错与漏检反例。",
+    "点按位权开关观察进制同步；先模拟翻转 1 位报错，再对比同时翻转 2 位的漏检反例。",
+    "#f8f0fc",
+    "#862e9c",
+  ],
+  [
+    "sort-search",
+    "排序与查找步进器",
+    "对比冒泡/选择/插入排序与顺序/二分查找的比较和交换次数。",
+    "切到有序数组对比插入与选择排序比较次数；切到二分查找观察最多 4 次比较定位。",
+    "#e7f5ff",
+    "#1971c2",
+  ],
+  [
+    "structures",
+    "线性结构与二叉树操作台",
+    "演练栈、队列、链表指针重连与二叉树四种遍历序列。",
+    "试试连续出栈触发栈空保护；切到链表反例观察先改前驱导致的断链丢节点。",
+    "#fff9db",
+    "#e67700",
+  ],
+  [
+    "network",
+    "网络分包与路由转发台",
+    "演练 DNS 分级解析、子网判断、MTU 分包与 TTL 丢包。",
+    "将 TTL 设为 1 或断开中间链路 NE2，观察分片在对应跳丢弃与超时提示。",
+    "#e7f5ff",
+    "#1864ab",
+  ],
+  [
+    "control-loop",
+    "过程与控制闭环仿真台",
+    "对比开环定时与闭环反馈控制，观察阈值抖动与滞回防抖。",
+    "在闭环模式下开关「滞回防抖」，对比执行器切换次数与温度稳定曲线。",
+    "#ebfbee",
+    "#2b8a3e",
+  ],
+  [
+    "security",
+    "密码与数字安全实验台",
+    "体验密码强度、凯撒/非对称密钥分离及摘要雪崩防篡改。",
+    "点「模拟中间人篡改」观察摘要雪崩变化与验签失败。",
+    "#fff5f5",
+    "#c92a2a",
+  ],
+  [
+    "qa-rules",
+    "领域问答与规则推理",
+    "追踪知识规则匹配、反例失效条件与越界拒答。",
+    "点击「注入反例」或「测试超范围问句」，观察规则模拟如何拒答。",
+    "#f3f0ff",
+    "#6741d9",
+  ],
+  [
+    "logic-cpu",
+    "逻辑门与指令执行台",
+    "演练与/或/非/异或门、半加器进位与取指-译码-执行周期。",
+    "半加器输入 A=1、B=1 观察和 0 进位 1；切到指令周期步进观察 PC/IR/R1 变化。",
+    "#e6fcf5",
+    "#099268",
+  ],
+  [
     "waveform",
     "波形观察器",
     "拖动游标查看采样时刻和幅值。",
@@ -74,11 +232,152 @@ const entries = [
   bg,
   color,
   tag: "edu-" + name,
-  group: i < 5 ? 1 : 2,
+  group: i < 23 ? 1 : 2,
 }));
 const el = (id: string) => document.getElementById(id)!;
-el("cover").innerHTML = cover();
-const search = document.querySelector("input")!;
+
+function initFxCanvas() {
+  const canvas = document.getElementById("fx-bg") as HTMLCanvasElement | null;
+  if (!canvas || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  let w = 0;
+  let h = 0;
+  const mouse = { x: -9999, y: -9999 };
+  const pts = Array.from({ length: 34 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    vx: (Math.random() - 0.5) * 0.00045,
+    vy: (Math.random() - 0.5) * 0.00045,
+    r: 1.3 + Math.random() * 1.4,
+  }));
+  const resize = () => {
+    w = canvas.width = window.innerWidth;
+    h = canvas.height = window.innerHeight;
+  };
+  resize();
+  window.addEventListener("resize", resize);
+  window.addEventListener("pointermove", (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+  });
+  const tick = () => {
+    ctx.clearRect(0, 0, w, h);
+    for (const p of pts) {
+      p.x = (p.x + p.vx + 1) % 1;
+      p.y = (p.y + p.vy + 1) % 1;
+      const px = p.x * w;
+      const py = p.y * h;
+      const dm = Math.hypot(px - mouse.x, py - mouse.y);
+      if (dm < 170) {
+        ctx.strokeStyle = `rgba(45,212,191,${(1 - dm / 170) * 0.45})`;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(mouse.x, mouse.y);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "rgba(45,212,191,0.55)";
+      ctx.beginPath();
+      ctx.arc(px, py, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        const ax = pts[i].x * w;
+        const ay = pts[i].y * h;
+        const bx = pts[j].x * w;
+        const by = pts[j].y * h;
+        const d = Math.hypot(ax - bx, ay - by);
+        if (d < 130) {
+          ctx.strokeStyle = `rgba(14,165,233,${(1 - d / 130) * 0.22})`;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
+initFxCanvas();
+
+const corridorCanvas = document.getElementById("corridor-canvas");
+const corridorWrap = document.getElementById("corridor-exhibition");
+if (corridorCanvas && corridorWrap) {
+  const hudRoom = document.getElementById("hud-room-name");
+  const hudCounter = document.getElementById("hud-counter");
+  const hudTitle = document.getElementById("hud-work-title");
+  const hudDesc = document.getElementById("hud-work-desc");
+  const hudFill = document.getElementById("hud-fill");
+  const hudTicks = Array.from(document.querySelectorAll<HTMLButtonElement>("#hud-ticks button"));
+
+  const corridor = mountCorridor({
+    container: corridorCanvas,
+    entries,
+    onSelect: (entry) => {
+      location.hash = "#" + entry.name;
+    },
+    onFocusChange: ({ index, entry, room, progress }) => {
+      if (hudRoom) hudRoom.innerHTML = `<span>${room.numeral}</span> · ${room.label}`;
+      if (hudCounter) {
+        hudCounter.innerHTML = `${String(index + 1).padStart(2, "0")} <span>/ ${entries.length}</span>`;
+      }
+      if (hudTitle) hudTitle.textContent = entry.title;
+      if (hudDesc) hudDesc.textContent = entry.desc;
+      if (hudFill) hudFill.style.width = `${(progress * 100).toFixed(2)}%`;
+      const rIdx = CORRIDOR_ROOMS.indexOf(room);
+      hudTicks.forEach((b, idx) => b.classList.toggle("is-active", idx === rIdx));
+    },
+    onFallback: () => {
+      corridorWrap.hidden = true;
+    },
+  });
+
+  hudTicks.forEach((b) =>
+    b.addEventListener("click", () => {
+      corridor?.jumpToRoom(Number(b.dataset.room));
+    }),
+  );
+
+  const indexDrawer = document.getElementById("index-drawer");
+  const indexBackdrop = document.getElementById("index-backdrop");
+  const openIndex = () => {
+    if (!indexDrawer || !indexBackdrop) return;
+    indexBackdrop.hidden = false;
+    indexDrawer.hidden = false;
+  };
+  const closeIndex = () => {
+    if (!indexDrawer || !indexBackdrop) return;
+    indexBackdrop.hidden = true;
+    indexDrawer.hidden = true;
+  };
+  document.getElementById("jump-catalog")?.addEventListener("click", openIndex);
+  document.getElementById("close-index")?.addEventListener("click", closeIndex);
+  indexBackdrop?.addEventListener("click", closeIndex);
+  document.getElementById("cards")?.addEventListener("click", (e) => {
+    if ((e.target as HTMLElement).closest("a")) closeIndex();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (document.activeElement?.tagName === "INPUT") return;
+    if ((e.key === "i" || e.key === "I") && !el("gallery").hidden) {
+      if (indexDrawer?.hidden) openIndex();
+      else closeIndex();
+    } else if (e.key === "Escape" && indexDrawer && !indexDrawer.hidden) {
+      closeIndex();
+    }
+  });
+}
+document.getElementById("cards")?.addEventListener("pointermove", (e) => {
+  const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
+  if (!card) return;
+  const r = card.getBoundingClientRect();
+  card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+  card.style.setProperty("--my", `${e.clientY - r.top}px`);
+});
+const search = document.querySelector<HTMLInputElement>('input[type="search"]')!;
 const filters = Array.from(
   document.querySelectorAll<HTMLButtonElement>(".filters button"),
 );
@@ -150,6 +449,7 @@ async function route() {
   if (!el("gallery").hidden) scroll = window.scrollY;
   el("gallery").hidden = !!it;
   el("detail").hidden = !it;
+  document.body.classList.toggle("is-corridor", !it);
   preview.replaceChildren();
   document.title = (it ? it.title : "交互组件库") + " · EduKit";
   if (!it) {
@@ -174,7 +474,43 @@ async function route() {
         ? ["/controls", "registerPlayback"]
         : it.name === "waveform"
           ? ["/waveform", "registerWaveform"]
-          : ["", "register2D"];
+          : it.name === "linked-analysis"
+            ? ["/linked-analysis", "registerLinkedAnalysis"]
+            : it.name === "clustering"
+              ? ["/clustering", "registerClustering"]
+              : it.name === "association"
+                ? ["/association", "registerAssociation"]
+                : it.name === "knn"
+                  ? ["/knn", "registerKnn"]
+                  : it.name === "cleaning"
+                    ? ["/cleaning", "registerCleaning"]
+                    : it.name === "stream-sampling"
+                      ? ["/stream", "registerStreamSampling"]
+                      : it.name === "pathfinding"
+                        ? ["/pathfinding", "registerPathfinding"]
+                        : it.name === "sequence"
+                          ? ["/sequence", "registerSequence"]
+                          : it.name === "flowchart"
+                            ? ["/flowchart", "registerFlowchart"]
+                            : it.name === "encoding"
+                              ? ["/encoding", "registerEncoding"]
+                              : it.name === "binary"
+                                ? ["/binary", "registerBinary"]
+                                : it.name === "sort-search"
+                                  ? ["/sort-search", "registerSortSearch"]
+                                  : it.name === "structures"
+                                    ? ["/structures", "registerStructures"]
+                                    : it.name === "network"
+                                      ? ["/network", "registerNetwork"]
+                                      : it.name === "control-loop"
+                                        ? ["/control-loop", "registerControlLoop"]
+                                        : it.name === "security"
+                                          ? ["/security", "registerSecurity"]
+                                          : it.name === "qa-rules"
+                                            ? ["/qa-rules", "registerQaRules"]
+                                            : it.name === "logic-cpu"
+                                              ? ["/logic-cpu", "registerLogicCpu"]
+                                              : ["", "register2D"];
   const input = {
     version: 1,
     id: it.name,
@@ -195,10 +531,49 @@ async function route() {
                 ),
                 rate: 32,
               }
-            : {},
+            : it.name === "linked-analysis"
+              ? { records: DEFAULT_LINKED_RECORDS }
+              : it.name === "clustering"
+                ? {
+                    points: DEFAULT_CLUSTER_POINTS,
+                    centers: DEFAULT_CLUSTER_CENTERS,
+                  }
+                : it.name === "association"
+                  ? { records: DEFAULT_BASKET_RECORDS }
+                  : it.name === "knn"
+                    ? { samples: DEFAULT_KNN_SAMPLES, query: DEFAULT_KNN_QUERY, k: 3 }
+                    : it.name === "cleaning"
+                      ? { records: DEFAULT_CLEAN_RECORDS }
+                      : it.name === "stream-sampling"
+                        ? { events: DEFAULT_STREAM_EVENTS, rate: 3, capacity: 1, policy: "uniform" }
+                        : it.name === "pathfinding"
+                          ? { nodes: DEFAULT_PATH_NODES, edges: DEFAULT_PATH_EDGES, startId: "A", goalId: "C" }
+                          : it.name === "sequence"
+                            ? { first: "12", second: "3", convertInt: false }
+                            : it.name === "flowchart"
+                              ? { limit: 3, budget: 16, missingFalseBranch: false }
+                              : it.name === "encoding"
+                                ? { adapter: "utf8", text: "中", width: 4, height: 4, bitDepth: 1 }
+                                : it.name === "binary"
+                                  ? { bits: [0, 0, 1, 0, 1, 0, 1, 0], flipped: [] }
+                                  : it.name === "sort-search"
+                                    ? { algo: "bubble", array: DEFAULT_SORT_ARRAY, target: 7 }
+                                    : it.name === "structures"
+                                      ? { kind: "stack", items: ["A", "B"], wrongOrder: false, treeOrder: "preorder" }
+                                      : it.name === "network"
+                                        ? { dataBytes: 1500, mtu: 600, ttl: 4, linkBroken: false }
+                                        : it.name === "control-loop"
+                                          ? { controlMode: "closed", target: 25, hysteresis: 0 }
+                                          : it.name === "security"
+                                            ? { plaintext: "Hello", shift: 3, tampered: false, password: "Abc@2026" }
+                                            : it.name === "qa-rules"
+                                              ? { query: "空调不制冷且指示灯闪烁", counterexample: false }
+                                              : it.name === "logic-cpu"
+                                                ? { tab: "gates", gate: "HALF_ADDER", a: 1, b: 1 }
+                                                : {},
   };
   el("snippet").textContent =
-    `${is3D ? "// 需要 three 0.180.0 和 WebGL2\n" : ""}import { ${register} } from '@edu-kit/it${path}'
+    `${is3D ? "// 需要 three 0.180.0 和 WebGL2\n" : ""}import { ${register} } from '@cleverfengliang/it${path}'
 ${register}()
 const component = document.createElement('${it.tag}')
 component.input = ${JSON.stringify(input, null, 2)}

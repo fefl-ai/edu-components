@@ -1,11 +1,34 @@
 {
-  "name": "@edu-kit/it",
-  "private": true,
+  "name": "@cleverfengliang/it",
+  "version": "0.1.0",
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./sorter": "./src/sorter.ts",
     "./waveform": "./src/waveform.ts",
+    "./scatter": "./src/scatter.ts",
+    "./record-table": "./src/record-table.ts",
+    "./linked-analysis": "./src/linked-analysis.ts",
+    "./clustering": "./src/clustering-panel.ts",
+    "./association": "./src/association-panel.ts",
+    "./knn": "./src/knn-panel.ts",
+    "./cleaning": "./src/cleaning-panel.ts",
+    "./stream": "./src/stream-panel.ts",
+    "./pathfinding": "./src/pathfinding-panel.ts",
+    "./sequence": "./src/sequence-panel.ts",
+    "./flowchart": "./src/flowchart-panel.ts",
+    "./encoding": "./src/encoding-panel.ts",
+    "./binary": "./src/binary-panel.ts",
+    "./sort-search": "./src/sort-search-panel.ts",
+    "./structures": "./src/structures-panel.ts",
+    "./network": "./src/network-panel.ts",
+    "./control-loop": "./src/control-loop-panel.ts",
+    "./security": "./src/security-panel.ts",
+    "./qa-rules": "./src/qa-rules-panel.ts",
+    "./logic-cpu": "./src/logic-cpu-panel.ts",
     "./controls": "./src/controls.ts",
     "./sorting": "./src/sorting.ts",
     "./kernels": "./src/kernels.ts",
@@ -22,6 +45,5 @@
     "three": {
       "optional": true
     }
-  },
-  "version": "0.1.0-alpha.1"
+  }
 }

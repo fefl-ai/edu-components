@@ -41,6 +41,67 @@ const picker = z.strictObject({
   sensor: step(0.15, 1, 0.05),
   latency: step(0, 1, 0.05),
 });
+const recordItem = z.strictObject({
+  id: z.string().regex(/\S/),
+  category: z.string().regex(/\S/),
+  x: number,
+  y: number,
+  label: z.string().optional(),
+});
+const brushBox = z.strictObject({
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+});
+const scaleMode = z.enum(["linear", "log"]);
+const clusterPoint = z.strictObject({
+  id: z.string().regex(/\S/),
+  x: number,
+  y: number,
+  cluster: z.int().nonnegative().optional(),
+});
+const clusterCenter = z.strictObject({
+  id: z.string().regex(/\S/),
+  x: number,
+  y: number,
+});
+const basketRecord = z.strictObject({
+  id: z.string().regex(/\S/),
+  items: z.array(z.string().regex(/\S/)).min(1),
+  label: z.string().optional(),
+});
+const knnSample = z.strictObject({
+  id: z.string().regex(/\S/),
+  x: number,
+  y: number,
+  label: z.string().regex(/\S/),
+});
+const knnQuery = z.strictObject({ x: number, y: number });
+const cleanRecord = z.strictObject({
+  id: z.string().regex(/\S/),
+  code: z.string().regex(/\S/),
+  name: z.string().regex(/\S/),
+  phone: z.string().regex(/\S/),
+  score: number.nullable(),
+});
+const streamEvent = z.strictObject({
+  id: z.string().regex(/\S/),
+  group: z.string().regex(/\S/),
+  value: number,
+});
+const pathNode = z.strictObject({
+  id: z.string().regex(/\S/),
+  label: z.string().regex(/\S/),
+  x: number,
+  y: number,
+});
+const pathEdge = z.strictObject({
+  id: z.string().regex(/\S/),
+  from: z.string().regex(/\S/),
+  to: z.string().regex(/\S/),
+  weight: number.min(0).nullable(),
+});
 const schemasInternal = {
   "edu-signal": envelope(
     "edu-signal",
@@ -106,6 +167,345 @@ const schemasInternal = {
     config: z.strictObject({ mode: motion.optional() }),
     state: state(picker).extend({ mode: motion }).optional(),
     materials: z.strictObject({ belt: material.optional() }).optional(),
+  }),
+  "edu-scatter": envelope(
+    "edu-scatter",
+    z.strictObject({
+      records: z.array(recordItem).min(1).max(200),
+    }),
+  ).extend({
+    config: z.strictObject({
+      mode: modes.optional(),
+      xLabel: z.string().regex(/\S/).optional(),
+      yLabel: z.string().regex(/\S/).optional(),
+    }),
+    state: state(
+      z.strictObject({
+        scale: scaleMode,
+        brush: brushBox.nullable(),
+        activeId: z.string().nullable(),
+      }),
+    ).optional(),
+  }),
+  "edu-record-table": envelope(
+    "edu-record-table",
+    z.strictObject({
+      records: z.array(recordItem).min(0).max(200),
+    }),
+  ).extend({
+    config: z.strictObject({
+      mode: modes.optional(),
+      xLabel: z.string().regex(/\S/).optional(),
+      yLabel: z.string().regex(/\S/).optional(),
+      categoryLabel: z.string().regex(/\S/).optional(),
+    }),
+    state: state(
+      z.strictObject({
+        activeId: z.string().nullable(),
+      }),
+    ).optional(),
+  }),
+  "edu-linked-analysis": envelope(
+    "edu-linked-analysis",
+    z.strictObject({
+      records: z.array(recordItem).min(1).max(200),
+    }),
+  ).extend({
+    config: z.strictObject({
+      mode: modes.optional(),
+      xLabel: z.string().regex(/\S/).optional(),
+      yLabel: z.string().regex(/\S/).optional(),
+      categoryLabel: z.string().regex(/\S/).optional(),
+    }),
+    state: state(
+      z.strictObject({
+        scale: scaleMode,
+        categories: z.array(z.string().regex(/\S/)),
+        brush: brushBox.nullable(),
+        activeId: z.string().nullable(),
+      }),
+    ).optional(),
+  }),
+  "edu-clustering": envelope(
+    "edu-clustering",
+    z.strictObject({
+      points: z.array(clusterPoint).min(1).max(50),
+      centers: z.array(clusterCenter).min(1).max(5),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        points: z.array(clusterPoint).min(1).max(50),
+        centers: z.array(clusterCenter).min(1).max(5),
+        activeId: z.string().nullable(),
+      }),
+    ).optional(),
+  }),
+  "edu-association": envelope(
+    "edu-association",
+    z.strictObject({
+      records: z.array(basketRecord).min(1).max(200),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        antecedent: z.string().regex(/\S/),
+        consequent: z.string().regex(/\S/),
+        scope: z.enum(["all", "antecedent", "both"]),
+        activeId: z.string().nullable(),
+      }),
+    ).optional(),
+  }),
+  "edu-knn": envelope(
+    "edu-knn",
+    z.strictObject({
+      samples: z.array(knnSample).min(1).max(60),
+      query: knnQuery,
+      k: z.int().min(1).max(15).optional(),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        k: z.int().min(1).max(15),
+        query: knnQuery,
+        samples: z.array(knnSample).min(1).max(60),
+        activeId: z.string().nullable(),
+      }),
+    ).optional(),
+  }),
+  "edu-cleaning": envelope(
+    "edu-cleaning",
+    z.strictObject({
+      records: z.array(cleanRecord).min(1).max(100),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        fillMissing: z.boolean(),
+        dedupe: z.boolean(),
+        codeType: z.enum(["text", "number"]),
+        mask: z.boolean(),
+        activeId: z.string().nullable(),
+      }),
+    ).optional(),
+  }),
+  "edu-stream-sampling": envelope(
+    "edu-stream-sampling",
+    z.strictObject({
+      events: z.array(streamEvent).min(1).max(100),
+      rate: integer(1, 8),
+      capacity: integer(1, 8),
+      policy: z.enum(["uniform", "biased"]).optional(),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        rate: z.int().min(1).max(8),
+        capacity: z.int().min(1).max(8),
+        policy: z.enum(["uniform", "biased"]),
+      }),
+    ).optional(),
+  }),
+  "edu-pathfinding": envelope(
+    "edu-pathfinding",
+    z.strictObject({
+      nodes: z.array(pathNode).min(2).max(20),
+      edges: z.array(pathEdge).min(1).max(40),
+      startId: z.string().regex(/\S/).optional(),
+      goalId: z.string().regex(/\S/).optional(),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        edges: z.array(pathEdge).min(1).max(40),
+        selectedEdgeId: z.string().nullable(),
+      }),
+    ).optional(),
+  }),
+  "edu-sequence": envelope(
+    "edu-sequence",
+    z.strictObject({
+      first: z.string().regex(/\S/).optional(),
+      second: z.string().regex(/\S/).optional(),
+      convertInt: z.boolean().optional(),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        first: z.string().regex(/\S/),
+        second: z.string().regex(/\S/),
+        convertInt: z.boolean(),
+      }),
+    ).optional(),
+  }),
+  "edu-flowchart": envelope(
+    "edu-flowchart",
+    z.strictObject({
+      limit: integer(0, 10),
+      budget: integer(1, 30),
+      missingFalseBranch: z.boolean().optional(),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        limit: z.int().min(0).max(10),
+        budget: z.int().min(1).max(30),
+        missingFalseBranch: z.boolean(),
+      }),
+    ).optional(),
+  }),
+  "edu-encoding": envelope(
+    "edu-encoding",
+    z.strictObject({
+      adapter: z.enum(["utf8", "bitmap"]).optional(),
+      text: z.string().min(1).max(32).optional(),
+      width: integer(1, 64),
+      height: integer(1, 64),
+      bitDepth: z.union([z.literal(1), z.literal(8), z.literal(24)]).optional(),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        adapter: z.enum(["utf8", "bitmap"]),
+        text: z.string().min(1).max(32),
+        width: z.int().min(1).max(64),
+        height: z.int().min(1).max(64),
+        bitDepth: z.union([z.literal(1), z.literal(8), z.literal(24)]),
+        selectedByte: z.int().nonnegative(),
+      }),
+    ).optional(),
+  }),
+  "edu-binary": envelope(
+    "edu-binary",
+    z.strictObject({
+      bits: z.array(z.union([z.literal(0), z.literal(1)])).length(8).optional(),
+      flipped: z.array(z.int().min(0).max(7)).optional(),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        bits: z.array(z.union([z.literal(0), z.literal(1)])).length(8),
+        flipped: z.array(z.int().min(0).max(7)),
+      }),
+    ).optional(),
+  }),
+  "edu-sort-search": envelope(
+    "edu-sort-search",
+    z.strictObject({
+      algo: z.enum(["bubble", "selection", "insertion", "linear", "binary"]).optional(),
+      array: z.array(number).min(2).max(12).optional(),
+      target: number.optional(),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        algo: z.enum(["bubble", "selection", "insertion", "linear", "binary"]),
+        array: z.array(number).min(2).max(12),
+        target: number,
+      }),
+    ).optional(),
+  }),
+  "edu-structures": envelope(
+    "edu-structures",
+    z.strictObject({
+      kind: z.enum(["stack", "queue", "linked-list", "binary-tree"]).optional(),
+      items: z.array(z.string().regex(/\S/)).max(10).optional(),
+      wrongOrder: z.boolean().optional(),
+      treeOrder: z.enum(["preorder", "inorder", "postorder", "levelorder"]).optional(),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        kind: z.enum(["stack", "queue", "linked-list", "binary-tree"]),
+        items: z.array(z.string().regex(/\S/)).max(10),
+        wrongOrder: z.boolean(),
+        treeOrder: z.enum(["preorder", "inorder", "postorder", "levelorder"]),
+      }),
+    ).optional(),
+  }),
+  "edu-network": envelope(
+    "edu-network",
+    z.strictObject({
+      dataBytes: integer(100, 6000),
+      mtu: integer(200, 1500),
+      ttl: integer(1, 8),
+      linkBroken: z.boolean().optional(),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        dataBytes: z.int().min(100).max(6000),
+        mtu: z.int().min(200).max(1500),
+        ttl: z.int().min(1).max(8),
+        linkBroken: z.boolean(),
+      }),
+    ).optional(),
+  }),
+  "edu-control-loop": envelope(
+    "edu-control-loop",
+    z.strictObject({
+      controlMode: z.enum(["open", "closed"]).optional(),
+      target: number.min(15).max(35).optional(),
+      hysteresis: number.min(0).max(5).optional(),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        controlMode: z.enum(["open", "closed"]),
+        target: number.min(15).max(35),
+        hysteresis: number.min(0).max(5),
+      }),
+    ).optional(),
+  }),
+  "edu-security": envelope(
+    "edu-security",
+    z.strictObject({
+      plaintext: z.string().min(1).max(64).optional(),
+      shift: integer(0, 25),
+      tampered: z.boolean().optional(),
+      password: z.string().min(1).max(32).optional(),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        plaintext: z.string().min(1).max(64),
+        shift: z.int().min(0).max(25),
+        tampered: z.boolean(),
+        password: z.string().min(1).max(32),
+      }),
+    ).optional(),
+  }),
+  "edu-qa-rules": envelope(
+    "edu-qa-rules",
+    z.strictObject({
+      query: z.string().max(80).optional(),
+      counterexample: z.boolean().optional(),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        query: z.string().max(80),
+        counterexample: z.boolean(),
+      }),
+    ).optional(),
+  }),
+  "edu-logic-cpu": envelope(
+    "edu-logic-cpu",
+    z.strictObject({
+      tab: z.enum(["gates", "cpu"]).optional(),
+      gate: z.enum(["AND", "OR", "NOT", "XOR", "HALF_ADDER"]).optional(),
+      a: z.union([z.literal(0), z.literal(1)]).optional(),
+      b: z.union([z.literal(0), z.literal(1)]).optional(),
+    }),
+  ).extend({
+    state: state(
+      z.strictObject({
+        tab: z.enum(["gates", "cpu"]),
+        gate: z.enum(["AND", "OR", "NOT", "XOR", "HALF_ADDER"]),
+        a: z.union([z.literal(0), z.literal(1)]),
+        b: z.union([z.literal(0), z.literal(1)]),
+      }),
+    ).optional(),
   }),
 };
 export const schemas = schemasInternal;

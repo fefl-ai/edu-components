@@ -94,6 +94,126 @@ export function art(id: string) {
       `<circle cx="140" cy="60" r="30" fill="currentColor"/><path d="M133 47l20 13-20 13Z" fill="white"/><path d="M85 49v22l-18-11ZM195 49v22l18-11Z" fill="currentColor"/>` +
       line("M45 113H235") +
       dot(115, 113, 8);
+  if (id === "linked-analysis")
+    drawing =
+      line("M32 120H168M32 28V120") +
+      `<rect x="64" y="42" width="70" height="52" rx="4" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-dasharray="4 3"/>` +
+      dot(52, 98, 4) +
+      dot(78, 76, 5) +
+      dot(102, 58, 6) +
+      dot(120, 82, 5) +
+      dot(154, 40, 4) +
+      `<rect x="188" y="40" width="52" height="12" rx="4" fill="currentColor" opacity=".85"/><rect x="188" y="64" width="36" height="12" rx="4" fill="currentColor" opacity=".55"/><rect x="188" y="88" width="22" height="12" rx="4" fill="currentColor" opacity=".3"/>`;
+  if (id === "clustering")
+    drawing =
+      line("M46 44L78 58M46 44L62 82M46 44L95 36M218 88L178 70M218 88L192 110M218 88L235 56").replaceAll("stroke-width=\"2.3\"", 'stroke-width="1.4" stroke-dasharray="3 3"') +
+      dot(78, 58, 5) +
+      dot(62, 82, 5) +
+      dot(95, 36, 5) +
+      dot(178, 70, 5) +
+      dot(192, 110, 5) +
+      dot(235, 56, 5) +
+      dot(46, 44, 9) +
+      dot(218, 88, 9);
+  if (id === "association")
+    drawing =
+      `<circle cx="116" cy="70" r="38" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-width="2"/><circle cx="164" cy="70" r="38" fill="#0f7b6c" fill-opacity=".18" stroke="#0f7b6c" stroke-width="2"/>` +
+      rect(72, 56, 36, 26, "甲") +
+      rect(172, 56, 36, 26, "乙") +
+      rect(122, 56, 36, 26, "3");
+  if (id === "knn")
+    drawing =
+      `<path d="M20 120L240 28" stroke="currentColor" stroke-width="2" stroke-dasharray="5 4"/>` +
+      dot(64, 52, 6) +
+      dot(94, 42, 6) +
+      dot(132, 68, 7) +
+      dot(186, 102, 6) +
+      dot(214, 86, 6);
+  if (id === "cleaning")
+    drawing =
+      rect(36, 26, 78, 28, "0042") +
+      rect(36, 62, 78, 28, "0007") +
+      rect(36, 98, 78, 28, "0007") +
+      line("M126 76H166m-8-7 8 7-8 7") +
+      rect(176, 40, 74, 28, "S02+05") +
+      rect(176, 80, 74, 28, "138****");
+  if (id === "stream-sampling")
+    drawing =
+      line("M26 52H112m-8-7 8 7-8 7M26 84H112m-8-7 8 7-8 7") +
+      rect(122, 34, 48, 68, "窗口") +
+      `<rect x="184" y="34" width="60" height="16" rx="4" fill="currentColor" opacity=".85"/><rect x="184" y="58" width="38" height="16" rx="4" fill="currentColor" opacity=".5"/><rect x="184" y="82" width="20" height="16" rx="4" fill="currentColor" opacity=".25"/>`;
+  if (id === "pathfinding")
+    drawing =
+      line("M54 70L140 34L226 70") +
+      line("M54 70L226 70").replace('stroke-width="2.3"', 'stroke-width="1.5" stroke-dasharray="4 4"') +
+      dot(54, 70, 7) +
+      dot(140, 34, 7) +
+      dot(226, 70, 7) +
+      rect(82, 32, 26, 20, "3") +
+      rect(172, 32, 26, 20, "4") +
+      rect(127, 82, 26, 20, "9");
+  if (id === "sequence")
+    drawing =
+      rect(34, 28, 72, 24, '"12"') +
+      rect(34, 62, 72, 24, '"3"') +
+      line("M114 40h28M114 74h28M142 40v34M142 57h24") +
+      rect(170, 26, 78, 28, '"123"') +
+      rect(170, 64, 78, 28, "15");
+  if (id === "flowchart")
+    drawing =
+      line("M140 28v16M98 68H68v34M182 68h30v34") +
+      rect(108, 12, 64, 22, "开始") +
+      `<path d="M140 44L184 68L140 92L96 68Z" fill="currentColor"/><text x="140" y="72" text-anchor="middle" fill="white" font-size="12">判断</text>` +
+      rect(42, 98, 52, 24, "是") +
+      rect(186, 98, 52, 24, "否");
+  if (id === "encoding")
+    drawing =
+      rect(34, 42, 62, 34, "E4") +
+      rect(109, 42, 62, 34, "B8") +
+      rect(184, 42, 62, 34, "AD") +
+      line("M65 86v16h150V86");
+  if (id === "binary")
+    drawing =
+      rect(32, 42, 48, 34, "8") +
+      rect(88, 42, 48, 34, "4") +
+      rect(144, 42, 48, 34, "2") +
+      rect(200, 42, 48, 34, "1");
+  if (id === "sort-search")
+    drawing = `<rect x="44" y="84" width="28" height="36" rx="4" fill="currentColor" opacity=".3"/><rect x="82" y="54" width="28" height="66" rx="4" fill="currentColor" opacity=".6"/><rect x="120" y="34" width="28" height="86" rx="4" fill="currentColor" opacity=".9"/><rect x="158" y="68" width="28" height="52" rx="4" fill="currentColor" opacity=".5"/><rect x="196" y="46" width="28" height="74" rx="4" fill="currentColor" opacity=".75"/>`;
+  if (id === "structures")
+    drawing =
+      line("M140 34L86 72M140 34L194 72M86 72L56 108M86 72L116 108") +
+      dot(140, 34, 8) +
+      dot(86, 72, 7) +
+      dot(194, 72, 7) +
+      dot(56, 108, 6) +
+      dot(116, 108, 6);
+  if (id === "network")
+    drawing =
+      line("M52 70H228") +
+      rect(34, 52, 46, 36, "PC") +
+      rect(116, 52, 48, 36, "GW") +
+      rect(200, 52, 46, 36, "SRV");
+  if (id === "control-loop")
+    drawing =
+      line("M32 94C76 26 112 110 156 54S208 88 248 56") +
+      line("M32 64H248").replace('stroke-width="2.3"', 'stroke-width="1.4" stroke-dasharray="4 4"');
+  if (id === "security")
+    drawing =
+      rect(92, 56, 96, 54, "HASH") +
+      `<path d="M114 56V40a26 26 0 0 1 52 0v16" fill="none" stroke="currentColor" stroke-width="4"/>`;
+  if (id === "qa-rules")
+    drawing =
+      rect(36, 34, 88, 28, "IF 规则") +
+      line("M124 48h32") +
+      rect(156, 34, 88, 28, "证据/拒答") +
+      rect(96, 84, 88, 26, "反例边界");
+  if (id === "logic-cpu")
+    drawing =
+      rect(40, 42, 60, 28, "取指") +
+      rect(112, 42, 60, 28, "译码") +
+      rect(184, 42, 60, 28, "执行") +
+      rect(86, 84, 108, 28, "1+1 → S=0 C=1");
   if (id === "sorter")
     drawing =
       `<path d="M32 82l146-51 69 32-146 54Z" fill="#516782"/><path d="M32 82v14l69 35v-14Z" fill="#6d89a4"/><path d="M101 117l146-54v14l-146 54Z" fill="#253f62"/>${seq(10, (i) => line(`M${42 + 14 * i} ${79 - 4.9 * i}l59 30`).replace("currentColor", "#a9c3d1"))}<path d="M86 65l26-10 25 12-26 10Z" fill="#ffd483"/><path d="M86 65v25l25 12V77Z" fill="#faac45"/><path d="M111 77v25l26-10V67Z" fill="#df7726"/><path d="M145 46V17l58 28v59" fill="none" stroke="#187f85" stroke-width="12"/><path d="M140 13l64 31" stroke="#53c9bc" stroke-width="8"/>` +

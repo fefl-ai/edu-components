@@ -1,0 +1,2 @@
+#!/bin/sh
+node scripts/work.mjs gate --staged

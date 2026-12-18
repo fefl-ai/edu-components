@@ -7,6 +7,8 @@
     "test:host": "node tests/host.mjs",
     "resume": "node scripts/work.mjs resume",
     "verify": "node scripts/work.mjs verify",
+    "gate": "node scripts/work.mjs gate",
+    "progress": "node scripts/work.mjs progress",
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node preview.mjs",
     "test": "node --experimental-strip-types --test tests/kernel.mjs tests/contracts.mjs && node tests/browser.mjs"

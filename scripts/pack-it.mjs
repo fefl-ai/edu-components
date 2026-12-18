@@ -61,7 +61,8 @@ for (const [name, schema] of Object.entries(schemas)) {
   writeFileSync(resolve(dir, "schemas", name + ".json"), json);
 }
 run(["pack", "--pack-destination", dist], dir);
-const file = resolve(dist, "edu-kit-it-" + pkg.version + ".tgz");
+const tgzName = pkg.name.replace(/^@/, "").replace("/", "-") + "-" + pkg.version + ".tgz";
+const file = resolve(dist, tgzName);
 const sha = createHash("sha256").update(readFileSync(file)).digest("hex");
 writeFileSync(
   resolve(dist, "it-release.json"),

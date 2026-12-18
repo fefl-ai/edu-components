@@ -14,7 +14,7 @@
 
 ## 调用卡
 
-工作区源码需要 TypeScript 构建环境、Lit 3 和 Zod 4。导入 `@edu-kit/it` 调用 `register2D()`。Q 额外安装 three 0.180.0，动态导入 `@edu-kit/it/sorter` 调用 `register3D()`，需要 WebGL2。当前只生成本地候选 tarball，未发布 npm 包。注册后可直接插入对应标签。
+工作区源码需要 TypeScript 构建环境、Lit 3 和 Zod 4。安装 `@cleverfengliang/it@0.1.0`（或导入 `@cleverfengliang/it`）调用 `register2D()`。Q 额外安装 `three@0.180.0`，动态导入 `@cleverfengliang/it/sorter` 调用 `register3D()`，需要 WebGL2。注册后可直接插入对应标签。
 
 |标签|适用场景与参数范围|边界|
 |---|---|---|
@@ -132,3 +132,94 @@ el.play()
 [打开智能分拣](http://127.0.0.1:5173/#sorter)。新增 data.sensor（0.15–1 m，默认 0.25）和 data.latency（0–1 s，默认 0.1），均步进 0.05。delay 为闭合完成的绝对时刻。旧版 25 Hz 帧号乘二保持模拟时间。检测按钮向上取整至首个触发帧；其他按钮定位计划时刻，失败时不会强制抓取。默认点横移能看到箱体悬空，delay 改为 2.3 后漏抓，复位再将 sensor 调至 1 则信号过晚。
 
 工作区 @edu-kit/it/sorting 导出 sortingCycle(speed,delay,time,sensor,latency)、beam、contact，无渲染依赖。说明与限制见[高保真规范](fidelity.md)。旧版 kernels.transport 仅用于初始回归。
+
+## O02 可复用刷选散点与记录表基础件
+
+从 `@edu-kit/it/scatter` 与 `@edu-kit/it/record-table` 分别调用 `registerScatter()` 和 `registerRecordTable()`，也可由 `register2D()` 一次注册。两件共享 [分析内核](specs/o-linked-analysis.md) 的 `LinkedRecord` 数据结构与稳定记录 `id`：
+
+- `edu-scatter`：支持线性/对数坐标映射、矩形拖拽刷选（`pointerId` 隔离、`Esc`/失焦/`pointercancel` 恢复起点、单次刷选仅提交一次事务）、键盘方向键/`Home`/`End` 步进定位与 `activeId` 高亮。
+- `edu-record-table`：按稳定 `id` 渲染记录行，支持行点击与键盘上下/`Home`/`End` 选中，空记录集显示可读提示，双实例同页隔离不串扰。
+
+## O03 联动可视分析台 (`edu-linked-analysis`)
+
+在 [本地展示站](http://127.0.0.1:5173/#linked-analysis)（第 9 个独立入口）体验，或从 `@edu-kit/it/linked-analysis` 调用 `registerLinkedAnalysis()` / 通过 `register2D()` 注册。组合 `edu-scatter`、`edu-record-table` 与内部分类聚合柱，共用 `analyzeRecords` 内核。支持交互与 6 步演示模式、线性/对数尺度切换、分类多选、矩形刷选与双向定位；子件 `edu:intent` 由组合件拦截并统一对外发出，支持受控回写、重置、销毁重挂及旧计时器过期丢弃。当前为本地候选，暂不加入发布 Skill。
+
+```js
+import { registerLinkedAnalysis } from '@edu-kit/it/linked-analysis'
+import { DEFAULT_LINKED_RECORDS } from '@edu-kit/it/kernels'
+registerLinkedAnalysis()
+const el = document.createElement('edu-linked-analysis')
+el.input = { version: 1, id: 'o1', kind: 'edu-linked-analysis',
+  config: { mode: 'interactive' }, data: { records: DEFAULT_LINKED_RECORDS } }
+document.body.append(el)
+```
+
+## M01 确定性聚类实验台 (`edu-clustering`)
+
+在 [本地展示站](http://127.0.0.1:5173/#clustering)（第 10 个独立入口）体验，或从 `@edu-kit/it/clustering` 调用 `registerClustering()` / 通过 `register2D()` 注册。复用 `analysis.ts` 的 `createAxisScale` 坐标缩放与 `edu-scatter` 的指针捕获/取消恢复模式，提供确定性 K-Means 聚类（等距平票取最小簇索引，空簇保留原位）、中心拖拽、样本簇标签编辑、单步迭代与回退栈。
+
+**二次复用接口复查结论**：`edu-scatter` 专注「记录矩形刷选与稳定 ID 选择」契约，而聚类需要可拖拽的质心叠加层（`centers`）与归属连线，强行塞入 `edu-scatter` 会破坏其严格 `Input` 信封边界；因此抽离并复用纯坐标核 `createAxisScale`，保持 `edu-scatter` 接口不变。
+
+## L01 关联规则探针 (`edu-association`)
+
+在 [本地展示站](http://127.0.0.1:5173/#association)（第 11 个独立入口）体验，或从 `@edu-kit/it/association` 调用 `registerAssociation()` / 通过 `register2D()` 注册。复用 `edu-record-table` 展示筛选路径对应的原始记录，始终可见总分母、前件分母、2×2 共现矩阵与支持度/置信度/提升度，支持交互与 4 步演示模式。
+
+## N01 分类边界实验台 (`edu-knn`)
+
+在 [本地展示站](http://127.0.0.1:5173/#knn)（第 12 个独立入口）体验，或从 `@edu-kit/it/knn` 调用 `registerKnn()` / 通过 `register2D()` 注册。复用 `createAxisScale` 与指针捕获交互，支持拖动训练样本与待测点、切换样本标签、调节 `k=1..5`、一键制造样本偏见与可查平票规则（平票取最近邻），预测区与 `k` 近邻距离层同帧同步。
+
+## K01 记录清洗与溯源台 (`edu-cleaning`)
+
+在 [本地展示站](http://127.0.0.1:5173/#cleaning)（第 13 个独立入口）体验，或从 `@edu-kit/it/cleaning` 调用 `registerCleaning()` / 通过 `register2D()` 注册。复用 `edu-record-table` 展示清洗后记录与来源溯源，支持缺失填充、去重合并全部来源 ID、编号文本/数值类型切换（对照前导零丢失）与隐私脱敏导出。**表格二次复用复查结论**：`edu-record-table` 通过将汇总字段映射至 `label/category/x/y` 即可满足 `O`、`L`、`K` 需求，无需破坏现有严格契约。
+
+## I01 数据流与采样偏差台 (`edu-stream-sampling`)
+
+在 [本地展示站](http://127.0.0.1:5173/#stream-sampling)（第 14 个独立入口）体验，或从 `@edu-kit/it/stream` 调用 `registerStreamSampling()` / 通过 `register2D()` 注册。复用 `O` 的聚合柱视图展示各组保留分布，无积压结束时严格满足 `输入总数 = 保留数 + 丢弃数`，支持对比均匀采样与偏置采样的均值偏移。
+
+## C01 路径搜索台 (`edu-pathfinding`)
+
+在 [本地展示站](http://127.0.0.1:5173/#pathfinding)（第 15 个独立入口）体验，或从 `@edu-kit/it/pathfinding` 调用 `registerPathfinding()` / 通过 `register2D()` 注册。沉淀可复用的 [graph-view.ts](../packages/it/src/graph-view.ts) 节点-边图画布候选视图，支持非负权校验（禁止负权）、边权编辑与断路切换、松弛步骤回放与最短路径回溯。
+
+## F01 顺序执行台 (`edu-sequence`)
+
+在 [本地展示站](http://127.0.0.1:5173/#sequence)（第 16 个独立入口）体验，或从 `@edu-kit/it/sequence` 调用 `registerSequence()` / 通过 `register2D()` 注册。支持逐行消费输入流、对比字符串拼接与 `int()` 数值相加及逐步回退（回退恢复输入队列且输出不重复）。
+
+## D01 流程图执行器 (`edu-flowchart`)
+
+在 [本地展示站](http://127.0.0.1:5173/#flowchart)（第 17 个独立入口）体验，或从 `@edu-kit/it/flowchart` 调用 `registerFlowchart()` / 通过 `register2D()` 注册。复用 `C01` 的 `graph-view.ts` 与 `E` 的受限求值器 `evaluateExpression`，支持缺失判断出口定位具体节点、单步回退及循环步数上限保护停止。
+
+## B01 媒体编码检查器 (`edu-encoding`)
+
+在 [本地展示站](http://127.0.0.1:5173/#encoding)（第 18 个独立入口）体验，或从 `@edu-kit/it/encoding` 调用 `registerEncoding()` / 通过 `register2D()` 注册。沉淀 [bit-grid.ts](../packages/it/src/bit-grid.ts) 位格/字节视图，分离 UTF-8 字符适配器与像素位图适配器，支持 1-bit 黑白点阵与 24-bit 彩色位图检查及多字节截断报错。
+
+## R01 二进制与校验码实验台 (`edu-binary`)
+
+在 [本地展示站](http://127.0.0.1:5173/#binary)（第 19 个独立入口）体验，或从 `@edu-kit/it/binary` 调用 `registerBinary()` / 通过 `register2D()` 注册。复用 `B01` 的 `bit-grid.ts` 视图，支持 8421 位权开关、十/二/十六进制同步、偶校验 1 位翻转报错与 2 位翻转漏检反例演示。
+
+## S01 排序与查找步进器 (`edu-sort-search`)
+
+在 [本地展示站](http://127.0.0.1:5173/#sort-search)（第 20 个独立入口）体验，或从 `@edu-kit/it/sort-search` 调用 `registerSortSearch()` / 通过 `register2D()` 注册。沉淀 [slot-strip.ts](../packages/it/src/slot-strip.ts) 元素槽位与游标视图，支持冒泡/选择/插入排序与顺序/二分查找对比，实时统计比较与交换次数。
+
+## T01 线性结构与二叉树操作台 (`edu-structures`)
+
+在 [本地展示站](http://127.0.0.1:5173/#structures)（第 21 个独立入口）体验，或从 `@edu-kit/it/structures` 调用 `registerStructures()` / 通过 `register2D()` 注册。复用 `S01` 的 `slot-strip.ts` 槽位视图，支持栈/队列边界保护、链表指针先改前驱断链反例与二叉树前/中/后/层序遍历。
+
+## U01 网络分包与路由转发台 (`edu-network`)
+
+在 [本地展示站](http://127.0.0.1:5173/#network)（第 22 个独立入口）体验，或从 `@edu-kit/it/network` 调用 `registerNetwork()` / 通过 `register2D()` 注册。复用 `C01` 的 `graph-view.ts` 视图，覆盖 DNS 分级解析、子网掩码同网段判断、MTU 分包、多跳路由转发与 TTL 归零/断链丢包。
+
+## V01 过程与控制闭环仿真台 (`edu-control-loop`)
+
+在 [本地展示站](http://127.0.0.1:5173/#control-loop)（第 23 个独立入口）体验，或从 `@edu-kit/it/control-loop` 调用 `registerControlLoop()` / 通过 `register2D()` 注册。对比开环定时控制与闭环反馈控制，可开关滞回区间观察临界抖动与切换次数变化。
+
+## W01 密码与数字安全实验台 (`edu-security`)
+
+在 [本地展示站](http://127.0.0.1:5173/#security)（第 24 个独立入口）体验，或从 `@edu-kit/it/security` 调用 `registerSecurity()` / 通过 `register2D()` 注册。覆盖密码强度熵估算、凯撒替代、非对称公私钥分离及中间人篡改摘要雪崩验签失败。
+
+## P01 领域问答与规则推理 (`edu-qa-rules`)
+
+在 [本地展示站](http://127.0.0.1:5173/#qa-rules)（第 25 个独立入口）体验，或从 `@edu-kit/it/qa-rules` 调用 `registerQaRules()` / 通过 `register2D()` 注册。展示规则命中证据、反例失效拒答与超范围拒答，并显式标明规则模拟。
+
+## X01 逻辑门与指令执行台 (`edu-logic-cpu`)
+
+在 [本地展示站](http://127.0.0.1:5173/#logic-cpu)（第 26 个独立入口）体验，或从 `@edu-kit/it/logic-cpu` 调用 `registerLogicCpu()` / 通过 `register2D()` 注册。支持与/或/非/异或门真值表、半加器进位（`1+1 → S=0, C=1`）及取指-译码-执行周期步进回退。

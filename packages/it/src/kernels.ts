@@ -1,5 +1,137 @@
 import { evaluateExpression } from "./expression.ts";
 export { evaluateExpression } from "./expression.ts";
+export {
+  DEFAULT_LINKED_RECORDS,
+  createAxisScale,
+  normalizeBrush,
+  inBrush,
+  clearSelection,
+  analyzeRecords,
+} from "./analysis.ts";
+export type {
+  ScaleMode,
+  LinkedRecord,
+  BrushBox,
+  LinkedSelection,
+  AxisScale,
+  CategoryBin,
+  LinkedAnalysisResult,
+} from "./analysis.ts";
+export {
+  DEFAULT_CLUSTER_POINTS,
+  DEFAULT_CLUSTER_CENTERS,
+  assignClusters,
+  recomputeCenters,
+  clusterStep,
+  clusterTrace,
+} from "./clustering.ts";
+export type {
+  ClusterPoint,
+  ClusterCenter,
+  ClusterFrame,
+} from "./clustering.ts";
+export {
+  DEFAULT_BASKET_RECORDS,
+  collectItems,
+  analyzeAssociation,
+} from "./association.ts";
+export type {
+  BasketRecord,
+  AssociationScope,
+  AssociationResult,
+} from "./association.ts";
+export {
+  DEFAULT_KNN_SAMPLES,
+  DEFAULT_KNN_QUERY,
+  classifyKnn,
+  knnDecisionGrid,
+} from "./knn.ts";
+export type {
+  KnnSample,
+  KnnNeighbor,
+  KnnPrediction,
+  KnnGridCell,
+} from "./knn.ts";
+export {
+  DEFAULT_CLEAN_RECORDS,
+  cleanRecords,
+} from "./cleaning.ts";
+export type {
+  RawCleanRecord,
+  CleanOptions,
+  CleanedRow,
+  CleanResult,
+} from "./cleaning.ts";
+export {
+  DEFAULT_STREAM_EVENTS,
+  simulateStream,
+} from "./stream.ts";
+export type {
+  StreamPolicy,
+  StreamEvent,
+  StreamBin,
+  StreamFrame,
+} from "./stream.ts";
+export {
+  DEFAULT_PATH_NODES,
+  DEFAULT_PATH_EDGES,
+  dijkstraTrace,
+} from "./pathfinding.ts";
+export type {
+  PathNode,
+  PathEdge,
+  PathStep,
+} from "./pathfinding.ts";
+export { sequenceTrace } from "./sequence.ts";
+export type { SequenceFrame } from "./sequence.ts";
+export {
+  DEFAULT_FLOW_NODES,
+  DEFAULT_FLOW_EDGES,
+  validateFlowchart,
+  flowchartTrace,
+} from "./flowchart.ts";
+export type { FlowNode, FlowEdge, FlowStep } from "./flowchart.ts";
+export { inspectUtf8, inspectBitmap } from "./encoding.ts";
+export type { Utf8Inspection, BitmapInspection } from "./encoding.ts";
+export { inspectBinary8421 } from "./binary.ts";
+export type { BinaryStateResult } from "./binary.ts";
+export {
+  DEFAULT_SORT_ARRAY,
+  SORTED_SEARCH_ARRAY,
+  sortSearchTrace,
+} from "./sort-search.ts";
+export type { SortSearchAlgo, SortSearchFrame } from "./sort-search.ts";
+export {
+  stackOp,
+  queueOp,
+  linkedListInsert,
+  treeTraversal,
+} from "./structures.ts";
+export type { StructureKind, TreeOrder } from "./structures.ts";
+export {
+  NET_NODES,
+  NET_EDGES,
+  isSameSubnet,
+  simulateNetwork,
+} from "./network.ts";
+export type { NetworkStep, NetworkResult } from "./network.ts";
+export { simulateControlLoop } from "./control-loop.ts";
+export type {
+  ControlMode,
+  ControlPoint,
+  ControlLoopResult,
+} from "./control-loop.ts";
+export {
+  fnv1aHex,
+  caesarCipher,
+  evaluatePasswordStrength,
+  inspectSecurity,
+} from "./security.ts";
+export type { SecurityResult } from "./security.ts";
+export { DEFAULT_QA_RULES, evaluateQaRules } from "./qa-rules.ts";
+export type { QaRule, QaRuleResult } from "./qa-rules.ts";
+export { evaluateLogicGate, cpuCycleTrace } from "./logic-cpu.ts";
+export type { LogicGateKind, GateTruthRow, CpuStep } from "./logic-cpu.ts";
 export function waveform(cycles: number, shape: number) {
   const phase = cycles - Math.floor(cycles);
   if (shape === 1) return 1 - 4 * Math.abs(((phase + 0.25) % 1) - 0.5);
