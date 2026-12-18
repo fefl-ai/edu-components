@@ -165,6 +165,7 @@ export class Waveform extends WavePanel<WaveData> {
     return this.series.pts.length;
   }
   set input(v: Input<WaveData>) {
+    if (!this.valid(v)) return;
     const { samples, rate } = v?.data ?? {};
     if (
       !Array.isArray(samples) ||

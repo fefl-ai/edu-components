@@ -6,7 +6,7 @@
 
 面向宿主 AI 的高保真 2D / 3D 交互组件库。首批 A、E、G、H、Q 已有本地原型，尚未发布。详见[模式与接入卡](docs/pilot.md)。
 
-本机使用 Node 24、pnpm 11。执行 `pnpm install`、`pnpm build` 后双击 `dist/preview.html`，或使用 `pnpm dev`。构建后执行 `pnpm test`（需要 Edge 和 WebGL2）。预览全量内联仅供测试，标准构建按需加载 3D。
+本机使用 Node 24、pnpm 11。执行 `pnpm install`、`pnpm build` 后双击 `dist/preview.html`，或使用 `pnpm dev`。构建后执行 `pnpm test`（需要 Edge 和 WebGL2）。`pnpm pack:it && pnpm test:host` 生成并在临时干净宿主验证本地候选包。预览全量内联仅供测试，标准构建按需加载 3D。
 
 |要查的问题|权威文档|
 |---|---|

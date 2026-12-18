@@ -1,5 +1,6 @@
 import { chromium } from "playwright";
 import { checkControls } from "./controls.mjs";
+import { checkQa } from "./qa.mjs";
 import { preview } from "vite";
 import assert from "node:assert/strict";
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
@@ -242,10 +243,13 @@ try {
       b.seek(4);
       a.seek(2);
       await b.updateComplete;
-      return [intent, a.frame, b.frame];
+      const result = [intent, a.frame, b.frame];
+      b.remove();
+      return result;
     }),
     [4, 2, 0],
   );
+  await checkQa(page, open);
   await page.goto(new URL("../dist/preview.html", import.meta.url).href);
   await open("signal");
   await open("sorter");

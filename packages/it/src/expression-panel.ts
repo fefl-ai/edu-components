@@ -1,4 +1,6 @@
-function formatValue(v:unknown){return typeof v==="boolean"?(v?"True":"False"):JSON.stringify(v)}
+function formatValue(v: unknown) {
+  return typeof v === "boolean" ? (v ? "True" : "False") : JSON.stringify(v);
+}
 import { html, svg } from "lit";
 
 import { Panel, type Input } from "./base";
@@ -52,6 +54,7 @@ export class Expression extends Panel {
     return { ...super.snapshot(), formula: this.formula };
   }
   set input(v: FormulaInput) {
+    if (!this.valid(v)) return;
     const { group, ...data } = v?.data ?? {};
     const state = v?.state;
     const initial = v?.config?.formula ?? defaults[group ?? 0];
@@ -178,6 +181,12 @@ export class Expression extends Panel {
       this.formula.slice(at).match(/^\w+/)?.[0] ??
       this.formula[at];
     const locked = this.mode !== "interactive";
+    const before = this.formula.slice(0, at);
+    const after = this.formula.slice(at + token.length);
+    const highlighted = html`${before}<mark
+        style="background:var(--edu-mark,#ffbe71)"
+        >${token}</mark
+      >${after}`;
     return html`<form
         class="row"
         style="margin-bottom:12px"
@@ -218,7 +227,7 @@ export class Expression extends Panel {
         ${this.tree()}
         <aside>
           <small>第 ${this.frame + 1} 步 · 第 ${at + 1} 列</small>
-          <p style="font:20px/1.6 Consolas,monospace;white-space:pre-wrap">${[this.formula.slice(0,at),html`<mark style="background:var(--edu-mark,#ffbe71)">${token}</mark>`,this.formula.slice(at+token.length)]}</p>
+          <p style="font:20px/1.6 Consolas,monospace">${highlighted}</p>
           <strong aria-live="polite">${step?.label ?? r.error!.message}</strong>
           <p>
             ${!step ? "求值已停止" : this.frame === this.count - 1 ? "最终结果" : "当前节点的值"}

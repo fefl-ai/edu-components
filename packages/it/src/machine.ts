@@ -1,3 +1,4 @@
+import type { BeltMaterial } from "./contracts";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { station as s, type sortingCycle } from "./sorting";
@@ -101,8 +102,10 @@ function conveyor(scene: T.Scene) {
   rod(base, dark, 1.92, -0.097, 0.401, 0.057, 0.036, "z");
   for (let i = 0; i < 5; i++)
     box(base, steel, 1.89 + i * 0.015, -0.097, 0.421, 0.005, 0.055, 0.003);
-  return (position: number, color: string) => {
-    belt.material.color.set(color);
+  return (position: number, material: Required<BeltMaterial>) => {
+    belt.material.color.set(material.color);
+    belt.material.roughness = material.roughness;
+    belt.material.metalness = material.metalness;
     marks.forEach(
       (m, i) => (m.position.x = -0.21 + i * 0.1 + (position % 0.1)),
     );
@@ -207,8 +210,13 @@ export function machine(scene: T.Scene) {
       i % 2 ? 0.002 : 0.004,
     );
   return {
-    draw(state: State, sensor: number, distance: number, color: string) {
-      run(distance, color);
+    draw(
+      state: State,
+      sensor: number,
+      distance: number,
+      material: Required<BeltMaterial>,
+    ) {
+      run(distance, material);
       detect(sensor, state);
       move(state);
       parcel.position.set(state.x, state.bottom, state.parcelZ);

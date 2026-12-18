@@ -14,7 +14,7 @@
 
 ## 调用卡
 
-工作区源码需要 TypeScript 构建环境、Lit 3。导入 @edu-kit/it 调用 register2D()。Q 额外安装 three 0.180.0，动态导入 @edu-kit/it/sorter 调用 register3D()，需要 WebGL2。未发布 npm 包。注册后可直接插入对应标签。
+工作区源码需要 TypeScript 构建环境、Lit 3 和 Zod 4。导入 `@edu-kit/it` 调用 `register2D()`。Q 额外安装 three 0.180.0，动态导入 `@edu-kit/it/sorter` 调用 `register3D()`，需要 WebGL2。当前只生成本地候选 tarball，未发布 npm 包。注册后可直接插入对应标签。
 
 |标签|适用场景与参数范围|边界|
 |---|---|---|
@@ -35,13 +35,13 @@ el.play()
 
 ## 默认风格与拆分
 
-信息技术采用浅色仪表面板、深蓝绘图区、青绿主信号、琥珀对照轨迹。代码逐行显示，当前行用箭头和底色双重标记。使用 --edu-surface、--edu-text、--edu-stage、--edu-trace、--edu-mark、--edu-accent、--edu-on-accent、--edu-radius、--edu-font。Q 目前开放 --edu-mat-belt-color，修改后调用 refreshTheme()。预览提供暖色替换样例。
+信息技术采用浅色仪表面板、深蓝绘图区、青绿主信号、琥珀对照轨迹。代码逐行显示，当前行用箭头和底色双重标记。使用 `--edu-surface`、`--edu-text`、`--edu-stage`、`--edu-trace`、`--edu-mark`、`--edu-accent`、`--edu-on-accent`、`--edu-radius`、`--edu-font`。Q 的 `belt` 材质槽开放 `--edu-mat-belt-color`、`--edu-mat-belt-roughness`、`--edu-mat-belt-metalness`，修改后调用 `refreshTheme()`；实例的 `materials.belt` 优先于这些变量。预览提供暖色替换样例。
 
 Panel 共享模式、输入与进度控制。循环组件使用 LoopFrame 记录逐步状态。五个计算函数可独立测试。参数与播放控件共用原生滑块和按钮模板；单个样点和执行行按快照统一生成。Q 分离输送、传感、龙门与移载判定，内部机构共享场景坐标和资源，尚未独立注册。波形观察器已可独立注册，尚未发布。
 
-## 发布前缺口
+## 本地候选与发布前缺口
 
-全量 Schema 和错误定位、完整材质槽、独立原子件、真实设备参考和物理验证、多触点真机、核显性能与内存、外部安装和 Skill 选件评测仍需完成。现阶段仅验证代码和本地预览，不代表满足发布门槛。
+8 件候选已有严格输入契约、生成式 JSON Schema、错误路径、快照回写、Q 材质槽、上下文上限和销毁测试。`pnpm pack:it` 生成可被干净宿主安装的本地 tarball，`pnpm test:host` 验证 2D 不引入 Three.js，以及显式安装 three 后的 3D 宿主。真机多触点与长时性能、真实设备参考和物理验证、正式 npm 发布与 Skill 选件评测仍需完成。现阶段验证的是本地候选，不代表满足发布门槛。
 
 ## A01 测量约定
 

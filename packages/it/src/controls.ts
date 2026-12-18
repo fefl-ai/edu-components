@@ -15,6 +15,7 @@ export class Playback extends Panel<{ frames: number }> {
     return null;
   }
   set input(v: Input<{ frames: number }>) {
+    if (!this.valid(v)) return;
     const n = v?.data?.frames;
     if (!Number.isSafeInteger(n) || n < 1) {
       this.emit("error", "validate", {
@@ -44,6 +45,7 @@ export class Parameter extends Panel<{ value: number }> {
     return null;
   }
   set input(v: ParameterInput) {
+    if (!this.valid(v)) return;
     const { min = 0, max = 100, step = 1, label = "数值" } = v?.config ?? {};
     const n = (max - min) / step;
     const value = v?.data?.value;

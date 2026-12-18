@@ -1,1 +1,27 @@
-{"name":"@edu-kit/it","private":true,"type":"module","exports":{".":"./src/index.ts","./sorter":"./src/sorter.ts","./waveform":"./src/waveform.ts","./controls":"./src/controls.ts","./sorting":"./src/sorting.ts","./kernels":"./src/kernels.ts"},"dependencies":{"lit":"^3.3.1"},"peerDependencies":{"three":"0.180.0"},"peerDependenciesMeta":{"three":{"optional":true}}}
+{
+  "name": "@edu-kit/it",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./sorter": "./src/sorter.ts",
+    "./waveform": "./src/waveform.ts",
+    "./controls": "./src/controls.ts",
+    "./sorting": "./src/sorting.ts",
+    "./kernels": "./src/kernels.ts",
+    "./contracts": "./src/contracts.ts"
+  },
+  "dependencies": {
+    "lit": "^3.3.1",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "three": "0.180.0"
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    }
+  },
+  "version": "0.1.0-alpha.1"
+}

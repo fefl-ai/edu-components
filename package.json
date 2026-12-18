@@ -3,11 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "pack:it": "node scripts/pack-it.mjs",
+    "test:host": "node tests/host.mjs",
     "resume": "node scripts/work.mjs resume",
     "verify": "node scripts/work.mjs verify",
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node preview.mjs",
-    "test": "node --experimental-strip-types --test tests/kernel.mjs && node tests/browser.mjs"
+    "test": "node --experimental-strip-types --test tests/kernel.mjs tests/contracts.mjs && node tests/browser.mjs"
   },
   "devDependencies": {
     "vite": "^7.2.0",

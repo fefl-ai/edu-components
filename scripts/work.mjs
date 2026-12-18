@@ -62,7 +62,13 @@ if (process.argv[2] === "resume") {
     targets.some((f) => !files.includes(f) || !/[.][cm]?[jt]sx?$/.test(f))
   )
     throw Error("请显式列出本次实际改动的代码文件");
-  const commands = [["exec", "eslint", "--", ...targets], ["build"], ["test"]];
+  const commands = [
+    ["exec", "eslint", "--", ...targets],
+    ["build"],
+    ["test"],
+    ["pack:it"],
+    ["test:host"],
+  ];
   let log = `# 最近本地验证\n\n${new Date().toISOString()} · Node ${process.version} · ${next?.[2] ?? "回归"}\n\n代码及配置 SHA-256（不含 Markdown、忽略项和 Git 元数据）\n\n${hash}\n\n`;
   writeFileSync(report, log + "验证进行中，若中断请重新运行。\n");
   for (const args of commands) {

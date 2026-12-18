@@ -1,3 +1,4 @@
+import { validateInput, type BeltMaterial } from "./contracts";
 import { parameters, playback } from "./control-views";
 import { LitElement, css, html } from "lit";
 export type Mode = "interactive" | "demo" | "roam";
@@ -8,6 +9,7 @@ export type Input<D = Record<string, number>> = {
   kind: string;
   config: { mode?: Mode };
   data: D;
+  materials?: { belt?: BeltMaterial };
   state?: State;
 };
 function numericInput(input: Input<unknown>): input is Input {
@@ -81,7 +83,16 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
       }),
     );
   }
+  protected get materials() {
+    return this.source?.materials;
+  }
+  protected valid(v: unknown) {
+    const error = validateInput(v, this.localName);
+    if (error) this.emit("error", "validate", error);
+    return !error;
+  }
   set input(v: Input<D>) {
+    if (!this.valid(v)) return;
     if (!numericInput(v)) {
       this.emit("error", "validate", {
         code: "INPUT",

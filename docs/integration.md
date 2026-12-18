@@ -1,6 +1,6 @@
 # Skill 说明与宿主接入
 
-这是说明规范，尚无可安装包。未来 Skill 的描述应包含任务信号，如可逆算法追踪、编码联动、精确机构操作。用户安装后，宿主 AI 可在相关任务中主动查阅。Skill 仅包含组件目录、使用场景和接入参考。仅收录已发布并可核验的版本，候选不得作为可调用组件推荐。
+这是说明规范，当前只有本地候选 tarball，尚无已发布 npm 包或可安装 Skill。未来 Skill 的描述应包含任务信号，如可逆算法追踪、编码联动、精确机构操作。用户安装后，宿主 AI 可在相关任务中主动查阅。Skill 仅包含组件目录、使用场景和接入参考。仅收录已发布并可核验的版本，候选不得作为可调用组件推荐。
 
 ## 每个组件的说明卡
 
@@ -15,6 +15,20 @@
 ## 宿主职责
 
 宿主匹配需求，检查本地已安装版本与锁文件，依说明卡使用项目已有包管理器安装缺少的兼容依赖，注册组件、传入数据、绑定事件、处理页面布局与交付。版本冲突先报告冲突范围，不强制升级。无匹配组件时不得虚构标签。Skill 自身不执行这些动作。
+
+## 本地候选安装
+
+组件包维护者在 `edu-components` 执行 `pnpm pack:it`，得到 `dist/edu-kit-it-0.1.0-alpha.1.tgz` 及 `dist/it-release.json` 中的 SHA-256。宿主项目取得 tarball 后，使用现有包管理器安装本地文件。以下以 pnpm 为例：
+
+```sh
+# 2D 候选：会安装 Lit 与 Zod，不会安装 Three.js
+pnpm add ./edu-kit-it-0.1.0-alpha.1.tgz
+
+# 使用 Q 时由宿主显式补 Three.js
+pnpm add ./edu-kit-it-0.1.0-alpha.1.tgz three@0.180.0
+```
+
+安装后可从 `@edu-kit/it/contracts` 读取 `schemas`、`validateInput` 和 `ComponentInput` 类型，JSON Schema 位于包内 `schemas/*.json`。本机 `pnpm test:host` 会在临时目录创建宿主、校验包哈希、确认 2D 依赖树没有 Three.js、编译 TypeScript 宿主，并分别运行 2D 与 3D 页面。它只证明本地 tarball 可安装，不代表 npm 发布完成。
 
 |3D 前置检查|说明卡必须告诉宿主的信息|条件不足时|
 |---|---|---|

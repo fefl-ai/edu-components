@@ -160,16 +160,27 @@ export class Sorter extends Panel {
     scene.add(sun, new T.HemisphereLight(0xffffff, 0x7595be, 1.9));
     this.draw = () => {
       const { sensor, speed } = this.data;
-      model.draw(
-        this.result,
-        sensor,
-        (this.frame / 50) * speed,
-        getComputedStyle(this)
-          .getPropertyValue("--edu-mat-belt-color")
-          .trim() || "#314956",
-      );
+      const material = this.beltMaterial();
+      model.draw(this.result, sensor, (this.frame / 50) * speed, material);
       controls.enabled = this.mode === "roam";
       render();
+    };
+  }
+  beltMaterial() {
+    const style = getComputedStyle(this);
+    const css = (key: string) =>
+      style.getPropertyValue("--edu-mat-belt-" + key).trim();
+    const factor = (key: string, fallback: number) => {
+      const v = css(key);
+      return v && Number(v) >= 0 && Number(v) <= 1 ? Number(v) : fallback;
+    };
+    const overrides = this.materials?.belt;
+    const color = css("color");
+    return {
+      color:
+        overrides?.color ?? (/^#[0-9a-f]{6}$/i.test(color) ? color : "#314956"),
+      roughness: overrides?.roughness ?? factor("roughness", 0.43),
+      metalness: overrides?.metalness ?? factor("metalness", 0.12),
     };
   }
   refreshTheme() {

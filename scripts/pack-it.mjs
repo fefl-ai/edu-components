@@ -1,0 +1,70 @@
+import { execFileSync } from "node:child_process";
+import {
+  readFileSync,
+  writeFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+} from "node:fs";
+import { resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { createHash } from "node:crypto";
+const dir = mkdtempSync(resolve(tmpdir(), "edu-kit-pack-"));
+const dist = resolve("dist");
+mkdirSync(dist, { recursive: true });
+const pkg = JSON.parse(readFileSync("packages/it/package.json", "utf8"));
+const run = (args, cwd) =>
+  execFileSync(process.execPath, [process.env.npm_execpath, ...args], {
+    cwd,
+    stdio: "inherit",
+  });
+run([
+  "exec",
+  "tsc",
+  "--target",
+  "es2022",
+  "--module",
+  "esnext",
+  "--moduleResolution",
+  "Bundler",
+  "--strict",
+  "--skipLibCheck",
+  "--rewriteRelativeImportExtensions",
+  "--declaration",
+  "--outDir",
+  dir,
+  ...Object.values(pkg.exports).map((p) => "packages/it/" + p),
+]);
+for (const file of readdirSync(dir)) {
+  const path = resolve(dir, file);
+  const source = readFileSync(path, "utf8").replace(
+    /((?:from\s+|import\()["']\.\/[\w-]+)(?:\.ts)?(["'])/g,
+    "$1.js$2",
+  );
+  writeFileSync(path, source);
+}
+for (const [name, file] of Object.entries(pkg.exports)) {
+  const stem = file.slice(6, -3);
+  pkg.exports[name] = {
+    types: "./" + stem + ".d.ts",
+    import: "./" + stem + ".js",
+  };
+}
+pkg.exports["./schemas/*"] = "./schemas/*";
+writeFileSync(resolve(dir, "package.json"), JSON.stringify(pkg, null, 2));
+mkdirSync(resolve(dir, "schemas"));
+// Export schemas in the stage directory without shipping test tooling.
+const { schemas } = await import("../packages/it/src/contracts.ts");
+
+for (const [name, schema] of Object.entries(schemas)) {
+  const json = JSON.stringify(schema.toJSONSchema(), null, 2);
+  writeFileSync(resolve(dir, "schemas", name + ".json"), json);
+}
+run(["pack", "--pack-destination", dist], dir);
+const file = resolve(dist, "edu-kit-it-" + pkg.version + ".tgz");
+const sha = createHash("sha256").update(readFileSync(file)).digest("hex");
+writeFileSync(
+  resolve(dist, "it-release.json"),
+  JSON.stringify({ file, sha }, null, 2),
+);
+console.log("SHA256", sha);
