@@ -4,7 +4,9 @@
 
 [![npm version](https://img.shields.io/npm/v/@cleverfengliang%2Fit.svg)](https://www.npmjs.com/package/@cleverfengliang/it)
 
-文档站点：[https://fefl-ai.github.io/edu-components/](https://fefl-ai.github.io/edu-components/)
+3D 组件画廊：[https://fefl-ai.github.io/edu-components/](https://fefl-ai.github.io/edu-components/)
+
+文档中心：[https://fefl-ai.github.io/edu-components/docs/](https://fefl-ai.github.io/edu-components/docs/)
 
 Edu Components 不负责生成整课课件。它提供可独立调用、组合和换肤的专业交互组件，让宿主 AI 或应用负责选件、布局、接线、业务流程和交付。组件侧重高成本交互与可复算的专业反馈，例如采样重建、表达式追踪、状态回退、矩形刷选、路径松弛、网络分包、控制滞回和 3D 分拣时序。
 

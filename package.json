@@ -11,6 +11,7 @@
     "progress": "node scripts/work.mjs progress",
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node preview.mjs",
+    "build:pages": "pnpm progress && tsc --noEmit && vite build --base=/edu-components/ && node preview.mjs && node scripts/pages.mjs",
     "test": "node --experimental-strip-types --test tests/kernel.mjs tests/contracts.mjs && node tests/browser.mjs"
   },
   "devDependencies": {

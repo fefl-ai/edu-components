@@ -105,7 +105,7 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（D3 · 2026-12-18T09:58:14.943Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（D3 · 2026-12-18T10:16:06.501Z）</div>
     </header>
 
     <div class="summary-grid">
@@ -132,7 +132,7 @@
       <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- main.ts corridor.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- scripts/pages.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
@@ -411,12 +411,14 @@
 
     <section class="history-card">
       <div class="next-label">交接与里程碑历史（最新在先）</div>
-      <ul><li>2026-12-18 · 将组件展示主站（[index.html](../index.html)、[main.ts](../main.ts)）全面升级为**暗色科幻蓝绿交互实验室**：新增粒子连线背景画布（遵守 `prefers-reduced-motion`）、首屏即时微实验 HUD（排序脉冲 / 逻辑门开关 / 网络分片）、卡片鼠标追踪聚光灯，并修正页脚组件计数。</li>
+      <ul><li>2026-12-18 · DEPLOY01 完成。GitHub Pages 主站根路径改为 Vite 生产构建的 3D 无尽组件长廊，支持拖拽、滚轮、键盘、展品点击与目录抽屉；文档门户和进度看板迁至 `/docs/`。新增 Pages 构建脚本与 GitHub Actions 自动部署工作流，本地按 `/edu-components/` 子路径验证 3D Canvas 实际渲染、文档入口与移动端布局，无页面错误或横向溢出。</li>
+<li>2026-12-18 · 将组件展示主站（[index.html](../index.html)、[main.ts](../main.ts)）全面升级为**暗色科幻蓝绿交互实验室**：新增粒子连线背景画布（遵守 `prefers-reduced-motion`）、首屏即时微实验 HUD（排序脉冲 / 逻辑门开关 / 网络分片）、卡片鼠标追踪聚光灯，并修正页脚组件计数。</li>
 <li>2026-12-18 · 按用户决策将 [tokens.ts](../packages/it/src/tokens.ts) 默认视觉基调切换为**深色科技风 · 蓝绿色调**（保留 `theme=&quot;light&quot;` 与 `theme=&quot;projector&quot;` 高对比切换），同步调整排序高度条与逻辑门真值表对比度。</li>
 <li>2026-12-18 · 完成 `D1` 与 3 个视觉/动效标杆试点（`D2-P1` `edu-sort-search`、`D2-P2` `edu-network`、`D2-P3` `edu-logic-cpu`）。新增 [tokens.ts](../packages/it/src/tokens.ts) 统一 `--edu-*` 设计令牌与分组工具栏/滑块/图例/降级动效规范，重做排序高度条弧线交换、网络分片飞行与节点适配、逻辑门电路与 CPU 总线框图；进入用户评审阶段。</li>
 <li>[ ] D4 获客展示与 `0.2.0` 发布：首页精彩片段轮播、卡片悬停预览、按学段/教材筛选、嵌入代码/PPT 分享链接生成与 `0.2.0` 发布。</li>
 <li>[ ] D3 课堂模式：一键全屏、大字号投影适配、翻页笔快捷键（空格/方向键）、步骤讲解提词卡、关键步提问暂停点与教材例题一键预设。</li>
 <li>[~] D2-ALL 动效推广与展示站细节修复：待用户评审 3 个试点视觉方向后，将设计系统与过程动效推广至其余 23 个组件（含二进制 3D 翻转/高亮、路径光点松弛、波形采样落点等），并修复首页页脚计数与离散波形分段按钮。</li>
+<li>[x] DEPLOY01 GitHub Pages 发布：主站根路径部署 Vite 3D 组件长廊，`/docs/` 部署文档中心与研发进度看板；GitHub Actions 在 `main` 更新后自动构建并发布。</li>
 <li>[x] D2-P3 试点重做 `edu-logic-cpu`：补齐 AND/OR/NOT/XOR/半加器门电路符号与电平导线流动动画，以及取指-译码-执行 CPU 部件框图与总线数据流动画。</li>
 <li>[x] D2-P2 试点重做 `edu-network`：修复节点文字溢出与画布上下留白，统一滑块与链路命名，增加分片数据包沿链路飞行与丢包动效、图例。</li>
 <li>[x] D2-P1 试点重做 `edu-sort-search`：高度条可视化、交换弧线跳跃/FLIP 过渡、比较对脉冲、二分排除区间淡出与完成波浪，接入分组工具栏与图例。</li>
