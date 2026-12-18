@@ -1,0 +1,134 @@
+export function sample(rate: number, bits: number, hz: number) {
+  if (
+    ![rate, bits, hz].every(Number.isInteger) ||
+    rate < 1 ||
+    rate > 128 ||
+    bits < 1 ||
+    bits > 12 ||
+    hz < 1 ||
+    hz > 32
+  )
+    throw RangeError("信号参数越界");
+  const max = 2 ** bits - 1;
+  return Array.from({ length: rate }, (_, i) => {
+    const t = i / rate,
+      value = Math.sin(2 * Math.PI * hz * t);
+    const code = Math.round(((value + 1) * max) / 2 + 1e-10);
+    return {
+      t,
+      value,
+      quantized: (2 * code) / max - 1,
+      binary: code.toString(2).padStart(bits, "0"),
+    };
+  });
+}
+export type Frame = {
+  line: number;
+  label: string;
+  values: Record<string, number | string>;
+  out: string[];
+};
+export function expression(a: number, b: number, group: number): Frame[] {
+  const partial = group ? a + b : b * 4,
+    c = group ? partial * 4 : a + partial;
+  return [
+    { line: 0, label: "绑定 a", values: { a }, out: [] },
+    { line: 1, label: "绑定 b", values: { a, b }, out: [] },
+    {
+      line: 2,
+      label: group ? "先计算括号内加法" : "先计算乘法",
+      values: { a, b, 中间值: partial },
+      out: [],
+    },
+    {
+      line: 2,
+      label: group ? "再乘以 4，赋值给 c" : "再加 a，赋值给 c",
+      values: { a, b, c },
+      out: [],
+    },
+    { line: 3, label: "输出结果", values: { a, b, c }, out: [String(c)] },
+  ];
+}
+export function branch(x: number, threshold: number): Frame[] {
+  const values = { x, threshold };
+  const list: Frame[] = [
+    { line: 0, label: "读取输入", values, out: [] },
+    {
+      line: 1,
+      label: "x > threshold → " + (x > threshold ? "True" : "False"),
+      values,
+      out: [],
+    },
+  ];
+  if (x <= threshold)
+    list.push({
+      line: 3,
+      label: "x == threshold → " + (x === threshold ? "True" : "False"),
+      values,
+      out: [],
+    });
+  if (x < threshold)
+    list.push({ line: 5, label: "其余条件均未命中", values, out: [] });
+  list.push({
+    line: x > threshold ? 2 : x === threshold ? 4 : 6,
+    label: "只执行命中分支",
+    values,
+    out: [x > threshold ? "高于" : x === threshold ? "等于" : "低于"],
+  });
+  return list;
+}
+export function loop(
+  rows: number,
+  cols: number,
+  stop: number,
+  skip: number,
+): Frame[] {
+  if (
+    ![rows, cols, stop, skip].every(Number.isInteger) ||
+    rows < 1 ||
+    cols < 1 ||
+    rows > 8 ||
+    cols > 8 ||
+    stop < 0 ||
+    stop > 8 ||
+    ![0, 1].includes(skip)
+  )
+    throw RangeError("循环参数越界");
+  const list: Frame[] = [],
+    out: string[] = [];
+  for (let i = 0; i < rows; i++) {
+    list.push({ line: 0, label: "外层迭代", values: { i }, out: [...out] });
+    for (let j = 0; j < cols; j++) {
+      const values = { i, j };
+      const push = (line: number, label: string) =>
+        list.push({ line, label, values, out: [...out] });
+      push(1, "内层迭代");
+      push(2, "j == " + stop + " → " + (j === stop ? "True" : "False"));
+      if (j === stop) {
+        push(3, skip ? "跳过本次内层迭代" : "退出当前内层循环");
+        if (skip) continue;
+        break;
+      }
+      out.push(i + " " + j);
+      push(4, "追加输出");
+    }
+  }
+  return list;
+}
+export function transport(speed: number, delay: number, time: number) {
+  if (
+    ![speed, delay, time].every(Number.isFinite) ||
+    Math.min(speed, delay, time) < 0
+  )
+    throw RangeError("输送参数无效");
+  const captured =
+    speed > 0 && speed * delay >= 1 - 1e-9 && speed * delay <= 1.1 + 1e-9;
+  const hit = time >= delay && captured;
+  const lift = hit ? Math.min(1, (time - delay) * 2) : 0;
+  return {
+    x: speed * (hit ? delay : time),
+    lift,
+    status:
+      speed === 0 ? "停带" : time < delay ? "输送中" : hit ? "已捕获" : "漏抓",
+  };
+}

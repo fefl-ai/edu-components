@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>信息技术 · 交互实验室</title>
+  <style>
+    body {
+      margin: 0;
+      background: #eef3f3;
+      color: #172e39;
+      font: 16px system-ui;
+    }
+    main {
+      width: min(1000px, 94%);
+      margin: 5vh auto;
+    }
+    nav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 24px 0;
+    }
+    button {
+      font: inherit;
+      padding: 0 16px;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 1px solid #183c4922;
+      color: inherit;
+      background: white;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      background: #163541;
+      color: white;
+    }
+    #theme {
+      margin-left: auto;
+    }
+    .alt {
+      --edu-surface: #fff8ef;
+      --edu-accent: #903d16;
+      --edu-text: #452416;
+      --edu-stage: #322236;
+      --edu-trace: #ffe0ac;
+      --edu-mark: #ec92d5;
+      --edu-mat-belt-color: #8a4634;
+    }
+    small {
+      letter-spacing: 0.15em;
+      color: #006b60;
+      font-weight: bold;
+    }
+    h1 {
+      margin: 6px 0;
+      font-size: clamp(24px, 4vw, 36px);
+    }
+  </style>
+  <main>
+    <small>EDU / IT　·　数据与计算</small>
+    <h1>信息技术交互实验室</h1>
+    <nav></nav>
+    <div id="preview"></div>
+  </main>
+  <script type="module" src="/main.ts"></script>
+</html>
