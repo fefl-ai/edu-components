@@ -22,7 +22,7 @@
 |edu-expression|E 编辑表达式、点击节点和回放。a、b、c 为 −10 到 10 的整数|受限语法，见 E01|
 |edu-branch|G 阈值判断与短路。x 和 threshold 0–100，scenario 0–2|三种预设分支，条件自定义见表达式组件|
 |edu-loop|H 循环调试器。kind 0 为嵌套 for，1 为 while|预设轨迹，参数与保护规则见 H01|
-|edu-sorter|Q 时序验证。speed 0–0.8 步长 0.05 m/s，delay 1–3 步长 0.1 s|4 秒、25 个模拟步/秒。程序化示意模型，不含真实传感器、物理碰撞或实物复刻|
+|edu-sorter|Q 光电检测与移载。speed 0–0.8 步长 0.05 m/s，delay 1–3 步长 0.1 s|7 秒，50 个模拟步/秒。原创示意，非实物复刻|
 
 ```js
 import { register2D } from '@edu-kit/it'
@@ -37,7 +37,7 @@ el.play()
 
 信息技术采用浅色仪表面板、深蓝绘图区、青绿主信号、琥珀对照轨迹。代码逐行显示，当前行用箭头和底色双重标记。使用 --edu-surface、--edu-text、--edu-stage、--edu-trace、--edu-mark、--edu-accent、--edu-on-accent、--edu-radius、--edu-font。Q 目前开放 --edu-mat-belt-color，修改后调用 refreshTheme()。预览提供暖色替换样例。
 
-Panel 共享模式、输入与进度控制。循环组件使用 LoopFrame 记录逐步状态。五个计算函数可独立测试。参数与播放控件共用原生滑块和按钮模板；单个样点和执行行按快照统一生成。Q 暂用同一时钟驱动夹爪与输送物体，进入实物建模阶段再按真实机械接口拆出独立机构。波形观察器已可独立注册，尚未发布。
+Panel 共享模式、输入与进度控制。循环组件使用 LoopFrame 记录逐步状态。五个计算函数可独立测试。参数与播放控件共用原生滑块和按钮模板；单个样点和执行行按快照统一生成。Q 分离输送、传感、龙门与移载判定，内部机构共享场景坐标和资源，尚未独立注册。波形观察器已可独立注册，尚未发布。
 
 ## 发布前缺口
 
@@ -126,3 +126,9 @@ el.input = {version:1,id:'counter',kind:'edu-loop',config:{mode:'demo'},
 document.body.append(el)
 el.play()
 ```
+
+## Q01 时序与移载
+
+[打开智能分拣](http://127.0.0.1:5173/#sorter)。新增 data.sensor（0.15–1 m，默认 0.25）和 data.latency（0–1 s，默认 0.1），均步进 0.05。delay 为闭合完成的绝对时刻。旧版 25 Hz 帧号乘二保持模拟时间。检测按钮向上取整至首个触发帧；其他按钮定位计划时刻，失败时不会强制抓取。默认点横移能看到箱体悬空，delay 改为 2.3 后漏抓，复位再将 sensor 调至 1 则信号过晚。
+
+工作区 @edu-kit/it/sorting 导出 sortingCycle(speed,delay,time,sensor,latency)、beam、contact，无渲染依赖。说明与限制见[高保真规范](fidelity.md)。旧版 kernels.transport 仅用于初始回归。

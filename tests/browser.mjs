@@ -178,6 +178,26 @@ try {
     );
     await click("暂停");
     if (i === 4) {
+      await click("检测");
+      assert.ok(await panel.evaluate((el) => el.result.blocked));
+      await click("横移");
+      assert.equal(await panel.locator("output").textContent(), "横移");
+      await panel.screenshot({ path: "dist/transfer.png" });
+      await click("落料");
+      assert.equal(await panel.locator("output").textContent(), "落料");
+      await click("结束");
+      assert.equal(await panel.locator("output").textContent(), "已入托");
+      await click("交互");
+      const delay = panel.getByRole("slider", { name: "夹取时刻 · s" });
+      await delay.press("ArrowRight");
+      await delay.press("ArrowRight");
+      await click("夹取");
+      assert.equal(await panel.locator("output").textContent(), "漏抓");
+      await click("重置");
+      await panel.getByRole("slider", { name: "光束位置 · m" }).press("End");
+      await click("结束");
+      assert.equal(await panel.locator("output").textContent(), "信号过晚");
+      await click("重置");
       await click("漫游");
       await page.mouse.move(450, 430);
       await page.mouse.down();

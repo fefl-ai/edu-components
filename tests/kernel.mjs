@@ -176,3 +176,55 @@ test("Q", () => {
   assert.equal(transport(0.5, 2.3, 3).status, "漏抓");
   assert.equal(transport(0, 2, 3).status, "停带");
 });
+
+import { sortingCycle, contact, beam } from "../packages/it/src/sorting.ts";
+test("Q01 光束前缘与控制延迟、停带和错过窗口", () => {
+  assert.equal(beam(0, 0.25), null);
+  assert.ok(Math.abs(beam(0.5, 0.25) - 0.35) < 1e-9);
+  assert.equal(sortingCycle(0, 2.1, 6).phase, "停带");
+  assert.equal(sortingCycle(0.5, 2.1, 6, 1).phase, "信号过晚");
+  assert.equal(sortingCycle(0.5, 2.3, 6).phase, "漏抓");
+  for (const t of [2, 2.1, 2.2])
+    assert.equal(sortingCycle(0.5, t, 6).phase, "已入托");
+});
+test("Q01 双侧接触、垂直限位、落料与回放", () => {
+  assert.ok(contact(1, 0.12, 0));
+  assert.ok(!contact(1, 0.121, 0));
+  assert.ok(!contact(0.999, 0.12, 0));
+  assert.ok(!contact(1, 0.12, 0.2));
+  const at = (t) => sortingCycle(0.5, 2.1, t);
+  assert.equal(at(2.04).held, false);
+  assert.equal(at(2.1).held, true);
+  assert.equal(at(2.1).x, 1.05);
+  assert.ok(at(5.14).bottom > 0 && at(5.14).bottom < 0.04);
+  assert.equal(at(6).bottom, 0);
+  assert.equal(at(6).parcelZ, -0.55);
+  for (let i = 0; i <= 350; i++) {
+    const s = at(i / 50);
+    assert.ok(
+      s.bottom >= 0 &&
+        s.lift >= 0 &&
+        s.lift <= 0.24 &&
+        s.gap >= 0.12 &&
+        s.gap <= 0.152,
+    );
+    if (s.held) {
+      assert.equal(s.bottom, s.lift);
+      assert.equal(s.parcelZ, s.z);
+    }
+  }
+  const snapshots = Array.from({ length: 351 }, (_, i) => at(i / 50));
+  for (const fps of [25, 50, 100]) {
+    for (let k = 0; k <= 175; k++)
+      assert.deepEqual(at((k * fps) / 25 / fps), snapshots[k * 2]);
+  }
+  for (const axis of ["lift", "z"]) {
+    const velocity = snapshots
+      .slice(1)
+      .map((s, i) => (s[axis] - snapshots[i][axis]) * 50);
+    assert.ok(velocity.every((v) => Math.abs(v) <= 1));
+    assert.ok(
+      velocity.slice(1).every((v, i) => Math.abs(v - velocity[i]) * 50 <= 2),
+    );
+  }
+});

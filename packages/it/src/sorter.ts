@@ -2,37 +2,76 @@ import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { html } from "lit";
 import { Panel, register } from "./base";
-import { transport } from "./kernels";
+import { sortingCycle } from "./sorting";
+import { machine } from "./machine";
 let live = 0;
 export class Sorter extends Panel {
   title = "智能分拣 · 运动学示意";
   roam = true;
-  interval = 40;
+  interval = 20;
   fields: Panel["fields"] = [
+    ["sensor", "光束位置 · m", 0.15, 1, 0.05, 0.25],
+    ["latency", "处理延迟 · s", 0, 1, 0.05, 0.1],
     ["speed", "带速 · m/s", 0, 0.8, 0.05, 0.5],
     ["delay", "夹取时刻 · s", 1, 3, 0.1, 2.1],
   ];
   get count() {
-    return 101;
+    return 351;
   }
   get result() {
-    return transport(this.data.speed, this.data.delay, this.frame / 25);
+    const { speed, delay, sensor, latency } = this.data;
+    return sortingCycle(speed, delay, this.frame / 50, sensor, latency);
   }
   private cleanup?: () => void;
   private draw?: () => void;
   private home?: () => void;
   private failure = "";
   view() {
+    const state = this.result;
+    const marks: [string, number][] = [
+      ["检测", state.trigger ?? Infinity],
+      ["夹取", this.data.delay],
+      ["横移", this.data.delay + 1.5],
+      ["落料", this.data.delay + 3.04],
+      ["结束", 7],
+    ];
     return html`<div class="stage">
-        <canvas aria-label="输送带和夹爪"></canvas>
+        <canvas
+          style="height:clamp(320px,44vh,500px)"
+          aria-label="光电传感器、龙门夹爪与接料托盘"
+        ></canvas>
+      </div>
+      <div class="row" style="margin:14px 0">
+        <output aria-live="polite">${this.failure || state.phase}</output>
+        <span>模拟时间 ${(this.frame / 50).toFixed(2)} s</span>
+        <span>光束${state.blocked ? "遮挡" : "通畅"}</span>
+        <span>开口 ${Math.round(state.gap * 1000)} mm</span>
+        <span>箱底高度 ${Math.round(state.bottom * 1000)} mm</span>
       </div>
       <div class="row">
-        <output>${this.failure || this.result.status}</output>模拟时间
-        ${(this.frame / 25).toFixed(2)} s · 位移 ${this.result.x.toFixed(2)} m
+        ${marks.map(
+          ([label, t]) =>
+            html`<button
+              ?disabled=${this.mode === "roam" || t > 7}
+              @click=${() => {
+                this.pause();
+                this.seek(Math.ceil(t * 50 - 1e-8));
+              }}
+            >
+              ${label}
+            </button>`,
+        )}
         <button @click=${() => this.home?.()}>复位视角</button>
       </div>
+      <small style="margin-top:12px"
+        >信号就绪
+        ${state.ready === null ? "—" : state.ready.toFixed(3) + " s"}　·　下降指令最晚
+        ${(this.data.delay - 1).toFixed(2)} s　·　夹取窗口
+        ${this.data.speed ? `${(1 / this.data.speed).toFixed(3)}–${(1.1 / this.data.speed).toFixed(3)} s` : "停带"}</small
+      >
       <small
-        >恒速无滑移 · 物体中心进入 1.00–1.10 m 时瞬时夹取 · 无碰撞求解</small
+        >教学示意 ·
+        采用刚性夹持、恒速无滑移与垂直落料模型，未模拟夹紧力和摩擦。</small
       >`;
   }
   protected firstUpdated() {
@@ -77,15 +116,24 @@ export class Sorter extends Panel {
     const size = new ResizeObserver(() => {
       if (!canvas.clientWidth) return;
       camera.aspect = canvas.clientWidth / canvas.clientHeight;
+      camera.fov =
+        2 *
+        T.MathUtils.radToDeg(
+          Math.atan(
+            Math.tan(T.MathUtils.degToRad(37 / 2)) /
+              Math.min(0.96, camera.aspect * 0.83),
+          ),
+        );
       camera.updateProjectionMatrix();
       renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
       render();
     });
+
     this.cleanup = () => {
       size.disconnect();
       controls.dispose();
       scene.traverse((obj) => {
-        if (obj instanceof T.Mesh) {
+        if (obj instanceof T.Mesh || obj instanceof T.GridHelper) {
           obj.geometry.dispose();
           obj.material.dispose();
         }
@@ -95,10 +143,11 @@ export class Sorter extends Panel {
       live--;
       canvas.replaceWith(canvas.cloneNode() as HTMLCanvasElement);
     };
+    const model = machine(scene);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     scene.background = new T.Color(0x102736);
-    camera.position.set(2.25, 1.7, 2.65);
-    controls.target.set(0.88, 0.23, 0);
+    camera.position.set(2.64, 1.88, 2.14);
+    controls.target.set(0.86, 0.04, -0.23);
     controls.update();
     controls.saveState();
     controls.minDistance = 0.35;
@@ -109,61 +158,17 @@ export class Sorter extends Panel {
     const sun = new T.DirectionalLight(0xffffff, 3);
     sun.position.set(2, 4, 3);
     scene.add(sun, new T.HemisphereLight(0xffffff, 0x7595be, 1.9));
-    const box = (
-      x: number,
-      y: number,
-      z: number,
-      w: number,
-      h: number,
-      d: number,
-      color: number,
-    ) => {
-      const mesh = new T.Mesh(
-        new T.BoxGeometry(w, h, d),
-        new T.MeshStandardMaterial({ color, roughness: 0.48, metalness: 0.18 }),
-      );
-      mesh.position.set(x, y, z);
-      scene.add(mesh);
-      return mesh;
-    };
-    const belt = box(0.87, -0.05, 0, 2.2, 0.1, 0.45, 0x335562);
-    for (const side of [-1, 1]) {
-      box(0.87, -0.075, side * 0.24, 2.22, 0.09, 0.035, 0xb1c6d1);
-      for (const x of [0, 1.75])
-        box(x, -0.24, side * 0.19, 0.07, 0.33, 0.07, 0x7995a6);
-      box(1.05, 0.33, side * 0.32, 0.08, 0.86, 0.08, 0x168e80);
-    }
-    for (let i = 0; i <= 18; i++)
-      box(i / 10, 0.002, 0.2, 0.006, 0.005, i % 5 ? 0.035 : 0.08, 0x90ead2);
-    box(1.05, 0.76, 0, 0.14, 0.09, 0.75, 0x42cab3);
-    const piston = box(1.05, 0.45, 0, 0.05, 0.4, 0.05, 0xbecbd8);
-    const head = box(1.05, 0.28, 0, 0.31, 0.05, 0.09, 0x50cfc1);
-    const fingers = [-1, 1].map(() =>
-      box(1, 0.2, 0, 0.025, 0.16, 0.12, 0xe2e9ee),
-    );
-    const parcel = box(0, 0.075, 0, 0.15, 0.15, 0.15, 0xff9933);
     this.draw = () => {
-      const { x, lift, status } = this.result;
-      const t = this.frame / 25 - this.data.delay;
-      const offset = 0.32 * Math.min(1, Math.abs(t) * 2);
-      const shift = status === "已捕获" ? x - 1.05 : 0;
-      head.position.set(1.05 + shift, 0.22 + offset, 0);
-      piston.position.y = (0.76 + head.position.y) / 2;
-      piston.scale.y = (0.76 - head.position.y) / 0.4;
-      fingers.forEach((f, i) =>
-        f.position.set(
-          head.position.x + (i ? 1 : -1) * (t < 0 ? 0.14 : 0.088),
-          0.125 + offset,
-          0,
-        ),
-      );
-      parcel.position.set(x, 0.075 + 0.32 * lift, 0);
-      controls.enabled = this.mode === "roam";
-      belt.material.color.set(
+      const { sensor, speed } = this.data;
+      model.draw(
+        this.result,
+        sensor,
+        (this.frame / 50) * speed,
         getComputedStyle(this)
           .getPropertyValue("--edu-mat-belt-color")
-          .trim() || "#335562",
+          .trim() || "#314956",
       );
+      controls.enabled = this.mode === "roam";
       render();
     };
   }
