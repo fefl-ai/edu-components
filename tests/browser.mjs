@@ -27,6 +27,26 @@ try {
     await page.locator("nav button").nth(i).click();
     const panel = page.locator("edu-" + name);
     await panel.waitFor();
+    if (i === 0) {
+      const sliders = panel.locator("section input");
+      const set = async (index, value) =>
+        sliders.nth(index).evaluate((el, v) => {
+          el.value = String(v);
+          el.dispatchEvent(new Event("input"));
+        }, value);
+      await set(0, 10);
+      await set(1, 8);
+      await set(2, 2);
+      await panel.getByText(/方波与采样点/).waitFor();
+      await panel.getByText(/基频折叠 2 Hz/).waitFor();
+      assert.equal(await panel.locator("polyline").count(), 2);
+      await click("下一步");
+      const before = await panel.locator("output").allTextContents();
+      await click("演示");
+      assert.deepEqual(await panel.locator("output").allTextContents(), before);
+      await click("交互");
+      await click("重置");
+    }
     await click("下一步");
     await click("演示");
     assert.equal(await panel.evaluate((p) => p.frame), 1);

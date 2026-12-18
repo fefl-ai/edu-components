@@ -1,6 +1,15 @@
 import { html, svg } from "lit";
 import { Panel, register } from "./base";
-import { sample, expression, branch, loop, type Frame } from "./kernels";
+import {
+  waveform,
+  periodic,
+  folded,
+  sample,
+  expression,
+  branch,
+  loop,
+  type Frame,
+} from "./kernels";
 type Fields = Panel["fields"];
 function metric(k: string, v: string | number) {
   return html`<div class="metric">
@@ -13,25 +22,55 @@ export class Signal extends Panel {
   fields: Fields = [
     ["hz", "信号频率 · Hz", 1, 12, 1, 3],
     ["rate", "采样率 · Hz", 4, 64, 1, 24],
+    ["shape", "波形 · 0 正弦 / 1 三角 / 2 方波", 0, 2, 1, 0],
     ["bits", "量化位数 · bit", 1, 8, 1, 3],
   ];
   get count() {
     return this.data.rate;
   }
-  view() {
-    const { rate, bits, hz } = this.data;
-    const pts = sample(rate, bits, hz),
-      p = pts[this.frame];
-    const y = (x: number) => 142 - 104 * x;
-    const wave = Array.from(
-      { length: 601 },
-      (_, i) => i * 1.2 + 30 + "," + y(Math.sin((2 * Math.PI * hz * i) / 600)),
-    ).join(" ");
+  private buildPlot({ rate, bits, hz, shape }: Record<string, number>) {
+    const pts = sample(rate, bits, hz, shape);
+    const fit = periodic(pts.map((d) => d.quantized));
+    const xs = Array.from({ length: 1201 }, (_, i) => i / 1200);
+    const reconstructed = xs.map(fit);
+    const limit = Math.max(1.2, ...reconstructed.map(Math.abs));
+    const y = (v: number) => 142 - (124 * v) / limit;
+    const wave = xs
+      .map((t, i) => 30 + 720 * t + "," + y(waveform((hz * i) / 1200, shape)))
+      .join(" ");
+    const curve = reconstructed
+      .map((v, i) => 30 + 0.6 * i + "," + y(v))
+      .join(" ");
     const steps = pts
       .map((d) => "H" + (30 + 720 * d.t) + "V" + y(d.quantized))
       .join("");
+    const rms = Math.sqrt(
+      pts.reduce((sum, p) => sum + (p.value - p.quantized) ** 2, 0) / rate,
+    );
+    return { wave, steps, curve, pts, y, rms };
+  }
+  private plot?: ReturnType<Signal["buildPlot"]>;
+  private key = "";
+  view() {
+    const { rate, bits, hz, shape } = this.data;
+    const key = [rate, bits, hz, shape].join("/");
+    if (!this.plot || key !== this.key) {
+      this.plot = this.buildPlot(this.data);
+      this.key = key;
+    }
+    const { wave, steps, curve, pts, y, rms } = this.plot;
+    const p = pts[this.frame];
     return html`<div class="stage">
-        <svg viewBox="0 0 780 300" role="img" aria-label="原始正弦波与量化阶梯">
+        <div class="row" style="padding:12px 20px 0;font-size:14px">
+          <span>● ${["正弦波", "三角波", "方波"][shape]}与采样点</span
+          ><span style="color:var(--edu-mark,#ffb85e)">▰ 量化保持</span
+          ><span style="color:var(--edu-fit,#d3afff)">┄ 量化样点周期重建</span>
+        </div>
+        <svg
+          viewBox="0 0 780 300"
+          role="img"
+          aria-label="原信号、量化阶梯与周期重建"
+        >
           <defs>
             <pattern
               id="grid"
@@ -57,6 +96,13 @@ export class Signal extends Panel {
             stroke-width="2"
             fill="none"
           />
+          <polyline
+            points=${curve}
+            fill="none"
+            stroke="var(--edu-fit,#d3afff)"
+            stroke-width="2.4"
+            stroke-dasharray="6 4"
+          />
           ${pts.map((d, i) => svg`<circle cx=${30 + 720 * d.t} cy=${y(d.value)} r=${i === this.frame ? 7 : 3} fill="currentColor"/>`)}
           <path
             d=${"M" + (30 + 720 * p.t) + " 12V272"}
@@ -66,18 +112,21 @@ export class Signal extends Panel {
           <g fill="white" font-size="14">
             <text x="30" y="289">0 s</text>
             <text x="724" y="289">1 s</text>
-            <text x="44" y="30" fill="currentColor">● 原始信号与采样点</text>
-            <text x="215" y="30" fill="var(--edu-mark,#ffb85e)">
-              ▰ 量化保持
-            </text>
           </g>
         </svg>
       </div>
       <div class="row">
         ${metric("采样时刻 · s", p.t.toFixed(3))}${metric("原始值", p.value.toFixed(3))}${metric("量化值", p.quantized.toFixed(3))}${metric("码字 · " + 2 ** bits + " 级", p.binary)}${metric("绝对误差", Math.abs(p.value - p.quantized).toFixed(3))}
       </div>
+      <div class="row">
+        <small
+          >基频折叠 ${folded(hz, rate)} Hz　·　量化均方根误差
+          ${rms.toFixed(4)}</small
+        >
+      </div>
       <small
-        >${rate <= hz * 2 ? "采样率未超过信号频率的两倍，无法保证还原。" : "满量程 [−1, 1] · 最近等级量化 · 中点向上取整"}</small
+        >${rate === hz * 2 ? "临界采样，正弦零相位样点可能全为零。" : rate < hz * 2 ? "欠采样，基频出现混叠。" : "基频低于采样率的一半。"}${shape ? "非正弦波的高次谐波仍可能混叠。" : ""}重建按
+        1 秒周期插值，原信号不唯一。</small
       >`;
   }
 }

@@ -2,11 +2,36 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   sample,
+  waveform,
+  periodic,
+  folded,
   expression,
   branch,
   loop,
   transport,
 } from "../packages/it/src/kernels.ts";
+test("A01 非正弦边界、混叠与临界采样", () => {
+  assert.equal(waveform(0.25, 1), 1);
+  assert.equal(waveform(0.5, 2), -1);
+  assert.equal(folded(9, 12), 3);
+  assert.ok(sample(12, 4, 6).every((p) => Math.abs(p.value) < 1e-12));
+  const low = sample(12, 4, 3),
+    high = sample(12, 4, 9);
+  assert.ok(low.every((p, i) => Math.abs(p.value + high[i].value) < 1e-10));
+  assert.deepEqual(
+    sample(8, 3, 2).map((p) => p.binary),
+    sample(8, 3, 10).map((p) => p.binary),
+  );
+});
+test("A01 奇偶采样数的重建经过所有量化样点，带限原值可复原", () => {
+  for (const n of [7, 8, 24]) {
+    const pts = sample(n, 3, 2);
+    const fit = periodic(pts.map((p) => p.quantized));
+    for (const p of pts) assert.ok(Math.abs(fit(p.t) - p.quantized) < 1e-10);
+    const exact = periodic(pts.map((p) => p.value));
+    assert.ok(Math.abs(exact(0.071) - Math.sin(4 * Math.PI * 0.071)) < 1e-10);
+  }
+});
 test("A", () => {
   for (const bits of [2, 3, 8]) {
     const points = sample(24, bits, 3);
