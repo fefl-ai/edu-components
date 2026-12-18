@@ -1,4 +1,38 @@
 import { test } from "node:test";
+import { evaluateExpression } from "../packages/it/src/expression.ts";
+test("E01 precedence, left associativity, unary and independent snapshots", () => {
+  const result = evaluateExpression("a + b * (c - 2)", { a: 2, b: 3, c: 6 });
+  assert.equal(result.value, 14);
+  assert.deepEqual(
+    result.steps.map((s) => s.node.token),
+    ["a", "b", "c", "2", "-", "*", "+"],
+  );
+  assert.equal(result.root.children[1].token, "*");
+  assert.equal(Object.keys(result.steps[0].values).length, 1);
+  assert.equal(evaluateExpression("8 / 2 / 2").value, 2);
+  assert.equal(evaluateExpression("-(-3) + .5").value, 3.5);
+  assert.equal(evaluateExpression('"a" + "b"').value, "ab");
+});
+test("E01 explicit failures and bounded grammar", () => {
+  for (const [src, code, at] of [
+    ['2 + "3"', "TYPE", 2],
+    ["2 / (1 - 1)", "ZERO", 2],
+    ["a + z", "NAME", 4],
+    ["(2+3", "SYNTAX", 4],
+    ["1 2", "SYNTAX", 2],
+    ["x()", "SYNTAX", 1],
+    ["a.foo", "SYNTAX", 1],
+    ["2;alert(1)", "SYNTAX", 1],
+    ["", "SYNTAX", 0],
+  ]) {
+    const r = evaluateExpression(src, { a: 2 });
+    assert.equal(r.error?.code, code, src);
+    assert.equal(r.error.at, at);
+    assert.equal(r.value, undefined);
+  }
+  assert.equal(evaluateExpression("1".repeat(200)).error.code, "LIMIT");
+  assert.equal(evaluateExpression("1+".repeat(24) + "1").error.code, "LIMIT");
+});
 import assert from "node:assert/strict";
 import {
   sample,

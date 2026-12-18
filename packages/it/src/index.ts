@@ -2,6 +2,8 @@ import { registerParameter, registerPlayback } from "./controls";
 export * from "./controls";
 import { WavePanel, registerWaveform } from "./waveform";
 export { Waveform, registerWaveform } from "./waveform";
+import { Expression } from "./expression-panel";
+export { Expression } from "./expression-panel";
 import { html } from "lit";
 import { Panel, register } from "./base";
 import {
@@ -9,7 +11,6 @@ import {
   periodic,
   folded,
   sample,
-  expression,
   branch,
   loop,
   type Frame,
@@ -138,27 +139,6 @@ ${this.code().map((line, i) => html`<div class=${i === f.line ? "active" : ""}>$
         }
       </aside>
     </article>`;
-  }
-}
-export class Expression extends Trace {
-  title = "表达式求值";
-  fields: Fields = [
-    ["a", "变量 a", -10, 10, 1, 2],
-    ["b", "变量 b", -10, 10, 1, 3],
-    ["group", "加法括号 · 0 关 / 1 开", 0, 1, 1, 0],
-  ];
-  trace() {
-    const { a, b, group } = this.data;
-    return expression(a, b, group);
-  }
-  code() {
-    const { a, b, group } = this.data;
-    return [
-      "a = " + a,
-      "b = " + b,
-      "c = " + (group ? "(a + b)" : "a + b") + " * 4",
-      "print(c)",
-    ];
   }
 }
 export class Branch extends Trace {

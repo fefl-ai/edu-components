@@ -1,3 +1,5 @@
+import { evaluateExpression } from "./expression.ts";
+export { evaluateExpression } from "./expression.ts";
 export function waveform(cycles: number, shape: number) {
   const phase = cycles - Math.floor(cycles);
   if (shape === 1) return 1 - 4 * Math.abs(((phase + 0.25) % 1) - 0.5);
@@ -56,25 +58,21 @@ export type Frame = {
   out: string[];
 };
 export function expression(a: number, b: number, group: number): Frame[] {
-  const partial = group ? a + b : b * 4,
-    c = group ? partial * 4 : a + partial;
-  return [
-    { line: 0, label: "绑定 a", values: { a }, out: [] },
-    { line: 1, label: "绑定 b", values: { a, b }, out: [] },
-    {
-      line: 2,
-      label: group ? "先计算括号内加法" : "先计算乘法",
-      values: { a, b, 中间值: partial },
-      out: [],
-    },
-    {
-      line: 2,
-      label: group ? "再乘以 4，赋值给 c" : "再加 a，赋值给 c",
-      values: { a, b, c },
-      out: [],
-    },
-    { line: 3, label: "输出结果", values: { a, b, c }, out: [String(c)] },
-  ];
+  const result = evaluateExpression(group ? "(a + b) * 4" : "a + b * 4", {
+    a,
+    b,
+  });
+  return result.steps.map((step, index) => {
+    const done = index === result.steps.length - 1;
+    const values: Frame["values"] = { a, b };
+    values[done ? "c" : "中间值"] = step.values[step.node.at];
+    return {
+      line: done ? 3 : 2,
+      label: step.label,
+      values,
+      out: done ? [String(result.value)] : [],
+    };
+  });
 }
 export function branch(x: number, threshold: number): Frame[] {
   const values = { x, threshold };

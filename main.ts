@@ -21,8 +21,8 @@ const entries = [
   [
     "expression",
     "表达式求值",
-    "给加法加上括号，比较运算顺序和结果。",
-    "保持 a = 2、b = 3，逐步执行后再开启加法括号，对比 14 和 20 的由来。",
+    "编辑算式，沿表达式树追踪求值顺序。",
+    "试试给 a + b 加括号，比较 14 和 20 的由来。点击树中节点可跳到对应步骤。",
     "#ffeddb",
     "#b85c22",
   ],
@@ -79,7 +79,9 @@ const entries = [
 const el = (id: string) => document.getElementById(id)!;
 el("cover").innerHTML = cover();
 const search = document.querySelector("input")!;
-const filters = Array.from(document.querySelectorAll<HTMLButtonElement>(".filters button"));
+const filters = Array.from(
+  document.querySelectorAll<HTMLButtonElement>(".filters button"),
+);
 let group = 0;
 function list() {
   const q = search.value.trim().toLowerCase();

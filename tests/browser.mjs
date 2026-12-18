@@ -52,6 +52,38 @@ try {
     await open(name);
     const panel = page.locator("edu-" + name);
     await panel.waitFor();
+    if (name === "expression") {
+      const editor = panel.getByRole("textbox");
+      const parse = async (src) => {
+        await editor.fill(src);
+        await click("解析");
+      };
+      const end = async () => panel.evaluate((el) => el.seek(el.count - 1));
+      const output = () => panel.locator("output").textContent();
+      await end();
+      assert.equal(await output(), "14");
+      await click("括号示例");
+      await end();
+      assert.equal(await output(), "20");
+      await parse("a + b * (c - 2)");
+      await panel.locator("svg [role=button]").nth(4).click();
+      assert.equal(await output(), "4");
+      await click("上一步");
+      assert.equal(await output(), "2");
+      await end();
+      assert.equal(await output(), "14");
+      await parse('2 + "3"');
+      await end();
+      assert.equal(await output(), "TYPE");
+      await parse("2 / 0");
+      await end();
+      assert.equal(await output(), "ZERO");
+      await parse("window.alert(1)");
+      await panel.getByRole("alert").waitFor();
+      assert.equal(await output(), "ZERO");
+      await click("重置");
+      assert.equal(await editor.inputValue(), "a + b * 4");
+    }
     if (i === 0) {
       const sliders = panel.locator("section input");
       const set = async (index, value) =>
@@ -141,6 +173,35 @@ try {
   await scope.getByRole("slider", { name: "波形测量游标" }).click();
   assert.equal(await scope.evaluate((el) => el.frame), 16);
   await page.screenshot({ path: "dist/waveform.png", fullPage: true });
+  await open("expression");
+  const exp = page.locator("edu-expression");
+  assert.deepEqual(
+    await exp.evaluate(async (el) => {
+      const input = {
+        version: 1,
+        id: "expr-test",
+        kind: el.localName,
+        config: { formula: "a + b * (c - 2)" },
+        data: { a: 2, b: 3, c: 6 },
+      };
+      el.input = input;
+      el.input = { ...input, state: el.snapshot() };
+      let intents = 0;
+      el.addEventListener("edu:intent", (e) => {
+        intents++;
+        el.input = { ...input, state: e.detail.payload };
+      });
+      el.seek(el.count - 1);
+      await el.updateComplete;
+      return [
+        intents,
+        el.snapshot().formula,
+        el.shadowRoot.querySelector("output").textContent,
+        el.shadowRoot.querySelector("aside p").textContent,
+      ];
+    }),
+    [1, "a + b * (c - 2)", "14", "a + b * (c - 2)"],
+  );
   await open("parameter");
   await page.getByRole("slider", { name: "增益" }).press("ArrowRight");
   assert.equal(

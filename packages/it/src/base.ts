@@ -39,6 +39,9 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
   private timer?: number;
   private seq = 0;
   private source?: Input;
+  protected get controlled() {
+    return !!this.source?.state;
+  }
   constructor() {
     super();
     this.mode = "interactive";

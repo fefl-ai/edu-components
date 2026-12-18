@@ -19,7 +19,7 @@
 |标签|适用场景与参数范围|边界|
 |---|---|---|
 |edu-signal|A 观察采样、量化、混叠和重建。shape 0 正弦、1 三角、2 方波，hz 1–12、rate 4–64、bits 1–8|固定 1 秒，均匀量化，对量化样点作实傅里叶周期插值，不承诺还原唯一原信号|
-|edu-expression|E 比较 a+b×4 与 (a+b)×4。a、b 为 −10 到 10，group 0 或 1|固定表达式，不含任意函数|
+|edu-expression|E 编辑表达式、点击节点和回放。a、b、c 为 −10 到 10 的整数|受限语法，见 E01|
 |edu-branch|G 比较大于、等于、低于。x 和 threshold 0–100|单条 if / elif / else 链|
 |edu-loop|H 内外层次数 rows、cols 1–6，触发值 stop 0–6，skip 0 退出、1 跳过|固定双层 for，非完整 Python 解释器|
 |edu-sorter|Q 时序验证。speed 0–0.8 步长 0.05 m/s，delay 1–3 步长 0.1 s|4 秒、25 个模拟步/秒。程序化示意模型，不含真实传感器、物理碰撞或实物复刻|
@@ -85,3 +85,20 @@ document.body.append(gain, bar)
 - 参数控件适用于等距数值。默认范围 0–100、步长 1。步长为正，范围必须恰好分成 1–100000 步，初值落在刻度上。演示时锁定参数滑块，用播放和进度逐档观察。frame 为从零开始的刻度序号，params.value 为数值。重置回 data.value。
 - 播放控件接受正整数 frames，重置回第 0 帧。默认每步 750 ms，播放前可设置元素 interval。定位和步进按钮暂停播放，到末帧自动停止，重播从头开始，移除后重新挂载保持暂停。
 - 受控时传 state 并按序将 edu:intent 的 detail.payload 回写到 input.state，保留原数据与配置。自动推进每次只请求一帧，未回写时不重复请求。下一步等待时间从确认后起算，不用于严格实时同步。暂停不会撤销已经发出的意图，异步宿主应丢弃过期响应。
+
+## E01 表达式求值
+
+在 [本地展示站](http://127.0.0.1:5173/#expression) 输入 a + b * (c - 2)，点击解析或按 Enter。默认 a=2、b=3、c=6。单击树节点或聚焦后按 Enter、空格可暂停并跳转。方向步进通过底部进度控件操作。当前节点、原式列号和中间值按同一快照回放。树与面板共用内部布局函数，节点依赖本次解析的列号与轨迹，暂不作为独立控件。
+
+```js
+import { register2D } from '@edu-kit/it'
+register2D()
+const el = document.createElement('edu-expression')
+el.input = {version:1, id:'calc', kind:'edu-expression',
+  config:{formula:'a + b * (c - 2)',mode:'interactive'}, data:{a:2,b:3,c:6}}
+document.body.append(el)
+```
+
+初始算式可通过 config.formula 设置。省略时兼容 data.group 为 0 或 1 的两个旧示例。state.formula 保存本次算式，编辑产生 formula 动作。受控宿主应保留初始 config 与 data，回传完整 state。求值步骤包含操作数读取，旧版帧号不能直接复用。
+
+工作区 @edu-kit/it/kernels 导出 evaluateExpression(source, bindings)。返回 root、steps、value 或 error。每步 values 按源码零基 UTF-16 偏移记录已计算节点，面板列号从 1 开始。先左后右，乘除优先于加减，同级左结合，支持一元正负号。数字采用 JS 有限双精度，字符串限无转义单引号或双引号，两个字符串可用 + 拼接。输入最多 120 个 UTF-16 单元、31 个节点。语法无效保留上次有效树，类型错误、未知变量、除零或数值超限在对应节点停止。不支持函数调用、属性访问、赋值或任意脚本。
