@@ -597,6 +597,7 @@ el("copy-ai").onclick = async () => {
   }
 };
 let disposeLesson: (() => void) | undefined;
+let currentHomeMode: "museum" | "corridor" | "sandbox" = "museum";
 let disposeIt3D: (() => void) | undefined;
 let refreshIt3DTheme: (() => void) | undefined;
 let revision = 0;
@@ -626,6 +627,7 @@ async function route() {
   if (!it) {
     delete document.body.dataset.subject;
     window.scrollTo(0, scroll);
+    if (currentHomeMode === "museum") void openMuseum();
     return;
   }
   window.scrollTo(0, 0);
@@ -953,6 +955,7 @@ const corridorSection = el("corridor-exhibition");
 const museumPlaque = el("museum-plaque");
 
 function setHomeMode(mode: "museum" | "corridor" | "sandbox") {
+  currentHomeMode = mode;
   modeMuseum.setAttribute("aria-pressed", String(mode === "museum"));
   modeCorridor.setAttribute("aria-pressed", String(mode === "corridor"));
   modeSandbox.setAttribute("aria-pressed", String(mode === "sandbox"));
@@ -971,13 +974,14 @@ function setHomeMode(mode: "museum" | "corridor" | "sandbox") {
   }
 }
 
-modeMuseum.addEventListener("click", async () => {
+async function openMuseum() {
   setHomeMode("museum");
   if (activeMuseum) return;
   const host = el("museum-canvas");
   host.replaceChildren();
   try {
     const { ScienceMuseum3D, SUBJECT_LABEL, SUBJECT_CSS } = await import("./museum-3d.ts");
+    if (!el("detail").hidden || currentHomeMode !== "museum" || activeMuseum) return;
     activeMuseum = new ScienceMuseum3D(host, {
       onSelect: (ex) => {
         if (!ex) {
@@ -995,6 +999,10 @@ modeMuseum.addEventListener("click", async () => {
   } catch {
     host.textContent = "3D 美术馆需要 WebGL 支持。";
   }
+}
+
+modeMuseum.addEventListener("click", () => {
+  void openMuseum();
 });
 el("mp-close").addEventListener("click", () => {
   museumPlaque.hidden = true;
@@ -1066,6 +1074,7 @@ document.querySelectorAll<HTMLButtonElement>("#sandbox-picks button").forEach((b
     void mountHomeSandbox(b.dataset.sandbox ?? "network");
   }),
 );
+void route();
 
 const navigateWithTransition = () => {
   const doc = document as Document & {
@@ -1084,4 +1093,3 @@ const navigateWithTransition = () => {
   }
 };
 window.addEventListener("hashchange", navigateWithTransition);
-void route();

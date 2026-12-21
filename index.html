@@ -1173,11 +1173,11 @@
     <main class="wrap">
       <section id="gallery">
         <div class="home-mode-switch" role="group" aria-label="首页浏览模式">
-          <button type="button" id="mode-museum" aria-pressed="false">3D 美术馆</button>
-          <button type="button" id="mode-corridor" aria-pressed="true">3D 长廊</button>
+          <button type="button" id="mode-museum" aria-pressed="true">3D 美术馆</button>
+          <button type="button" id="mode-corridor" aria-pressed="false">3D 长廊</button>
           <button type="button" id="mode-sandbox" aria-pressed="false">实时 3D 沙盘</button>
         </div>
-        <section id="museum-home" hidden aria-label="3D 科学美术馆自由漫游">
+        <section id="museum-home" aria-label="3D 科学美术馆自由漫游">
           <div id="museum-canvas"></div>
           <div class="museum-hint">WASD / 方向键自由走动 · 拖拽环顾四周 · 滚轮前进 · 点击展台飞近观看</div>
           <div class="museum-hud-top" role="group" aria-label="展区瞬移">
@@ -1218,7 +1218,7 @@
             </div>
           </div>
         </section>
-        <section class="exhibition" id="corridor-exhibition" aria-label="三维交互组件长廊">
+        <section class="exhibition" id="corridor-exhibition" hidden aria-label="三维交互组件长廊">
           <div id="corridor-canvas"></div>
           <div class="vignette" aria-hidden="true"></div>
           <div class="corridor-hud">
