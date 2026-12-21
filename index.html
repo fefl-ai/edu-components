@@ -606,6 +606,100 @@
         margin: 12px 0;
         color: var(--muted);
       }
+      /* 首页悬浮英雄面板与学科环境光过渡 */
+      .hero-dock {
+        pointer-events: auto;
+        margin-top: 14px;
+        max-width: 440px;
+        padding: 16px 18px;
+        border-radius: 16px;
+        background: rgba(6, 11, 22, 0.58);
+        border: 1px solid color-mix(in srgb, var(--subj, #2dd4bf) 30%, rgba(255, 255, 255, 0.1));
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        box-shadow:
+          0 18px 46px -22px rgba(2, 6, 23, 0.85),
+          0 0 38px -20px var(--subj-glow, rgba(45, 212, 191, 0.3));
+        transition: border-color 320ms ease, box-shadow 320ms ease;
+      }
+      .hero-dock h2 {
+        margin: 0 0 6px;
+        font-size: clamp(19px, 2vw, 24px);
+        line-height: 1.25;
+        letter-spacing: -0.015em;
+        color: #f8fafc;
+      }
+      .hero-dock p {
+        margin: 0 0 12px;
+        font-size: 12.5px;
+        color: #94a3b8;
+        line-height: 1.5;
+      }
+      .hero-subjects {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .hero-pill {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        border: 1px solid color-mix(in srgb, var(--pill-c, #2dd4bf) 42%, transparent);
+        background: color-mix(in srgb, var(--pill-c, #2dd4bf) 12%, rgba(6, 11, 22, 0.4));
+        color: var(--pill-c, #5eead4);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 160ms ease, background-color 160ms ease;
+      }
+      .hero-pill:hover {
+        background: color-mix(in srgb, var(--pill-c, #2dd4bf) 26%, rgba(6, 11, 22, 0.5));
+        transform: translateY(-1px);
+      }
+      .hero-pill::before {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--pill-c, #2dd4bf);
+      }
+      .hero-featured {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        padding-top: 9px;
+        border-top: 1px solid rgba(148, 163, 184, 0.16);
+      }
+      .hero-featured span {
+        font-size: 11px;
+        color: #64748b;
+        letter-spacing: 0.04em;
+      }
+      .hero-featured a {
+        font-size: 12px;
+        font-weight: 600;
+        color: #e2e8f0;
+        text-decoration: none;
+        padding: 3px 9px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        transition: border-color 160ms ease, color 160ms ease;
+      }
+      .hero-featured a:hover {
+        border-color: var(--subj, #2dd4bf);
+        color: var(--subj, #5eead4);
+      }
+      @media (max-width: 800px) {
+        .hero-dock {
+          display: none;
+        }
+      }
       [hidden] {
         display: none !important;
       }
@@ -762,9 +856,27 @@
           <div class="vignette" aria-hidden="true"></div>
           <div class="corridor-hud">
             <div class="hud-top">
-              <div class="hud-room">
-                <span class="hud-mono">NOW IN ROOM</span>
-                <div class="hud-room-name" id="hud-room-name"><span>I</span> · 数据与编码</div>
+              <div>
+                <div class="hud-room">
+                  <span class="hud-mono">NOW IN ROOM</span>
+                  <div class="hud-room-name" id="hud-room-name"><span>I</span> · 数据与编码</div>
+                </div>
+                <div class="hero-dock" aria-label="快捷入口">
+                  <h2>面向 AI 的 K-12 3D 互动科学实验室</h2>
+                  <p>34 件可复算 3D/2D 实验台 · 严格 JSON Schema · 零配置三主题</p>
+                  <div class="hero-subjects">
+                    <button type="button" class="hero-pill" style="--pill-c:#2dd4bf" data-hero-subject="it" data-hero-room="0">信息科技 26</button>
+                    <button type="button" class="hero-pill" style="--pill-c:#818cf8" data-hero-subject="math" data-hero-room="4">数学 3</button>
+                    <button type="button" class="hero-pill" style="--pill-c:#f59e0b" data-hero-subject="physics" data-hero-room="4">物理 3</button>
+                    <button type="button" class="hero-pill" style="--pill-c:#34d399" data-hero-subject="tech" data-hero-room="4">通用技术 2</button>
+                  </div>
+                  <div class="hero-featured">
+                    <span>精选 3D</span>
+                    <a href="#math-simpson">辛普森悖论</a>
+                    <a href="#phy-optics">凸透镜光路</a>
+                    <a href="#network">路由器拓扑</a>
+                  </div>
+                </div>
               </div>
             </div>
             <div></div>
@@ -787,7 +899,7 @@
                   <button data-room="3">IV</button>
                   <button data-room="4">V</button>
                 </div>
-                <span class="hud-credit">@cleverfengliang/it@0.1.0 · <span id="lab-count">34</span> Labs</span>
+                <span class="hud-credit">@cleverfengliang/it@0.2.0 · <span id="lab-count">34</span> Labs</span>
               </div>
             </div>
           </div>

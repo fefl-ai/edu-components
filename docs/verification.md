@@ -1,10 +1,10 @@
 # 最近本地验证
 
-2026-12-21T09:32:03.779Z · Node v24.23.0 · 回归
+2026-12-21T09:34:50.478Z · Node v24.23.0 · 回归
 
 代码及配置 SHA-256（不含 Markdown、忽略项和 Git 元数据）
 
-5bbbed03239634b02eee92b39adfc4a8bba501070ed4a64fe5428d073e6ba965
+55c4a007a5213b5293f671cf92ab2b0c2eb669199fa6d0ec1dbe4016072cd7ce
 
 - pnpm exec eslint -- main.ts → 成功
 - pnpm build → 成功

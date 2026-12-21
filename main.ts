@@ -890,5 +890,20 @@ ${JSON.stringify(input, null, 2)}`;
     }
   }
 }
+document.querySelectorAll<HTMLButtonElement>("[data-hero-subject]").forEach((btn) => {
+  btn.addEventListener("mouseenter", () => {
+    const subj = btn.dataset.heroSubject;
+    if (subj && el("detail").hidden) document.body.dataset.subject = subj;
+  });
+  btn.addEventListener("click", () => {
+    const subj = btn.dataset.heroSubject;
+    const room = btn.dataset.heroRoom;
+    if (subj) document.body.dataset.subject = subj;
+    if (room) {
+      const tick = document.querySelector<HTMLButtonElement>(`#hud-ticks button[data-room="${room}"]`);
+      tick?.click();
+    }
+  });
+});
 window.addEventListener("hashchange", route);
 void route();
