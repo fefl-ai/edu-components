@@ -184,3 +184,8 @@ document.body.append(el);
 - **结构化报错与自检**：校验失败时，组件会在 Shadow DOM 顶部渲染可见错误卡 `[role="alert"][data-edu-error]`，同时派发 `edu:error`（含 `code / path / message / expected / received / hint`）并输出 `console.warn`。集成后若发现该节点或警告，按 `hint` 修正后重试。
 - **零配置主题**：仅支持 `theme="dark" | "light" | "projector"` 三档枚举，默认即可直接嵌入课件；不要在宿主侧覆写内部样式。
 - **扩展规范**：新增组件须遵循 `docs/component-standard.md` 并通过 `tests/standard.mjs` 自动检查。
+
+## 3D 立体演示舞台（可选 Three.js）
+
+- 全部 25 件 2D 教学组件已配套专属 Three.js 3D 动画舞台，位于独立子路径 `@cleverfengliang/it/scenes-3d`（调用 `mountIt3DStage(container, tag, theme)`）。
+- 仅在需要 3D 视图时按需动态 `import` 并安装可选依赖 `three@0.180.0`；纯 2D 宿主不引入该子路径即可保持零 Three.js 依赖。

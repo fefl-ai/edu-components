@@ -105,7 +105,7 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（UX04 · 2026-12-21T09:09:58.851Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-21T09:13:12.107Z）</div>
     </header>
 
     <div class="summary-grid">
@@ -132,7 +132,7 @@
       <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- packages/it/src/scenes-3d.ts main.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- packages/physics/src/circuit-3d.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
@@ -806,7 +806,8 @@
 <li>2026-12-21 · UX01 完成。重做 `edu-math-simpson`（[simpson-panel.ts](../packages/math/src/simpson-panel.ts)）为医院轻症/重症治愈率场景：新增场景导读条、预设按钮 `aria-pressed` 高亮、每组样本量占比对比条、合并卡反转警示徽章、补齐 4 个滑块，同步更新 [main.ts](../main.ts) 与 [math-lessons.ts](../examples/math-lessons.ts)；完成全库 36 件静态可读性排查并输出 [readability-audit.md](readability-audit.md)（标记 `kinematics-panel.ts`、`workflow-panel.ts` 预设按钮缺选中态）。</li>
 <li>2026-12-21 · UX02 完成。为 `edu-math-simpson` 新增 Three.js 3D 舞台 [simpson-3d.ts](../packages/math/src/simpson-3d.ts)（`packages/math` 新增可选 `three` 0.180.0 peerDependency）：后排 4 个玻璃量筒按样本量成比例高度排列，前排 2 个合并大缸支持 `倾倒合并动画`（0→100% 抛物线球体倾倒、进度拖动、拖拽旋转与滚轮缩放），合并后未治愈排底层/治愈排顶层并伴随反转红环脉冲；高清中文标注由 2D overlay canvas 同步投影渲染，并经实拍修复标签遮挡与图例位置。无 WebGL 环境下自动降级为 2D 卡片视图。</li>
 <li>2026-12-21 · UX03 完成。抽出共享 Three.js 底座 `packages/core/src/core-3d.ts`（`Edu3DStage`：OrbitControls 阻尼、三主题、高清 2D overlay 投影中文标注、ResizeObserver 与 `dispose()` 清理，并修复构造函数同步 `loop()` 导致的派生类 `super()` 时序问题），同步至 4 个学科包；完成数学/物理/通用技术共 7 个 3D 舞台（`sampling-3d`、`function-3d`、`kinematics-3d`、`circuit-3d`、`optics-3d`、`structure-3d`、`workflow-3d`），加上既有 `simpson-3d`，**三大新学科包 8/8 组件全部实现 3D 交互与 2D/3D 一键切换**。`pnpm verify`（含 375px 窄屏与 1280×720 课堂高度回归、离线包、打包与宿主验证）全部通过。下一批：`UX04`（信息科技包 25 件 2D 组件 3D 化，按 4A–4D 分批推进）。</li>
-<li>2026-12-21 · UX04 完成。新增 [scenes-3d.ts](../packages/it/src/scenes-3d.ts) 并通过独立子路径 `@cleverfengliang/it/scenes-3d` 导出，为信息科技包全部 25 件 2D 教学组件补齐专属 Three.js 3D 动画舞台（信号采样、波形窗口、条件分叉、螺旋循环、表达式树、散点趋势面、记录矩阵、联动柱塔、聚类质心、关联网络、KNN 近邻、清洗漏斗、数据流采样、路径避障、顺序流水步、3D 流程图、UTF-8/位图编码、二进制 LED、排序柱塔、栈/二叉树、路由器拓扑、闭环控制环、哈希加密锁、规则证据塔、逻辑门/ALU）；在 [main.ts](../main.ts) 按需动态加载并挂于 2D 实验台下方，[index.html](../index.html) 课堂投影模式自动隐藏以守住 720px 高度。至此全库 34 件教学组件（含 `edu-sorter`）**100% 具备 3D 交互体验**，且 `tests/host.mjs` 2D 宿主零 Three.js 隔离验证通过。</li></ul>
+<li>2026-12-21 · UX04 完成。新增 [scenes-3d.ts](../packages/it/src/scenes-3d.ts) 并通过独立子路径 `@cleverfengliang/it/scenes-3d` 导出，为信息科技包全部 25 件 2D 教学组件补齐专属 Three.js 3D 动画舞台（信号采样、波形窗口、条件分叉、螺旋循环、表达式树、散点趋势面、记录矩阵、联动柱塔、聚类质心、关联网络、KNN 近邻、清洗漏斗、数据流采样、路径避障、顺序流水步、3D 流程图、UTF-8/位图编码、二进制 LED、排序柱塔、栈/二叉树、路由器拓扑、闭环控制环、哈希加密锁、规则证据塔、逻辑门/ALU）；在 [main.ts](../main.ts) 按需动态加载并挂于 2D 实验台下方，[index.html](../index.html) 课堂投影模式自动隐藏以守住 720px 高度。至此全库 34 件教学组件（含 `edu-sorter`）**100% 具备 3D 交互体验**，且 `tests/host.mjs` 2D 宿主零 Three.js 隔离验证通过。</li>
+<li>2026-12-21 · 3D 实拍抽查与 Skill 同步完成。在浏览器实拍抽查 `#phy-optics`、`#phy-circuit`、`#tech-structure` 与 `#network` 全部零报错渲染，修复 `circuit-3d.ts` 中「最大功率！」标注误挂到 `R₂` 及标签与 `R₁` 重叠的问题（移至 `R₁` 并拉开电源/`R₁`/`R₂` 间距）；为 4 份 `SKILL.md` 补充可选 `three@0.180.0` 依赖、`3D / 2D` 切换与 `@cleverfengliang/it/scenes-3d` 接入指引。队列仅剩需用户授权的发布项 `[!] REL02`。</li></ul>
     </section>
   </div>
 

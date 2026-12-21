@@ -1,12 +1,12 @@
 # 最近本地验证
 
-2026-12-21T09:09:58.851Z · Node v24.23.0 · UX04
+2026-12-21T09:13:12.107Z · Node v24.23.0 · 回归
 
 代码及配置 SHA-256（不含 Markdown、忽略项和 Git 元数据）
 
-be1c6d9f11eb62ce305a6a8201ac4b43cb7bcc459cb1b4e76c63a19fcacb0f90
+3e4f8f7c042c8846aa1843b99370d48e0986acaf92e5825f7282015d5049950f
 
-- pnpm exec eslint -- packages/it/src/scenes-3d.ts main.ts → 成功
+- pnpm exec eslint -- packages/physics/src/circuit-3d.ts → 成功
 - pnpm build → 成功
 - pnpm test → 成功
 - pnpm pack:it → 成功

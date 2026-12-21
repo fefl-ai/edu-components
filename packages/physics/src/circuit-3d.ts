@@ -119,23 +119,23 @@ export class Circuit3DStage extends Edu3DStage {
 
     this.labels = [
       {
-        pos: new T.Vector3(-2.6, 1.45, 0),
+        pos: new T.Vector3(-2.6, 1.35, 1.45),
         title: `电源 E=${emf}V`,
         sub: `内阻 r=${internalR}Ω`,
         accent: p.accentCss,
       },
       {
-        pos: new T.Vector3(-0.6, 1.25, -1.3),
-        title: `R₁=${r1}Ω`,
-        sub: `总电流 I=${res.current.toFixed(2)}A`,
-        accent: p.warnCss,
+        pos: new T.Vector3(-0.9, 1.45, -1.3),
+        title: res.atMaxPower ? `R₁=${r1}Ω · 最大功率!` : `R₁=${r1}Ω`,
+        sub: `输出 ${res.outputPower.toFixed(2)}W`,
+        accent: res.atMaxPower ? p.doneCss : p.warnCss,
+        alert: res.atMaxPower,
       },
       {
-        pos: new T.Vector3(1.3, 1.25, -1.3),
-        title: res.atMaxPower ? `R₂=${r2}Ω · 最大功率!` : `R₂=${r2}Ω`,
-        sub: `输出 ${res.outputPower.toFixed(2)}W`,
-        accent: res.atMaxPower ? p.doneCss : p.accentCss,
-        alert: res.atMaxPower,
+        pos: new T.Vector3(1.85, 1.45, -1.3),
+        title: `R₂=${r2}Ω`,
+        sub: `总电流 I=${res.current.toFixed(2)}A`,
+        accent: p.accentCss,
       },
     ];
   }

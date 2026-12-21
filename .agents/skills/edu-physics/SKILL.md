@@ -39,3 +39,8 @@ description: "Select and integrate @cleverfengliang/physics interactive junior/s
 - **结构化报错与自检**：校验失败时，组件会在 Shadow DOM 顶部渲染可见错误卡 `[role="alert"][data-edu-error]`，同时派发 `edu:error`（含 `code / path / message / expected / received / hint`）并输出 `console.warn`。集成后若发现该节点或警告，按 `hint` 修正后重试。
 - **零配置主题**：仅支持 `theme="dark" | "light" | "projector"` 三档枚举，默认即可直接嵌入课件；不要在宿主侧覆写内部样式。
 - **扩展规范**：新增组件须遵循 `docs/component-standard.md` 并通过 `tests/standard.mjs` 自动检查。
+
+## 3D 立体演示舞台（可选 Three.js）
+
+- 本包全部组件已内置 Three.js 3D 交互舞台与 `3D 视图 / 2D 视图` 一键切换（支持拖拽旋转、滚轮缩放、复位视角与三主题同步）。
+- 需确保宿主已安装可选依赖 `three@0.180.0`；若浏览器无 WebGL 环境，组件会自动优雅回退至 2D 视图。

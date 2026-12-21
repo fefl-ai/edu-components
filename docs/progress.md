@@ -122,6 +122,8 @@
 
 ## 交接历史
 
+- 2026-12-21 · 3D 实拍抽查与 Skill 同步完成。在浏览器实拍抽查 `#phy-optics`、`#phy-circuit`、`#tech-structure` 与 `#network` 全部零报错渲染，修复 `circuit-3d.ts` 中「最大功率！」标注误挂到 `R₂` 及标签与 `R₁` 重叠的问题（移至 `R₁` 并拉开电源/`R₁`/`R₂` 间距）；为 4 份 `SKILL.md` 补充可选 `three@0.180.0` 依赖、`3D / 2D` 切换与 `@cleverfengliang/it/scenes-3d` 接入指引。队列仅剩需用户授权的发布项 `[!] REL02`。
+
 - 2026-12-21 · UX04 完成。新增 [scenes-3d.ts](../packages/it/src/scenes-3d.ts) 并通过独立子路径 `@cleverfengliang/it/scenes-3d` 导出，为信息科技包全部 25 件 2D 教学组件补齐专属 Three.js 3D 动画舞台（信号采样、波形窗口、条件分叉、螺旋循环、表达式树、散点趋势面、记录矩阵、联动柱塔、聚类质心、关联网络、KNN 近邻、清洗漏斗、数据流采样、路径避障、顺序流水步、3D 流程图、UTF-8/位图编码、二进制 LED、排序柱塔、栈/二叉树、路由器拓扑、闭环控制环、哈希加密锁、规则证据塔、逻辑门/ALU）；在 [main.ts](../main.ts) 按需动态加载并挂于 2D 实验台下方，[index.html](../index.html) 课堂投影模式自动隐藏以守住 720px 高度。至此全库 34 件教学组件（含 `edu-sorter`）**100% 具备 3D 交互体验**，且 `tests/host.mjs` 2D 宿主零 Three.js 隔离验证通过。
 
 - 2026-12-21 · UX03 完成。抽出共享 Three.js 底座 `packages/core/src/core-3d.ts`（`Edu3DStage`：OrbitControls 阻尼、三主题、高清 2D overlay 投影中文标注、ResizeObserver 与 `dispose()` 清理，并修复构造函数同步 `loop()` 导致的派生类 `super()` 时序问题），同步至 4 个学科包；完成数学/物理/通用技术共 7 个 3D 舞台（`sampling-3d`、`function-3d`、`kinematics-3d`、`circuit-3d`、`optics-3d`、`structure-3d`、`workflow-3d`），加上既有 `simpson-3d`，**三大新学科包 8/8 组件全部实现 3D 交互与 2D/3D 一键切换**。`pnpm verify`（含 375px 窄屏与 1280×720 课堂高度回归、离线包、打包与宿主验证）全部通过。下一批：`UX04`（信息科技包 25 件 2D 组件 3D 化，按 4A–4D 分批推进）。
