@@ -1,0 +1,361 @@
+import { LitElement, html, svg } from "lit";
+import { physicsTokensStyles, registerPhysicsElement } from "./tokens.ts";
+import { evaluateOptics } from "./optics.ts";
+import { validatePhysicsInput, type PhysicsComponentInput } from "./contracts.ts";
+
+export interface PhysicsOpticsState {
+  mode: "interactive" | "demo";
+  frame: number;
+  params: {
+    focalLength: number;
+    objectDistance: number;
+    objectHeight: number;
+    occludedHalf: boolean;
+  };
+}
+
+export type PhysicsOpticsInput = PhysicsComponentInput<"edu-phy-optics">;
+
+export class PhysicsOpticsPanel extends LitElement {
+  static styles = [physicsTokensStyles];
+
+  static properties = {
+    mode: { type: String },
+    focalLength: { state: true },
+    objectDistance: { state: true },
+    objectHeight: { state: true },
+    occludedHalf: { state: true },
+    frame: { state: true },
+    playing: { state: true },
+  };
+
+  declare mode: "interactive" | "demo";
+  declare focalLength: number;
+  declare objectDistance: number;
+  declare objectHeight: number;
+  declare occludedHalf: boolean;
+  declare frame: number;
+  declare playing: boolean;
+
+  private source: PhysicsOpticsInput | null = null;
+  private seq = 0;
+  private timer: number | undefined;
+
+  constructor() {
+    super();
+    this.mode = "interactive";
+    this.focalLength = 10;
+    this.objectDistance = 20;
+    this.objectHeight = 4;
+    this.occludedHalf = false;
+    this.frame = 0;
+    this.playing = false;
+  }
+
+  private get controlled() {
+    return !!this.source?.state;
+  }
+
+  private emit(kind: "intent" | "change" | "error", action: string, payload: unknown) {
+    this.dispatchEvent(
+      new CustomEvent(`edu:${kind}`, {
+        bubbles: true,
+        composed: true,
+        detail: {
+          version: 1,
+          id: this.source?.id ?? this.id ?? "edu-phy-optics",
+          kind: this.localName,
+          seq: ++this.seq,
+          action,
+          payload,
+        },
+      }),
+    );
+  }
+
+  snapshot(): PhysicsOpticsState {
+    return {
+      mode: this.mode,
+      frame: this.frame,
+      params: {
+        focalLength: this.focalLength,
+        objectDistance: this.objectDistance,
+        objectHeight: this.objectHeight,
+        occludedHalf: this.occludedHalf,
+      },
+    };
+  }
+
+  set input(v: PhysicsOpticsInput) {
+    const err = validatePhysicsInput(v, this.localName);
+    if (err) {
+      this.emit("error", "validate", err);
+      return;
+    }
+    const p = v.state?.params ?? v.data;
+    try {
+      evaluateOptics(p);
+    } catch (e) {
+      this.emit("error", "range", {
+        code: "RANGE",
+        path: "data",
+        message: (e as Error).message,
+      });
+      return;
+    }
+    this.pause();
+    this.source = structuredClone(v);
+    this.mode = v.state?.mode ?? v.config.mode ?? "interactive";
+    this.frame = v.state?.frame ?? 0;
+    this.focalLength = p.focalLength;
+    this.objectDistance = p.objectDistance;
+    this.objectHeight = p.objectHeight;
+    this.occludedHalf = p.occludedHalf;
+  }
+
+  private commit(action: string, next: PhysicsOpticsState) {
+    try {
+      evaluateOptics(next.params);
+    } catch (e) {
+      this.emit("error", "range", {
+        code: "RANGE",
+        path: "params",
+        message: (e as Error).message,
+      });
+      return;
+    }
+    if (this.controlled) {
+      this.emit("intent", action, next);
+      return;
+    }
+    this.mode = next.mode;
+    this.frame = next.frame;
+    this.focalLength = next.params.focalLength;
+    this.objectDistance = next.params.objectDistance;
+    this.objectHeight = next.params.objectHeight;
+    this.occludedHalf = next.params.occludedHalf;
+    this.emit("change", action, this.snapshot());
+  }
+
+  setMode(mode: "interactive" | "demo") {
+    if (mode !== "interactive" && mode !== "demo") return;
+    this.pause();
+    this.commit("mode", { ...this.snapshot(), mode, frame: 0 });
+  }
+
+  seek(n: number) {
+    if (!Number.isFinite(n)) return;
+    const frame = Math.max(0, Math.min(Math.round(n), 2));
+    const params =
+      frame === 0
+        ? { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false }
+        : frame === 1
+          ? { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: true }
+          : { focalLength: 10, objectDistance: 10, objectHeight: 4, occludedHalf: false };
+    this.commit("seek", { ...this.snapshot(), frame, params });
+  }
+
+  play() {
+    if (this.playing || !this.isConnected) return;
+    this.playing = true;
+    if (this.frame >= 2) this.seek(0);
+    this.timer = window.setInterval(() => {
+      if (!this.playing) return;
+      if (this.frame >= 2) {
+        this.pause();
+        return;
+      }
+      this.seek(this.frame + 1);
+    }, 650);
+  }
+
+  pause() {
+    this.playing = false;
+    if (this.timer !== undefined) {
+      clearInterval(this.timer);
+      this.timer = undefined;
+    }
+  }
+
+  reset() {
+    this.pause();
+    if (this.source) {
+      this.input = this.source;
+      return;
+    }
+    this.commit("reset", {
+      mode: "interactive",
+      frame: 0,
+      params: { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false },
+    });
+  }
+
+  dispose() {
+    this.pause();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.dispose();
+  }
+
+  render() {
+    const res = evaluateOptics({
+      focalLength: this.focalLength,
+      objectDistance: this.objectDistance,
+      objectHeight: this.objectHeight,
+      occludedHalf: this.occludedHalf,
+    });
+
+    const w = 640;
+    const h = 180;
+    const cx = w / 2;
+    const cy = h / 2;
+    const pxPerCm = 5.5;
+    const objX = Math.max(24, cx - this.objectDistance * pxPerCm);
+    const objTopY = cy - this.objectHeight * 7;
+    const rawImgX =
+      res.imageDistance !== null ? cx + res.imageDistance * pxPerCm : null;
+    const imgX =
+      rawImgX !== null ? Math.max(24, Math.min(w - 24, rawImgX)) : null;
+    const imgTipY =
+      res.imageHeight !== null
+        ? Math.max(18, Math.min(h - 18, cy - res.imageHeight * 7))
+        : null;
+
+    return html`
+      <div class="panel">
+        <div class="bar">
+          <div class="group">
+            <button
+              @click=${() =>
+                this.commit("preset", {
+                  ...this.snapshot(),
+                  params: { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false },
+                })}
+            >
+              u=2f 等大实像
+            </button>
+            <button
+              @click=${() =>
+                this.commit("preset", {
+                  ...this.snapshot(),
+                  params: { focalLength: 10, objectDistance: 10, objectHeight: 4, occludedHalf: false },
+                })}
+            >
+              u=f 不成像
+            </button>
+            <button
+              @click=${() =>
+                this.commit("preset", {
+                  ...this.snapshot(),
+                  params: { focalLength: 10, objectDistance: 6, objectHeight: 4, occludedHalf: false },
+                })}
+            >
+              u&lt;f 放大虚像
+            </button>
+            <button
+              data-optics-occlude
+              aria-pressed=${this.occludedHalf}
+              @click=${() =>
+                this.commit("occlude", {
+                  ...this.snapshot(),
+                  params: { ...this.snapshot().params, occludedHalf: !this.occludedHalf },
+                })}
+            >
+              遮挡下半个透镜
+            </button>
+          </div>
+        </div>
+
+        <div class="bar">
+          <label class="slider">
+            <span>焦距 f</span>
+            <input
+              type="range"
+              min="5"
+              max="25"
+              step="1"
+              .value=${String(this.focalLength)}
+              @input=${(e: Event) =>
+                this.commit("f", {
+                  ...this.snapshot(),
+                  params: { ...this.snapshot().params, focalLength: Number((e.target as HTMLInputElement).value) },
+                })}
+            />
+            <output>${this.focalLength} cm</output>
+          </label>
+          <label class="slider">
+            <span>物距 u</span>
+            <input
+              type="range"
+              min="3"
+              max="50"
+              step="1"
+              .value=${String(this.objectDistance)}
+              @input=${(e: Event) =>
+                this.commit("u", {
+                  ...this.snapshot(),
+                  params: { ...this.snapshot().params, objectDistance: Number((e.target as HTMLInputElement).value) },
+                })}
+            />
+            <output>${this.objectDistance} cm</output>
+          </label>
+        </div>
+
+        <div class="stage">
+          <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="薄凸透镜成像光路图">
+            ${svg`
+              <line x1="16" y1=${cy} x2=${w - 16} y2=${cy} stroke="var(--_edu-stage-grid)" stroke-width="1.5" />
+              <ellipse cx=${cx} cy=${cy} rx="8" ry="66" fill="var(--_edu-accent-soft)" stroke="var(--_edu-accent-bright)" stroke-width="2" />
+              ${this.occludedHalf ? svg`<rect x=${cx - 12} y=${cy} width="24" height="68" fill="var(--_edu-err)" opacity="0.55" />` : ""}
+              <circle cx=${cx - this.focalLength * pxPerCm} cy=${cy} r="3" fill="var(--_edu-muted)" />
+              <circle cx=${cx + this.focalLength * pxPerCm} cy=${cy} r="3" fill="var(--_edu-muted)" />
+              <line x1=${objX} y1=${cy} x2=${objX} y2=${objTopY} stroke="var(--_edu-warn)" stroke-width="3.5" />
+              ${
+                imgX !== null && imgTipY !== null
+                  ? svg`
+                    <line x1=${objX} y1=${objTopY} x2=${cx} y2=${objTopY} stroke="var(--_edu-accent-bright)" stroke-width="1.6" opacity=${res.brightnessRatio} />
+                    <line x1=${cx} y1=${objTopY} x2=${imgX} y2=${imgTipY} stroke="var(--_edu-accent-bright)" stroke-width="1.6" stroke-dasharray=${res.imageType === "virtual" ? "4 3" : ""} opacity=${res.brightnessRatio} />
+                    <line x1=${objX} y1=${objTopY} x2=${imgX} y2=${imgTipY} stroke="var(--_edu-range)" stroke-width="1.4" opacity=${res.brightnessRatio} />
+                    <line x1=${imgX} y1=${cy} x2=${imgX} y2=${imgTipY} stroke="var(--_edu-done)" stroke-width="3.5" stroke-dasharray=${res.imageType === "virtual" ? "4 3" : ""} opacity=${res.brightnessRatio} />
+                  `
+                  : svg`
+                    <line x1=${objX} y1=${objTopY} x2=${cx} y2=${objTopY} stroke="var(--_edu-accent-bright)" stroke-width="1.6" />
+                    <line x1=${cx} y1=${objTopY} x2=${w - 20} y2=${objTopY + 45} stroke="var(--_edu-accent-bright)" stroke-width="1.6" />
+                  `
+              }
+            `}
+          </svg>
+        </div>
+
+        <div class="metrics">
+          <div class="metric">
+            <small>像的性质</small>
+            <output>${res.imageType === "none" ? "不成像" : res.imageType === "real" ? "实像" : "虚像"}</output>
+          </div>
+          <div class="metric">
+            <small>像距 v</small>
+            <output>${res.imageDistance !== null ? `${res.imageDistance.toFixed(1)} cm` : "∞"}</output>
+          </div>
+          <div class="metric">
+            <small>放大率 m</small>
+            <output>${res.magnification !== null ? res.magnification.toFixed(2) : "-"}</output>
+          </div>
+          <div class="metric">
+            <small>相对亮度</small>
+            <output>${Math.round(res.brightnessRatio * 100)}%</output>
+          </div>
+        </div>
+
+        <div class=${res.imageType === "none" ? "err" : this.occludedHalf ? "warn" : "status"} data-optics-status>
+          <strong>${res.summary}</strong>
+        </div>
+      </div>
+    `;
+  }
+}
+
+export function registerPhysicsOptics() {
+  registerPhysicsElement("edu-phy-optics", PhysicsOpticsPanel);
+}

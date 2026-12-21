@@ -1,0 +1,34 @@
+---
+name: edu-physics
+description: "Select and integrate @cleverfengliang/physics interactive junior/senior-high physics Web Components (kinematics x-t/v-t linkage, Ohm's law & max power circuit, and thin lens ray optics). Currently a local candidate package in packages/physics."
+---
+
+# `@cleverfengliang/physics` — 初中/高中物理交互组件选件与接入指南
+
+> **当前状态**：`packages/physics` 为本仓库内的**本地候选包**（尚未在公网 npm 发布），零 Three.js 依赖，与 `@cleverfengliang/it`、`@cleverfengliang/math`、`@cleverfengliang/tech` 完全隔离。
+
+## 1. 何时使用 / 何时不用
+
+- **适用**：需要**确定性物理定律内核 + 破除前概念误区反例**的初中/高中物理教学演示（匀变速折返点与位移路程、闭合电路最大输出功率 $R=r$、凸透镜成像与半透镜遮挡）。
+- **避免使用**：
+  - 需要 3D 自由器材库（如任意摆放烧杯、电源、滑动变阻器自由连线）时，使用 NOBOOK / PhET 等专用实验平台；
+  - 无匹配组件时不得虚构自定义标签名。
+
+## 2. 包边界与子路径
+
+- **包名（本地候选）**：`@cleverfengliang/physics`（源码位于 `packages/physics`）
+- **运行依赖**：`lit@^3.3.1`、`zod@^4.6.7`（**零 Three.js**）
+- **契约与校验**：从 `@cleverfengliang/physics/contracts` 导入 `schemas`、`validatePhysicsInput`；内核从 `@cleverfengliang/physics/kernels` 导入。
+
+## 3. 组件目录与反例触发索引
+
+| 标签 | 子路径 | 适用学段 | 核心用途与必破反例 |
+|---|---|---|---|
+| `edu-phy-kinematics` | `@cleverfengliang/physics/kinematics` | 初中《机械运动》/ 高中必修1 | `x-t` / `v-t` 同帧联动；击穿 **$v=0$ 时 $a$ 必为 0** 与折返后位移/路程混淆反例 |
+| `edu-phy-circuit` | `@cleverfengliang/physics/circuit` | 初中《欧姆定律》/ 高中必修3 | 串/并联与闭合电路；击穿**外电阻越大输出功率越大（极值在 $R=r$）**与并联电阻误区 |
+| `edu-phy-optics` | `@cleverfengliang/physics/optics` | 初中《透镜》/ 高中选择性必修1 | 高斯成像光路；击穿**遮住半个透镜仍成完整但亮度减半的像**与 $u=f$ 不成像 |
+
+## 4. 主题、投影与离线打包
+
+- 支持默认深色科技蓝绿、`theme="light"`、`theme="projector"` 高对比投影，以及 `data-classroom` 投影放大；遵守 `prefers-reduced-motion`。
+- 离线单文件交付：参考 [examples/physics-lessons.html](../../../examples/physics-lessons.html) 与 [examples/physics-lessons.ts](../../../examples/physics-lessons.ts)，可通过 `pnpm build:physics-demos` 生成断网双击可运行的 `dist/demos/physics-lessons.html`。

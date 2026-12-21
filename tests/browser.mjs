@@ -24,13 +24,15 @@ try {
     await page.locator("edu-" + name).waitFor();
   };
   await page.locator("#jump-catalog").click();
-  assert.equal(await page.locator("#cards a").count(), 31);
+  assert.equal(await page.locator("#cards a").count(), 34);
   await page.locator(".subject-filters").getByRole("button", { name: "数学" }).click();
   assert.equal(await page.locator("#cards a").count(), 3);
   await page.locator(".subject-filters").getByRole("button", { name: "通用技术" }).click();
   assert.equal(await page.locator("#cards a").count(), 2);
+  await page.locator(".subject-filters").getByRole("button", { name: "物理" }).click();
+  assert.equal(await page.locator("#cards a").count(), 3);
   await page.locator(".subject-filters").getByRole("button", { name: "全学科" }).click();
-  assert.equal(await page.locator("#cards a").count(), 31);
+  assert.equal(await page.locator("#cards a").count(), 34);
   await page.getByRole("searchbox").fill("波形观察");
   assert.equal(await page.locator("#cards a").count(), 1);
   await page.locator("#cards a").click();
@@ -711,7 +713,7 @@ try {
   console.log("O03 linked-analysis OK");
 
   const labs = await page.locator("#cards a").evaluateAll(links => links.map(link => link.hash.slice(1)));
-  assert.equal(new Set(labs).size, 31);
+  assert.equal(new Set(labs).size, 34);
   for (const width of [375, 390, 768, 1280, 1366, 1920]) {
     await page.setViewportSize({ width, height: 720 });
     for (const name of labs) {
@@ -925,6 +927,45 @@ try {
   );
   await page.unrouteAll();
   console.log("TCH03 tech lessons OK");
+  await page.route("**/*", (route) =>
+    route.request().url().startsWith("file:") ? route.continue() : route.abort(),
+  );
+  await page.goto(pathToFileURL(resolve("dist/demos/physics-lessons.html")).href);
+  await page.locator("edu-phy-kinematics").waitFor();
+  assert.match(
+    await page.locator("edu-phy-kinematics [data-kin-status]").textContent(),
+    /反例命中/,
+  );
+  await page.getByRole("button", { name: "闭合电路与最大功率" }).click();
+  await page.locator("edu-phy-circuit").waitFor();
+  assert.match(
+    await page.locator("edu-phy-circuit [data-circuit-status]").textContent(),
+    /达到最大输出功率/,
+  );
+  await page.locator("#preset-buttons").getByRole("button", { name: "外阻增大功率反降反例 (R1=20Ω)" }).click();
+  assert.match(
+    await page.locator("edu-phy-circuit [data-circuit-status]").textContent(),
+    /5\.00 W/,
+  );
+  await page.getByRole("button", { name: "透镜成像与遮挡反例" }).click();
+  await page.locator("edu-phy-optics").waitFor();
+  await page.locator("#preset-buttons").getByRole("button", { name: "遮挡半透镜反例" }).click();
+  assert.match(
+    await page.locator("edu-phy-optics [data-optics-status]").textContent(),
+    /亮度减半为 50%/,
+  );
+  await page.locator("#preset-buttons").getByRole("button", { name: "焦平面不成像 (u=f)" }).click();
+  assert.match(
+    await page.locator("edu-phy-optics [data-optics-status]").textContent(),
+    /不成像/,
+  );
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  );
+  await page.unrouteAll();
+  console.log("PHY03 physics lessons OK");
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

@@ -105,13 +105,13 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-21T05:52:20.177Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-21T06:01:46.928Z）</div>
     </header>
 
     <div class="summary-grid">
       <div class="stat-card">
         <div class="stat-num">98%</div>
-        <div class="stat-label">总体完成率（61 / 62）</div>
+        <div class="stat-label">总体完成率（65 / 66）</div>
         <div class="bar-track"><div class="bar-fill"></div></div>
       </div>
       <div class="stat-card">
@@ -132,7 +132,7 @@
       <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- packages/math/src/simpson-panel.ts packages/tech/src/structure-panel.ts packages/tech/src/workflow-panel.ts corridor.ts art.ts lesson.ts main.ts tests/browser.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- packages/physics/src/tokens.ts packages/physics/src/kinematics-panel.ts packages/physics/src/circuit-panel.ts packages/physics/src/optics-panel.ts packages/physics/src/index.ts examples/physics-lessons.ts corridor.ts art.ts lesson.ts main.ts tests/browser.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
@@ -142,10 +142,10 @@
 </div>
 
     <div class="controls">
-      <button class="filter-btn is-active" data-filter="all">全部 (62)</button>
+      <button class="filter-btn is-active" data-filter="all">全部 (66)</button>
       <button class="filter-btn" data-filter="active">进行中 (0)</button>
       <button class="filter-btn" data-filter="todo">待办 (0)</button>
-      <button class="filter-btn" data-filter="done">已完成 (61)</button>
+      <button class="filter-btn" data-filter="done">已完成 (65)</button>
       <button class="filter-btn" data-filter="blocked">阻塞 (1)</button>
       <input class="search-input" id="searchInput" type="search" placeholder="搜索编号、组件或知识点..." />
     </div>
@@ -638,10 +638,47 @@
   <p class="task-text">官网多学科接入：将数学（3 件）与通用技术（2 件）接入 3D 画廊（新增第 V 展厅）、目录学科筛选与全库 31 项课堂模式回归。</p>
 </article></div>
 </section>
+<section class="cluster">
+  <div class="cluster-head">
+    <h2>阶段 H：第四学科建设——初中/高中物理（`@cleverfengliang/physics`）</h2>
+    <span class="cluster-stat">4 / 4 完成</span>
+  </div>
+  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="phy00 完成物理教材抽象组件调研（[docs/textbooks/physics.md](textbooks/physics.md)）与首批 3 件规格冻结（[docs/specs/physics-v1.md](specs/physics-v1.md)）：确定运动图像（`edu-phy-kinematics`）、闭合电路动态分析（`edu-phy-circuit`）、透镜成像光路（`edu-phy-optics`）的契约、物理判据与反例。 阶段 h：第四学科建设——初中/高中物理（`@cleverfengliang/physics`）">
+  <div class="task-head">
+    <span class="task-id">PHY00</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">完成物理教材抽象组件调研（[docs/textbooks/physics.md](textbooks/physics.md)）与首批 3 件规格冻结（[docs/specs/physics-v1.md](specs/physics-v1.md)）：确定运动图像（`edu-phy-kinematics`）、闭合电路动态分析（`edu-phy-circuit`）、透镜成像光路（`edu-phy-optics`）的契约、物理判据与反例。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="phy01 建立 `packages/physics` 独立包骨架、严格契约（`contracts.ts`）与 3 个可复算纯函数内核（`kinematics.ts` / `circuit.ts` / `optics.ts`），补齐反例单元测试（`tests/physics-kernel.mjs`）并接入 `pnpm test`。 阶段 h：第四学科建设——初中/高中物理（`@cleverfengliang/physics`）">
+  <div class="task-head">
+    <span class="task-id">PHY01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">建立 `packages/physics` 独立包骨架、严格契约（`contracts.ts`）与 3 个可复算纯函数内核（`kinematics.ts` / `circuit.ts` / `optics.ts`），补齐反例单元测试（`tests/physics-kernel.mjs`）并接入 `pnpm test`。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="phy02 实现 3 个物理 lit web components（`edu-phy-kinematics` / `edu-phy-circuit` / `edu-phy-optics`），支持 `interactive` / `demo`、课堂步进、深色/亮色/投影主题与 `data-classroom` 投影放大。 阶段 h：第四学科建设——初中/高中物理（`@cleverfengliang/physics`）">
+  <div class="task-head">
+    <span class="task-id">PHY02</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">实现 3 个物理 Lit Web Components（`edu-phy-kinematics` / `edu-phy-circuit` / `edu-phy-optics`），支持 `interactive` / `demo`、课堂步进、深色/亮色/投影主题与 `data-classroom` 投影放大。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="phy03 产出物理离线微课示例（`examples/physics-lessons.*`）、官网多学科接入、edge 断网回归与独立 `edu-physics` skill（`.agents/skills/edu-physics/skill.md`）。 阶段 h：第四学科建设——初中/高中物理（`@cleverfengliang/physics`）">
+  <div class="task-head">
+    <span class="task-id">PHY03</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">产出物理离线微课示例（`examples/physics-lessons.*`）、官网多学科接入、Edge 断网回归与独立 `edu-physics` Skill（`.agents/skills/edu-physics/SKILL.md`）。</p>
+</article></div>
+</section>
 
     <section class="history-card">
       <div class="next-label">交接与里程碑历史（最新在先）</div>
-      <ul><li>2026-12-21 · WEB03 完成。为 `edu-math-simpson`、`edu-tech-structure`、`edu-tech-workflow` 补齐课堂模式步进接口（`frame` / `seek` / `play` / `pause`），在 [corridor.ts](../corridor.ts) 新增第 V 展厅「跨学科实验」，在 [art.ts](../art.ts)、[lesson.ts](../lesson.ts)、[index.html](../index.html)、[main.ts](../main.ts) 接入数学 3 件与通用技术 2 件（总计 31 实验台）并新增「全学科 / 信息科技 / 数学 / 通用技术」筛选；[browser.mjs](../tests/browser.mjs) 更新为全库 31 项多宽度与课堂模式回归，`pnpm verify` 全部通过。</li>
+      <ul><li>2026-12-21 · PHY02 &amp; PHY03 完成。新增物理设计令牌 [tokens.ts](../packages/physics/src/tokens.ts) 与 3 个 Lit Web Components：[kinematics-panel.ts](../packages/physics/src/kinematics-panel.ts)（`edu-phy-kinematics`）、[circuit-panel.ts](../packages/physics/src/circuit-panel.ts)（`edu-phy-circuit`）、[optics-panel.ts](../packages/physics/src/optics-panel.ts)（`edu-phy-optics`）；产出物理离线微课 [physics-lessons.html](../examples/physics-lessons.html)、[physics-lessons.ts](../examples/physics-lessons.ts)（`dist/demos/physics-lessons.html`，零外链、零 Three.js）；新建独立 [edu-physics Skill](../.agents/skills/edu-physics/SKILL.md)；将 3 个物理实验接入官网 3D 长廊第 V 展厅与目录「物理」筛选（总计 34 实验台），[browser.mjs](../tests/browser.mjs) 全库 34 项课堂模式与断网 `file://` 回归及 `pnpm verify` 全部通过。阶段 H 物理首批 3 件全部完成。</li>
+<li>2026-12-21 · PHY01 完成。建立独立包 `@cleverfengliang/physics`（[packages/physics/package.json](../packages/physics/package.json)，零 Three.js 依赖、与信息科技/数学/通用技术包隔离），实现运动学、闭合电路、几何光学 3 个纯函数内核 [kinematics.ts](../packages/physics/src/kinematics.ts)、[circuit.ts](../packages/physics/src/circuit.ts)、[optics.ts](../packages/physics/src/optics.ts) 及严格契约 [contracts.ts](../packages/physics/src/contracts.ts)，补齐 4 组反例与契约单元测试 [physics-kernel.mjs](../tests/physics-kernel.mjs) 并接入 `pnpm test` 与 `pnpm test:physics`，`pnpm verify` 全量通过。下一项 `PHY02` 实现 3 个物理 Lit Web Components。</li>
+<li>2026-12-21 · 阶段 H 立项并完成 `PHY00`：产出 [物理教材调研与抽象组件规划](textbooks/physics.md)（覆盖力/电/光/波 5 件抽象组件图谱与 3 类可复用物理视图边界）并冻结 [物理首批 3 件规格](specs/physics-v1.md)（`edu-phy-kinematics`、`edu-phy-circuit`、`edu-phy-optics`），明确零 Three.js 与独立包边界。下一项 `PHY01` 实现物理包骨架、纯函数内核与反例测试。</li>
+<li>2026-12-21 · WEB03 完成。为 `edu-math-simpson`、`edu-tech-structure`、`edu-tech-workflow` 补齐课堂模式步进接口（`frame` / `seek` / `play` / `pause`），在 [corridor.ts](../corridor.ts) 新增第 V 展厅「跨学科实验」，在 [art.ts](../art.ts)、[lesson.ts](../lesson.ts)、[index.html](../index.html)、[main.ts](../main.ts) 接入数学 3 件与通用技术 2 件（总计 31 实验台）并新增「全学科 / 信息科技 / 数学 / 通用技术」筛选；[browser.mjs](../tests/browser.mjs) 更新为全库 31 项多宽度与课堂模式回归，`pnpm verify` 全部通过。</li>
 <li>2026-12-21 · TCH02 &amp; TCH03 完成。新增通用技术设计令牌 [tokens.ts](../packages/tech/src/tokens.ts) 与 2 个 Lit Web Components：[structure-panel.ts](../packages/tech/src/structure-panel.ts)（`edu-tech-structure`）、[workflow-panel.ts](../packages/tech/src/workflow-panel.ts)（`edu-tech-workflow`）；产出离线微课 [tech-lessons.html](../examples/tech-lessons.html)、[tech-lessons.ts](../examples/tech-lessons.ts) 并接入 `pnpm build` / `pnpm build:tech-demos`（产出无外链、零 Three.js 的 `dist/demos/tech-lessons.html`）；新建独立 [edu-tech Skill](../.agents/skills/edu-tech/SKILL.md)；在 [browser.mjs](../tests/browser.mjs) 拦截非 `file:` 请求验证结构稳定/倾倒反例与关键路径/非关键工序缩短反例，`pnpm verify` 全量通过。阶段 G 通用技术首批 2 件全部完成。</li>
 <li>2026-12-21 · 阶段 G 立项并完成 `TCH00` 与 `TCH01`：按 `XS01` 优先级 #2 冻结 [通用技术首批 2 件组件规格](specs/tech-v1.md)，建立独立包 `@cleverfengliang/tech`（[packages/tech/package.json](../packages/tech/package.json)，零 Three.js 依赖、与信息科技及数学包隔离），实现结构稳定性与关键路径纯函数内核 [structure.ts](../packages/tech/src/structure.ts)、[workflow.ts](../packages/tech/src/workflow.ts) 及严格契约 [contracts.ts](../packages/tech/src/contracts.ts)，补齐 3 组反例与契约单元测试 [tech-kernel.mjs](../tests/tech-kernel.mjs) 并接入 `pnpm test` 与 `pnpm test:tech`。下一项 `TCH02` 实现 2 个通用技术 Lit Web Components。</li>
 <li>2026-12-21 · MTH03 完成。新增数学离线微课 [math-lessons.html](../examples/math-lessons.html)、[math-lessons.ts](../examples/math-lessons.ts)（集成大数定律/辛普森悖论/函数切线 3 节实验），接入 `pnpm build` / `pnpm build:math-demos` 产出无外链、零 Three.js 的 `dist/demos/math-lessons.html`；新建独立 [edu-math Skill](../.agents/skills/edu-math/SKILL.md)（标注本地候选包）；在 [browser.mjs](../tests/browser.mjs) 拦截非 `file:` 请求验证 3 个数学组件反例切换与 `pnpm verify` 全量通过。阶段 F 数学首批 3 件全部完成。</li>

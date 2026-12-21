@@ -32,6 +32,9 @@ const sources: Record<string, string> = {
   "math-function": "数学 · 函数与导数",
   "tech-structure": "通用技术 必修2 第1单元",
   "tech-workflow": "通用技术 必修2 第2单元",
+  "phy-kinematics": "物理 机械运动 / 必修1",
+  "phy-circuit": "物理 欧姆定律 / 必修3",
+  "phy-optics": "物理 透镜 / 选修1",
 };
 
 const examples: Record<string, [string, string, string]> = {
@@ -189,6 +192,21 @@ const examples: Record<string, [string, string, string]> = {
     "观察并行流程的总工期与关键路径 T1 → T2 → T4。",
     "把非关键工序 T3 从 3 分钟缩短到 1 分钟，总工期变了吗？",
     "对比串行流程 22 分钟，体会并行优化对缩短工期的决定作用。",
+  ],
+  "phy-kinematics": [
+    "观察初速度 8 m/s、加速度 -2 m/s² 的 x-t 与 v-t 图像联动。",
+    "当 t=4 s 速度降为 0 时，加速度也同时变成 0 了吗？",
+    "继续走到 t=8 s，比较位移归零与总路程 32 m 的差异。",
+  ],
+  "phy-circuit": [
+    "闭合电路内阻 r=4 Ω 时，观察 R1=4 Ω 对应的输出功率。",
+    "如果把外电阻 R1 从 4 Ω 继续增大到 20 Ω，输出功率会变得更大吗？",
+    "切换至并联拓扑，验证总电阻严格小于任一支路电阻。",
+  ],
+  "phy-optics": [
+    "观察物距 u=20 cm、焦距 f=10 cm 时的倒立等大实像光路。",
+    "如果把下半个凸透镜遮住，光屏上是不是只能看到半个像？",
+    "将物距调到 u=f=10 cm，观察出射光平行不成像的临界状态。",
   ],
 };
 

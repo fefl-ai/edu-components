@@ -1,6 +1,7 @@
 import { register2D } from "./packages/it/src/index";
 import { registerMath } from "./packages/math/src/index";
 import { registerTech } from "./packages/tech/src/index";
+import { registerPhysics } from "./packages/physics/src/index";
 import {
   DEFAULT_LINKED_RECORDS,
   DEFAULT_CLUSTER_POINTS,
@@ -20,6 +21,7 @@ import { CORRIDOR_ROOMS, mountCorridor } from "./corridor";
 register2D();
 registerMath();
 registerTech();
+registerPhysics();
 const entries = [
   [
     "signal",
@@ -269,6 +271,30 @@ const entries = [
     "#f3f0ff",
     "#5f3dc4",
   ],
+  [
+    "phy-kinematics",
+    "运动图像与匀变速联动",
+    "x-t 与 v-t 图像联动，直击折返点加速度反例。",
+    "观察 t=4s 速度为 0 时加速度仍为 -2 m/s²，再到 t=8s 对比位移与路程。",
+    "#e7f5ff",
+    "#1864ab",
+  ],
+  [
+    "phy-circuit",
+    "闭合电路与最大功率",
+    "串/并联与闭合电路内阻分压、R=r 最大输出功率。",
+    "对比 R1=4Ω 与 R1=20Ω 的输出功率，验证外电阻越大功率未必越大。",
+    "#fff1e6",
+    "#c2560a",
+  ],
+  [
+    "phy-optics",
+    "透镜成像与半透遮挡",
+    "薄凸透镜光路联动，击穿半透遮挡成半像错觉。",
+    "开启「遮挡下半个透镜」观察像依然完整但亮度减半，再试 u=f 不成像。",
+    "#e6fcf5",
+    "#099268",
+  ],
 ].map(([name, title, desc, hint, bg, color], i) => ({
   name,
   title,
@@ -278,7 +304,13 @@ const entries = [
   color,
   tag: "edu-" + name,
   group: i >= 23 && i < 26 ? 2 : 1,
-  subject: name.startsWith("math-") ? "math" : name.startsWith("tech-") ? "tech" : "it",
+  subject: name.startsWith("math-")
+    ? "math"
+    : name.startsWith("tech-")
+      ? "tech"
+      : name.startsWith("phy-")
+        ? "physics"
+        : "it",
 }));
 const el = (id: string) => document.getElementById(id)!;
 el("lab-count").textContent = String(entries.length);
@@ -456,6 +488,9 @@ const GRADE_MAP: Record<string, string[]> = {
   "math-function": ["junior", "senior"],
   "tech-structure": ["senior"],
   "tech-workflow": ["senior"],
+  "phy-kinematics": ["junior", "senior"],
+  "phy-circuit": ["junior", "senior"],
+  "phy-optics": ["junior", "senior"],
 };
 
 const search = document.querySelector<HTMLInputElement>('input[type="search"]')!;
@@ -632,13 +667,21 @@ async function route() {
                                                       ? ["/structure", "registerTechStructure"]
                                                       : it.name === "tech-workflow"
                                                         ? ["/workflow", "registerTechWorkflow"]
-                                                        : ["", "register2D"];
+                                                        : it.name === "phy-kinematics"
+                                                          ? ["/kinematics", "registerPhysicsKinematics"]
+                                                          : it.name === "phy-circuit"
+                                                            ? ["/circuit", "registerPhysicsCircuit"]
+                                                            : it.name === "phy-optics"
+                                                              ? ["/optics", "registerPhysicsOptics"]
+                                                              : ["", "register2D"];
   const pkg =
     it.subject === "math"
       ? "@cleverfengliang/math"
       : it.subject === "tech"
         ? "@cleverfengliang/tech"
-        : "@cleverfengliang/it";
+        : it.subject === "physics"
+          ? "@cleverfengliang/physics"
+          : "@cleverfengliang/it";
   const input = {
     version: 1,
     id: it.name,
@@ -720,7 +763,13 @@ async function route() {
                                                                 { id: "T4", label: "总装调试", duration: 5, deps: ["T2", "T3"] },
                                                               ],
                                                             }
-                                                          : {},
+                                                          : it.name === "phy-kinematics"
+                                                            ? { v0: 8, a: -2, duration: 10, t: 4 }
+                                                            : it.name === "phy-circuit"
+                                                              ? { topology: "closed", emf: 12, internalR: 4, r1: 4, r2: 10 }
+                                                              : it.name === "phy-optics"
+                                                                ? { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false }
+                                                                : {},
   };
   el("snippet").textContent =
     `${is3D ? "// 需要 three 0.180.0 和 WebGL2\n" : ""}import { ${register} } from '${pkg}${path}'

@@ -245,5 +245,22 @@ export function art(id: string) {
       rect(104, 32, 86, 24, "T2 10m") +
       rect(104, 70, 52, 24, "T3 3m") +
       rect(198, 32, 50, 24, "T4 5m");
+  if (id === "phy-kinematics")
+    drawing =
+      line("M32 108Q110 24 188 108") +
+      line("M148 36L244 104").replace("currentColor", "#0ea5e9") +
+      dot(110, 66, 5);
+  if (id === "phy-circuit")
+    drawing =
+      rect(44, 36, 76, 32, "E, r") +
+      rect(152, 36, 84, 32, "R_外") +
+      line("M82 68V98H194V68") +
+      rect(96, 86, 88, 26, "Pmax: R=r");
+  if (id === "phy-optics")
+    drawing =
+      line("M28 74H252").replace('stroke-width="2.3"', 'stroke-width="1.3" opacity=".35"') +
+      `<ellipse cx="140" cy="74" rx="8" ry="44" fill="none" stroke="currentColor" stroke-width="2.2"/>` +
+      line("M64 74V44M216 74V104") +
+      line("M64 44H140L216 104").replace("currentColor", "#f59e0b");
   return `<svg viewBox="0 0 280 148" aria-hidden="true">${drawing}</svg>`;
 }
