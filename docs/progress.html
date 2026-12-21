@@ -105,7 +105,7 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-21T10:17:12.630Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-21T10:26:49.427Z）</div>
     </header>
 
     <div class="summary-grid">
@@ -132,7 +132,7 @@
       <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- museum-3d.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- main.ts museum-3d.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
@@ -813,7 +813,8 @@
 <li>2026-12-21 · 首页与详情页交互结构升级完成。首页新增「`3D 长廊` / `实时 3D 沙盘`」双模式切换（可直接拖拽旋转并切换 5 个实时 Three.js 3D 实验，一键直达完整实验台）；详情页 25 件 IT 组件升级为真实「`左右分屏` / `2D 实验台` / `3D 全景`」布局切换并持久化 `localStorage` 偏好；实拍检查后将 `scenes-3d.ts` 默认相机拉远至 `[0, 5.2, 11.8]` 并限定首页沙盘高度 `clamp(380px, 60vh, 520px)` 消除窄分屏裁边。</li>
 <li>2026-12-21 · 3D 科学美术馆上线。新增 [museum-3d.ts](../museum-3d.ts)，在首页新增全屏「`3D 美术馆`」漫游模式（圆形穹顶大厅、中央全息晶体雕塑、4 大学科射灯分厅、15 座带玻璃罩与聚光光锥的动态微缩 3D 展台）；支持 `WASD`/方向键自由走动、鼠标拖拽环顾、滚轮前进后退、点击展台平滑飞近看铭牌并直达实验台、底部展区一键瞬移。已实拍大厅与数学厅零报错渲染，并微调展区瞬移相机距离以便一次看全多座展台。</li>
 <li>2026-12-21 · 将「`3D 美术馆`」设为首页默认体验：[index.html](../index.html) 默认显示 `#museum-home` 并高亮 `mode-museum`；[main.ts](../main.ts) 在进入首页时自动调用 `openMuseum()`，并将初始 `void route()` 移至底部避免 TDZ 时序问题。保留 `3D 长廊` 与 `实时 3D 沙盘` 一键切换。</li>
-<li>2026-12-21 · 3D 科学美术馆 PBR 质感升级完成（[museum-3d.ts](../museum-3d.ts)）：接入 `RoomEnvironment` 金属/玻璃真实环境反射贴图、程序化水磨石拼缝 PBR 地板、弧形外墙 + 12 根拉丝柱拱向发光天窗、浮游微光尘埃、三层烤漆大理石黄铜展座、高精度虹彩 `TorusKnot` 中心雕塑与玻璃展罩顶环；实拍确认质感大幅提升，并进一步收细尘埃尺寸与拉远展区瞬移视角。</li></ul>
+<li>2026-12-21 · 3D 科学美术馆 PBR 质感升级完成（[museum-3d.ts](../museum-3d.ts)）：接入 `RoomEnvironment` 金属/玻璃真实环境反射贴图、程序化水磨石拼缝 PBR 地板、弧形外墙 + 12 根拉丝柱拱向发光天窗、浮游微光尘埃、三层烤漆大理石黄铜展座、高精度虹彩 `TorusKnot` 中心雕塑与玻璃展罩顶环；实拍确认质感大幅提升，并进一步收细尘埃尺寸与拉远展区瞬移视角。</li>
+<li>2026-12-21 · 3D 美术馆展台居中交互弹窗与程序化 PBR 贴图完成。点击展台后在屏幕中央弹出大尺寸毛玻璃 `#museum-modal`（移出 `#museum-home` 层叠上下文以高于顶部切换栏），弹窗内直接挂载真实可交互组件（数学/物理/技术 8 件与 `edu-sorter` 为完整组件，其余 IT 展品为大尺寸 `mountIt3DStage` 3D 互动舞台），支持 `关闭 ×` / `Esc` / 遮罩关闭并自动释放 WebGL；同时为 [museum-3d.ts](../museum-3d.ts) 新增 6 套离线程序化 PBR 纹理（拉丝金属、PCB 电路板、玻璃刻度、传送带防滑纹、碳纤维斜纹、大理石展台纹）。已实拍确认零报错渲染。</li></ul>
     </section>
   </div>
 

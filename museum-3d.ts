@@ -32,8 +32,139 @@ const SUBJECT_CSS = {
   tech: "#34d399",
 };
 
+/** 生成离线程序化 PBR 纹理集合（零外部请求，全部 CanvasTexture）。 */
+function makeProceduralTextures() {
+  const mk = (w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, srgb = true) => {
+    const cv = document.createElement("canvas");
+    cv.width = w;
+    cv.height = h;
+    draw(cv.getContext("2d")!);
+    const tex = new T.CanvasTexture(cv);
+    tex.wrapS = tex.wrapT = T.RepeatWrapping;
+    if (srgb) tex.colorSpace = T.SRGBColorSpace;
+    return tex;
+  };
+
+  // 1. 拉丝金属纹理（导轨、路由器、机械臂）
+  const brushedMetal = mk(256, 256, (c) => {
+    c.fillStyle = "#64748b";
+    c.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y++) {
+      const v = 90 + ((y * 37) % 45);
+      c.fillStyle = `rgb(${v},${v + 8},${v + 18})`;
+      c.fillRect(0, y, 256, 1);
+    }
+    c.strokeStyle = "rgba(255,255,255,0.16)";
+    c.lineWidth = 2;
+    c.strokeRect(2, 2, 252, 252);
+  });
+
+  // 2. PCB 电路板纹理（闭合电路、CPU、闭环控制）
+  const pcb = mk(256, 256, (c) => {
+    c.fillStyle = "#062c2b";
+    c.fillRect(0, 0, 256, 256);
+    c.strokeStyle = "rgba(45, 212, 191, 0.45)";
+    c.lineWidth = 3;
+    for (let i = 16; i < 256; i += 32) {
+      c.beginPath();
+      c.moveTo(i, 0);
+      c.lineTo(i, 128);
+      c.lineTo(i + 24, 152);
+      c.lineTo(i + 24, 256);
+      c.stroke();
+    }
+    c.fillStyle = "#d4b476";
+    for (let i = 16; i < 256; i += 32) {
+      for (let j = 24; j < 256; j += 48) {
+        c.beginPath();
+        c.arc(i, j, 4, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+  });
+
+  // 3. 科学玻璃刻度纹理（辛普森量筒、柱塔）
+  const graduated = mk(256, 256, (c) => {
+    c.clearRect(0, 0, 256, 256);
+    c.strokeStyle = "rgba(241, 245, 249, 0.72)";
+    for (let y = 16; y < 248; y += 16) {
+      const major = y % 48 === 0;
+      c.lineWidth = major ? 3 : 1.5;
+      c.beginPath();
+      c.moveTo(0, y);
+      c.lineTo(major ? 64 : 34, y);
+      c.stroke();
+    }
+  });
+
+  // 4. 传送带防滑条纹（智能分拣、运动学轨道）
+  const belt = mk(256, 256, (c) => {
+    c.fillStyle = "#1e293b";
+    c.fillRect(0, 0, 256, 256);
+    c.fillStyle = "#334155";
+    for (let x = 0; x < 256; x += 24) {
+      c.fillRect(x, 0, 10, 256);
+    }
+    c.fillStyle = "#f59e0b";
+    c.fillRect(0, 0, 256, 14);
+    c.fillRect(0, 242, 256, 14);
+  });
+
+  // 5. 碳纤维斜纹（结构桁架、安全锁）
+  const carbon = mk(128, 128, (c) => {
+    c.fillStyle = "#1e293b";
+    c.fillRect(0, 0, 128, 128);
+    c.fillStyle = "#334155";
+    for (let y = 0; y < 128; y += 16) {
+      for (let x = 0; x < 128; x += 16) {
+        if ((x + y) % 32 === 0) c.fillRect(x, y, 8, 8);
+      }
+    }
+  });
+
+  // 6. 大理石展台细腻纹理
+  const marble = mk(256, 256, (c) => {
+    c.fillStyle = "#0f172a";
+    c.fillRect(0, 0, 256, 256);
+    c.strokeStyle = "rgba(148, 163, 184, 0.14)";
+    for (let i = 0; i < 18; i++) {
+      c.lineWidth = 1 + (i % 3);
+      c.beginPath();
+      c.moveTo((i * 41) % 256, 0);
+      c.bezierCurveTo(60, 80 + i * 7, 190, 140 - i * 5, (i * 73) % 256, 256);
+      c.stroke();
+    }
+  });
+
+  return { brushedMetal, pcb, graduated, belt, carbon, marble };
+}
+
+let TEX_CACHE: ReturnType<typeof makeProceduralTextures> | null = null;
+function getTex() {
+  if (!TEX_CACHE) TEX_CACHE = makeProceduralTextures();
+  return TEX_CACHE;
+}
+
 function matStd(color: number, emissive = 0, emissiveIntensity = 0, roughness = 0.28, metalness = 0.25) {
   return new T.MeshStandardMaterial({ color, emissive, emissiveIntensity, roughness, metalness });
+}
+
+function matTex(
+  map: T.CanvasTexture,
+  color = 0xffffff,
+  roughness = 0.34,
+  metalness = 0.45,
+  emissive = 0,
+  emissiveIntensity = 0,
+) {
+  return new T.MeshStandardMaterial({
+    map,
+    color,
+    roughness,
+    metalness,
+    emissive,
+    emissiveIntensity,
+  });
 }
 
 function addBox(g: T.Group, w: number, h: number, d: number, color: number, x: number, y: number, z: number, ei = 0.28) {
@@ -71,11 +202,12 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     subject: "math",
     pos: [-4.2, -9.5],
     build: (g, c) => {
-      const c1 = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.38, 16, 1, true), new T.MeshPhysicalMaterial({ color: c, transparent: true, opacity: 0.35, side: T.DoubleSide }));
+      const tx = getTex();
+      const c1 = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.38, 24, 1, true), new T.MeshPhysicalMaterial({ color: c, map: tx.graduated, transparent: true, opacity: 0.72, roughness: 0.08, side: T.DoubleSide }));
       c1.position.set(-0.48, 0.22, -0.15);
-      const c2 = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.95, 16, 1, true), new T.MeshPhysicalMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.35, side: T.DoubleSide }));
+      const c2 = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.95, 24, 1, true), new T.MeshPhysicalMaterial({ color: 0xf59e0b, map: tx.graduated, transparent: true, opacity: 0.72, roughness: 0.08, side: T.DoubleSide }));
       c2.position.set(-0.08, 0.5, -0.15);
-      const c3 = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.72, 18, 1, true), new T.MeshPhysicalMaterial({ color: 0xef4444, transparent: true, opacity: 0.32, side: T.DoubleSide }));
+      const c3 = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.72, 24, 1, true), new T.MeshPhysicalMaterial({ color: 0xef4444, map: tx.graduated, transparent: true, opacity: 0.68, roughness: 0.08, side: T.DoubleSide }));
       c3.position.set(0.38, 0.38, 0.12);
       g.add(c1, c2, c3);
       const balls: T.Mesh[] = [];
@@ -147,13 +279,17 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     subject: "physics",
     pos: [-12.2, 0],
     build: (g, c) => {
+      const tx = getTex();
+      const board = new T.Mesh(new T.BoxGeometry(1.32, 0.08, 0.98), matTex(tx.pcb, 0xffffff, 0.38, 0.35));
+      board.position.y = 0.08;
+      g.add(board);
       const curve = new T.CatmullRomCurve3([
         new T.Vector3(-0.55, 0.25, 0.42),
         new T.Vector3(-0.55, 0.25, -0.42),
         new T.Vector3(0.55, 0.25, -0.42),
         new T.Vector3(0.55, 0.25, 0.42),
       ], true);
-      g.add(new T.Mesh(new T.TubeGeometry(curve, 36, 0.03, 8, true), matStd(0x64748b)));
+      g.add(new T.Mesh(new T.TubeGeometry(curve, 36, 0.032, 10, true), matTex(tx.brushedMetal, 0xd4b476, 0.25, 0.85)));
       addBox(g, 0.28, 0.22, 0.22, c, 0, 0.3, -0.42, 0.65);
       const dots = Array.from({ length: 6 }, () => addBall(g, 0.055, 0x2dd4bf, 0, 0.25, 0, 0.9));
       return (sec) => dots.forEach((d, i) => curve.getPointAt((i / 6 + sec * 0.28) % 1, d.position));
@@ -167,8 +303,13 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     subject: "physics",
     pos: [-11.5, 4.2],
     build: (g, c) => {
-      addBox(g, 1.35, 0.07, 0.35, 0x475569, 0, 0.14, 0, 0.1);
-      const car = addBox(g, 0.28, 0.16, 0.22, c, 0, 0.26, 0, 0.6);
+      const tx = getTex();
+      const rail = new T.Mesh(new T.BoxGeometry(1.38, 0.08, 0.4), matTex(tx.belt, 0xffffff, 0.45, 0.35));
+      rail.position.y = 0.14;
+      g.add(rail);
+      const car = new T.Mesh(new T.BoxGeometry(0.3, 0.16, 0.24), matTex(tx.brushedMetal, c, 0.24, 0.72, c, 0.32));
+      car.position.set(0, 0.26, 0);
+      g.add(car);
       return (sec) => { car.position.x = Math.sin(sec * 1.4) * 0.52; };
     },
   },
@@ -182,8 +323,11 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     subject: "it",
     pos: [11.5, -4.2],
     build: (g, c) => {
+      const tx = getTex();
       const hub = new T.Vector3(0, 0.45, 0);
-      addBox(g, 0.26, 0.18, 0.26, 0x0ea5e9, 0, 0.45, 0, 0.55);
+      const router = new T.Mesh(new T.BoxGeometry(0.32, 0.2, 0.32), matTex(tx.brushedMetal, 0x0ea5e9, 0.24, 0.78, 0x0ea5e9, 0.35));
+      router.position.set(0, 0.45, 0);
+      g.add(router);
       const nodes = [new T.Vector3(-0.55, 0.42, -0.35), new T.Vector3(0.55, 0.42, -0.35), new T.Vector3(-0.55, 0.42, 0.35), new T.Vector3(0.55, 0.42, 0.35)];
       nodes.forEach((n) => { addRod(g, hub, n, 0x64748b, 0.018); addBall(g, 0.08, c, n.x, n.y, n.z, 0.55); });
       const pkt = addBall(g, 0.055, 0xf59e0b, 0, 0.45, 0, 0.9);
@@ -222,8 +366,12 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     subject: "it",
     pos: [11.5, 4.2],
     build: (g, c) => {
+      const tx = getTex();
+      const base = new T.Mesh(new T.BoxGeometry(1.38, 0.06, 0.42), matTex(tx.carbon, 0xffffff, 0.4, 0.45));
+      base.position.set(0, 0.08, 0);
+      g.add(base);
       const bars = [0, 1, 0, 1, 1, 0, 1, 0].map((b, i) =>
-        addBox(g, 0.11, b ? 0.62 : 0.18, 0.18, b ? c : 0x475569, (i - 3.5) * 0.16, (b ? 0.62 : 0.18) / 2 + 0.08, 0, b ? 0.65 : 0.05),
+        addBox(g, 0.11, b ? 0.62 : 0.18, 0.18, b ? c : 0x475569, (i - 3.5) * 0.16, (b ? 0.62 : 0.18) / 2 + 0.11, 0, b ? 0.65 : 0.05),
       );
       return (sec) => bars.forEach((b, i) => { b.position.y += Math.sin(sec * 2 + i) * 0.0005; });
     },
@@ -236,9 +384,16 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     subject: "it",
     pos: [8.4, -7.2],
     build: (g, c) => {
-      addBox(g, 1.25, 0.12, 0.42, 0x334155, 0, 0.2, 0, 0.1);
-      addBox(g, 0.24, 0.55, 0.14, c, 0, 0.45, -0.18, 0.4);
-      const box = addBox(g, 0.22, 0.22, 0.22, 0xf59e0b, -0.4, 0.37, 0, 0.6);
+      const tx = getTex();
+      const conv = new T.Mesh(new T.BoxGeometry(1.32, 0.12, 0.48), matTex(tx.belt, 0xffffff, 0.5, 0.3));
+      conv.position.set(0, 0.2, 0);
+      g.add(conv);
+      const arm = new T.Mesh(new T.BoxGeometry(0.24, 0.58, 0.14), matTex(tx.brushedMetal, c, 0.24, 0.75, c, 0.28));
+      arm.position.set(0, 0.46, -0.18);
+      g.add(arm);
+      const box = new T.Mesh(new T.BoxGeometry(0.24, 0.24, 0.24), matTex(tx.carbon, 0xf59e0b, 0.32, 0.45, 0xf59e0b, 0.32));
+      box.position.set(-0.4, 0.38, 0);
+      g.add(box);
       return (sec) => { box.position.x = ((sec * 0.5) % 1.1) - 0.55; };
     },
   },
@@ -280,8 +435,11 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     subject: "it",
     pos: [-8.4, 7.2],
     build: (g, c) => {
-      addBox(g, 0.46, 0.48, 0.34, 0x10b981, 0, 0.36, 0, 0.5);
-      const shackle = new T.Mesh(new T.TorusGeometry(0.16, 0.045, 8, 18, Math.PI), matStd(c, c, 0.55));
+      const tx = getTex();
+      const lock = new T.Mesh(new T.BoxGeometry(0.48, 0.48, 0.36), matTex(tx.carbon, 0x10b981, 0.3, 0.6, 0x10b981, 0.35));
+      lock.position.set(0, 0.36, 0);
+      g.add(lock);
+      const shackle = new T.Mesh(new T.TorusGeometry(0.16, 0.045, 10, 24, Math.PI), matTex(tx.brushedMetal, c, 0.2, 0.85, c, 0.35));
       shackle.position.set(0, 0.62, 0);
       g.add(shackle);
     },
@@ -311,9 +469,14 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     subject: "tech",
     pos: [2.8, 9.8],
     build: (g, c) => {
-      addBox(g, 0.35, 0.2, 0.22, c, -0.35, 0.22, -0.22, 0.35);
-      addBox(g, 0.65, 0.28, 0.22, 0xef4444, 0.05, 0.26, 0, 0.55);
-      addBox(g, 0.42, 0.2, 0.22, c, 0.32, 0.22, 0.22, 0.35);
+      const tx = getTex();
+      const b1 = new T.Mesh(new T.BoxGeometry(0.36, 0.2, 0.22), matTex(tx.carbon, c, 0.35, 0.45, c, 0.25));
+      b1.position.set(-0.35, 0.22, -0.22);
+      const b2 = new T.Mesh(new T.BoxGeometry(0.68, 0.28, 0.24), matTex(tx.brushedMetal, 0xef4444, 0.26, 0.65, 0xef4444, 0.45));
+      b2.position.set(0.05, 0.26, 0);
+      const b3 = new T.Mesh(new T.BoxGeometry(0.42, 0.2, 0.22), matTex(tx.carbon, c, 0.35, 0.45, c, 0.25));
+      b3.position.set(0.32, 0.22, 0.22);
+      g.add(b1, b2, b3);
     },
   },
 ];
@@ -683,7 +846,7 @@ export class ScienceMuseum3D {
       baseFoot.position.y = 0.07;
       const pedestal = new T.Mesh(
         new T.CylinderGeometry(0.95, 1.05, 0.92, 32),
-        new T.MeshStandardMaterial({ color: 0x111a2c, roughness: 0.2, metalness: 0.55 }),
+        matTex(getTex().marble, 0xffffff, 0.22, 0.55),
       );
       pedestal.position.y = 0.6;
       const topCap = new T.Mesh(

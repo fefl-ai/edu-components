@@ -613,6 +613,7 @@ async function route() {
     it = entries[i];
   if (!el("gallery").hidden) scroll = window.scrollY;
   if (it) {
+    closeMuseumModal();
     activeMuseum?.dispose();
     activeMuseum = undefined;
     museumPlaque.hidden = true;
@@ -953,6 +954,76 @@ const museumHome = el("museum-home");
 const sandboxHome = el("sandbox-home");
 const corridorSection = el("corridor-exhibition");
 const museumPlaque = el("museum-plaque");
+const museumModal = el("museum-modal");
+const mmBody = el("mm-body");
+let disposeModalContent: (() => void) | undefined;
+
+function closeMuseumModal() {
+  disposeModalContent?.();
+  disposeModalContent = undefined;
+  mmBody.replaceChildren();
+  museumModal.hidden = true;
+}
+
+async function openMuseumModal(
+  ex: { name: string; tag: string; title: string; desc: string; subject: "it" | "math" | "physics" | "tech" },
+  label: string,
+  color: string,
+) {
+  closeMuseumModal();
+  el("mm-card").style.setProperty("--mm-c", color);
+  el("mm-badge").textContent = `${label} · <${ex.tag}>`;
+  el("mm-title").textContent = ex.title;
+  el("mm-enter").setAttribute("href", "#" + ex.name);
+  museumModal.hidden = false;
+  museumPlaque.hidden = true;
+
+  if (ex.subject === "math" || ex.subject === "physics" || ex.subject === "tech") {
+    const comp = document.createElement(ex.tag);
+    mmBody.replaceChildren(comp);
+    disposeModalContent = () => {
+      (comp as HTMLElement & { dispose?: () => void }).dispose?.();
+    };
+    return;
+  }
+
+  if (ex.name === "sorter") {
+    mmBody.textContent = "正在加载三维分拣站…";
+    try {
+      (await import("./packages/it/src/sorter")).register3D();
+      const comp = document.createElement("edu-sorter");
+      mmBody.replaceChildren(comp);
+      disposeModalContent = () => {
+        (comp as HTMLElement & { dispose?: () => void }).dispose?.();
+      };
+    } catch {
+      mmBody.textContent = "三维分拣站加载失败。";
+    }
+    return;
+  }
+
+  const box = document.createElement("div");
+  box.className = "mm-3d-box";
+  const desc = document.createElement("p");
+  desc.className = "mm-desc";
+  desc.textContent = `${ex.desc}（支持鼠标拖拽旋转、滚轮缩放；点击右上角「打开完整实验台」可联动 2D 参数面板。）`;
+  mmBody.replaceChildren(box, desc);
+  try {
+    const { mountIt3DStage } = await import("./packages/it/src/scenes-3d.ts");
+    const stage = mountIt3DStage(box, ex.tag, "dark");
+    if (stage) disposeModalContent = () => stage.dispose();
+  } catch {
+    box.textContent = "3D 预览需要 WebGL 支持。";
+  }
+}
+
+el("mm-close").addEventListener("click", closeMuseumModal);
+museumModal.addEventListener("click", (e) => {
+  if (e.target === museumModal) closeMuseumModal();
+});
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !museumModal.hidden) closeMuseumModal();
+});
 
 function setHomeMode(mode: "museum" | "corridor" | "sandbox") {
   currentHomeMode = mode;
@@ -968,6 +1039,7 @@ function setHomeMode(mode: "museum" | "corridor" | "sandbox") {
     disposeHomeSandbox = undefined;
   }
   if (mode !== "museum") {
+    closeMuseumModal();
     activeMuseum?.dispose();
     activeMuseum = undefined;
     museumPlaque.hidden = true;
@@ -988,12 +1060,7 @@ async function openMuseum() {
           museumPlaque.hidden = true;
           return;
         }
-        museumPlaque.style.setProperty("--plaque-c", SUBJECT_CSS[ex.subject]);
-        el("mp-subject").textContent = `${SUBJECT_LABEL[ex.subject]}展区 · <${ex.tag}>`;
-        el("mp-title").textContent = ex.title;
-        el("mp-desc").textContent = ex.desc;
-        el("mp-enter").setAttribute("href", "#" + ex.name);
-        museumPlaque.hidden = false;
+        void openMuseumModal(ex, SUBJECT_LABEL[ex.subject], SUBJECT_CSS[ex.subject]);
       },
     });
   } catch {
