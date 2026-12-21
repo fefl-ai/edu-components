@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>离线单文件课件模板 · Edu Components</title>
+    <style>
+      :root {
+        --bg: #050a14;
+        --surface: #0b1324;
+        --border: rgba(45, 212, 191, 0.24);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #2dd4bf;
+        --on-accent: #042f2e;
+      }
+      body[data-theme="light"] {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --border: #cbd5e1;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #0d9488;
+        --on-accent: #ffffff;
+      }
+      body[data-theme="projector"] {
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --border: #0f172a;
+        --text: #090d16;
+        --muted: #1e293b;
+        --accent: #0f766e;
+        --on-accent: #ffffff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.5;
+      }
+      .shell {
+        max-width: 960px;
+        margin: 0 auto;
+        padding: 20px 16px 32px;
+        display: grid;
+        gap: 14px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 14px 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+      }
+      .tools,
+      .presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      button {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        border-radius: 10px;
+        padding: 8px 14px;
+        min-height: 38px;
+        font-size: 14px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--on-accent);
+        border-color: var(--accent);
+        font-weight: 700;
+      }
+      #stage {
+        min-width: 0;
+      }
+      body[data-classroom="true"] button {
+        font-size: 16px;
+        min-height: 44px;
+      }
+    </style>
+  </head>
+  <body data-theme="dark" data-classroom="false">
+    <div class="shell">
+      <header>
+        <div>
+          <strong>二进制与奇偶校验（离线单文件模板）</strong>
+          <div style="font-size: 13px; color: var(--muted)">
+            无网 / 无 Node 教室电脑双击 <code>file://</code> 即可运行
+          </div>
+        </div>
+        <div class="presets">
+          <button id="preset-normal" type="button" aria-pressed="true">正常 8421</button>
+          <button id="preset-flip2" type="button" aria-pressed="false">双位翻转漏检反例</button>
+        </div>
+        <div class="tools">
+          <button id="btn-theme" type="button">主题：深色</button>
+          <button id="btn-classroom" type="button" aria-pressed="false">课堂大字号</button>
+        </div>
+      </header>
+      <div id="stage"></div>
+    </div>
+    <script type="module" src="/examples/offline-starter.ts"></script>
+  </body>
+</html>

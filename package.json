@@ -10,9 +10,12 @@
     "gate": "node scripts/work.mjs gate",
     "progress": "node scripts/work.mjs progress",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node preview.mjs",
-    "build:pages": "pnpm progress && tsc --noEmit && vite build --base=/edu-components/ && node preview.mjs && node scripts/pages.mjs",
-    "test": "node --experimental-strip-types --test tests/kernel.mjs tests/contracts.mjs && node tests/browser.mjs"
+    "build": "tsc --noEmit && vite build && node preview.mjs && node scripts/build-demos.mjs && node scripts/build-offline.mjs",
+    "build:demos": "node scripts/build-demos.mjs",
+    "build:offline": "node scripts/build-offline.mjs",
+    "build:pages": "pnpm progress && tsc --noEmit && vite build --base=/edu-components/ && node preview.mjs && node scripts/build-demos.mjs && node scripts/pages.mjs",
+    "test": "node --experimental-strip-types --test tests/kernel.mjs tests/contracts.mjs tests/skill-eval.mjs && node tests/browser.mjs",
+    "test:eval": "node --experimental-strip-types --test tests/skill-eval.mjs"
   },
   "devDependencies": {
     "vite": "^7.2.0",

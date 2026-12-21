@@ -6,4 +6,4 @@ await copyFile("docs/index.html", "dist/docs/index.html");
 await copyFile("docs/progress.html", "dist/docs/progress.html");
 await writeFile("dist/.nojekyll", "");
 
-console.log("GitHub Pages artifact ready: / and /docs/");
+console.log("GitHub Pages artifact ready: /, /docs/ and /demos/");

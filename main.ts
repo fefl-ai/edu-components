@@ -485,14 +485,6 @@ el("copy").onclick = async () => {
     el("copy").textContent = "请手动复制";
   }
 };
-el("share-link").onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(location.href);
-    el("share-link").textContent = "已复制链接";
-  } catch {
-    el("share-link").textContent = "请复制地址栏";
-  }
-};
 let disposeLesson: (() => void) | undefined;
 let revision = 0;
 let scroll = 0;
@@ -520,7 +512,6 @@ async function route() {
   el("next").textContent = next.title + " →";
   el("next").setAttribute("href", "#" + next.name);
   el("copy").textContent = "复制代码";
-  el("share-link").textContent = "复制 PPT 链接";
   document.querySelector("details")!.open = false;
   const is3D = it.name === "sorter";
   const [path, register] = is3D

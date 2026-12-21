@@ -47,7 +47,7 @@
     .bar-track {
       height: 10px; background: #e8ecf6; border-radius: 999px; overflow: hidden; margin-top: 10px;
     }
-    .bar-fill { height: 100%; background: var(--accent); width: 100%; }
+    .bar-fill { height: 100%; background: var(--accent); width: 98%; }
     .focus-grid {
       display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 22px;
     }
@@ -105,13 +105,13 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（D4 · 2026-12-21T01:51:10.846Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（FR01 · 2026-12-21T03:08:52.841Z）</div>
     </header>
 
     <div class="summary-grid">
       <div class="stat-card">
-        <div class="stat-num">100%</div>
-        <div class="stat-label">总体完成率（33 / 33）</div>
+        <div class="stat-num">98%</div>
+        <div class="stat-label">总体完成率（52 / 53）</div>
         <div class="bar-track"><div class="bar-fill"></div></div>
       </div>
       <div class="stat-card">
@@ -123,7 +123,7 @@
         <div class="stat-label">待办任务</div>
       </div>
       <div class="stat-card">
-        <div class="stat-num">0</div>
+        <div class="stat-num">1</div>
         <div class="stat-label">暂缓 / 阻塞</div>
       </div>
     </div>
@@ -132,18 +132,21 @@
       <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- main.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- examples/offline-starter.ts scripts/build-offline.mjs tests/browser.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
-    
+    <div class="blocked-card">
+  <div class="next-label">阻塞项（不阻塞本地组件建设，发布前解除）</div>
+  <ul><li><strong>REL02</strong>：发布 `@cleverfengliang/it@0.2.0`（需用户授权升级版本至 `0.2.0` 并执行 `npm publish` 后解除）：升级包版本号、完成 `pnpm verify`、`pnpm pack:it` 与 `pnpm test:host`，经用户明确授权后发布 npm 并同步更新 Skill 版本。</li></ul>
+</div>
 
     <div class="controls">
-      <button class="filter-btn is-active" data-filter="all">全部 (33)</button>
+      <button class="filter-btn is-active" data-filter="all">全部 (53)</button>
       <button class="filter-btn" data-filter="active">进行中 (0)</button>
       <button class="filter-btn" data-filter="todo">待办 (0)</button>
-      <button class="filter-btn" data-filter="done">已完成 (33)</button>
-      <button class="filter-btn" data-filter="blocked">阻塞 (0)</button>
+      <button class="filter-btn" data-filter="done">已完成 (52)</button>
+      <button class="filter-btn" data-filter="blocked">阻塞 (1)</button>
       <input class="search-input" id="searchInput" type="search" placeholder="搜索编号、组件或知识点..." />
     </div>
 
@@ -309,7 +312,7 @@
 <section class="cluster">
   <div class="cluster-head">
     <h2>阶段二 · 程序执行与编码族</h2>
-    <span class="cluster-stat">5 / 5 完成</span>
+    <span class="cluster-stat">12 / 12 完成</span>
   </div>
   <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="c01 实现 c 路径搜索台。验收：直达 9、经停 3+4 时选 7，断路明确不可达；非负权校验、边权编辑、松弛步骤和最短路径回溯一致，禁止负权输入；沉淀可编辑节点-边图画布候选视图。 阶段二 · 程序执行与编码族">
   <div class="task-head">
@@ -345,6 +348,55 @@
     <span class="badge badge-done">已完成</span>
   </div>
   <p class="task-text">实现 R 二进制与校验码实验台。验收：8421 位权开关与十/二/十六进制同步，支持奇偶校验、校验位及点阵纠错遮挡示意，翻转 1 位必报错、翻转 2 位演示漏检反例；复用 B01 位格/字节视图。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="d1 设计系统底座（`packages/it/src/tokens.ts`）：抽取语义色、字号阶梯、圆角、阴影与动效时长/缓动 `--edu-*` 变量（兼容亮色/深色/投影高对比），沉淀分组工具栏、分段按钮、统一滑块、状态横幅、图例与步进条样式，遵守 `prefers-reduced-motion`。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">D1</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">设计系统底座（`packages/it/src/tokens.ts`）：抽取语义色、字号阶梯、圆角、阴影与动效时长/缓动 `--edu-*` 变量（兼容亮色/深色/投影高对比），沉淀分组工具栏、分段按钮、统一滑块、状态横幅、图例与步进条样式，遵守 `prefers-reduced-motion`。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="d2-p1 试点重做 `edu-sort-search`：高度条可视化、交换弧线跳跃/flip 过渡、比较对脉冲、二分排除区间淡出与完成波浪，接入分组工具栏与图例。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">D2-P1</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">试点重做 `edu-sort-search`：高度条可视化、交换弧线跳跃/FLIP 过渡、比较对脉冲、二分排除区间淡出与完成波浪，接入分组工具栏与图例。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="d2-p2 试点重做 `edu-network`：修复节点文字溢出与画布上下留白，统一滑块与链路命名，增加分片数据包沿链路飞行与丢包动效、图例。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">D2-P2</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">试点重做 `edu-network`：修复节点文字溢出与画布上下留白，统一滑块与链路命名，增加分片数据包沿链路飞行与丢包动效、图例。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="d2-p3 试点重做 `edu-logic-cpu`：补齐 and/or/not/xor/半加器门电路符号与电平导线流动动画，以及取指-译码-执行 cpu 部件框图与总线数据流动画。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">D2-P3</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">试点重做 `edu-logic-cpu`：补齐 AND/OR/NOT/XOR/半加器门电路符号与电平导线流动动画，以及取指-译码-执行 CPU 部件框图与总线数据流动画。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="d2-all 动效推广与展示站细节修复：按自主提质计划先解决窄屏溢出与五个标杆课堂体验，再将设计系统与过程动效推广至其余 23 个组件（含二进制 3d 翻转/高亮、路径光点松弛、波形采样落点等），并修复首页页脚计数与离散波形分段按钮。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">D2-ALL</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">动效推广与展示站细节修复：按自主提质计划先解决窄屏溢出与五个标杆课堂体验，再将设计系统与过程动效推广至其余 23 个组件（含二进制 3D 翻转/高亮、路径光点松弛、波形采样落点等），并修复首页页脚计数与离散波形分段按钮。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="d3 课堂模式后续验收（画廊全库已接入，仍需按知识事件细化暂停点与核验教材来源）：一键全屏、大字号投影适配、翻页笔快捷键（空格/方向键）、步骤讲解提词卡、关键步提问暂停点与教材例题一键预设。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">D3</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">课堂模式后续验收（画廊全库已接入，仍需按知识事件细化暂停点与核验教材来源）：一键全屏、大字号投影适配、翻页笔快捷键（空格/方向键）、步骤讲解提词卡、关键步提问暂停点与教材例题一键预设。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="d4 获客展示与 `0.2.0` 发布（已按品牌竞调调整为轻量浏览站定位）：首页精彩片段轮播/卡片悬停预览、按学段筛选（已完成），移除手动 ppt 链接/嵌入代码拼装，收尾转入阶段 e。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">D4</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">获客展示与 `0.2.0` 发布（已按品牌竞调调整为轻量浏览站定位）：首页精彩片段轮播/卡片悬停预览、按学段筛选（已完成），移除手动 PPT 链接/嵌入代码拼装，收尾转入阶段 E。</p>
 </article></div>
 </section>
 <section class="cluster">
@@ -408,10 +460,122 @@
   <p class="task-text">实现 X 逻辑门与指令执行示意台。验收：支持与/或/非/异或门真值表与电平传播、半加器进位演示，以及冯·诺依曼取指-译码-执行周期步进回退；不重复 G01 高级语言短路语义。</p>
 </article></div>
 </section>
+<section class="cluster">
+  <div class="cluster-head">
+    <h2>阶段 D：视觉质感、动效与课堂模式升级</h2>
+    <span class="cluster-stat">5 / 5 完成</span>
+  </div>
+  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="deploy01 github pages 发布：主站根路径部署 vite 3d 组件长廊，`/docs/` 部署文档中心与研发进度看板；github actions 在 `main` 更新后自动构建并发布。 阶段 d：视觉质感、动效与课堂模式升级">
+  <div class="task-head">
+    <span class="task-id">DEPLOY01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">GitHub Pages 发布：主站根路径部署 Vite 3D 组件长廊，`/docs/` 部署文档中心与研发进度看板；GitHub Actions 在 `main` 更新后自动构建并发布。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="qfive 五个标杆按计算轨迹设置预测、揭晓、复盘，核验关键步骤和最终结果。 阶段 d：视觉质感、动效与课堂模式升级">
+  <div class="task-head">
+    <span class="task-id">QFIVE</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">五个标杆按计算轨迹设置预测、揭晓、复盘，核验关键步骤和最终结果。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="qclass 五个标杆课堂实验（排序、网络、cpu、knn、波形），验证快捷键、暂停提问、退出清理。 阶段 d：视觉质感、动效与课堂模式升级">
+  <div class="task-head">
+    <span class="task-id">QCLASS</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">五个标杆课堂实验（排序、网络、CPU、KNN、波形），验证快捷键、暂停提问、退出清理。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="qaudit 全库小屏及投影回归，核对契约说明；课堂试用与真实投影另记。 阶段 d：视觉质感、动效与课堂模式升级">
+  <div class="task-head">
+    <span class="task-id">QAUDIT</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">全库小屏及投影回归，核对契约说明；课堂试用与真实投影另记。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="qlesson 其余 21 个画廊实验逐项补齐引导问题、例题与快捷键回归。 阶段 d：视觉质感、动效与课堂模式升级">
+  <div class="task-head">
+    <span class="task-id">QLESSON</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">其余 21 个画廊实验逐项补齐引导问题、例题与快捷键回归。</p>
+</article></div>
+</section>
+<section class="cluster">
+  <div class="cluster-head">
+    <h2>阶段 E：AI Skill 生态与 0.2.x 质量深化</h2>
+    <span class="cluster-stat">7 / 8 完成</span>
+  </div>
+  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="web02 官网浏览定位精简：移除详情页「复制 ppt 链接」按钮及相关事件代码，保留分类、学段筛选、主题/课堂预览与简明 skill 入口说明，通过桌面与窄屏回归。 阶段 e：ai skill 生态与 0.2.x 质量深化">
+  <div class="task-head">
+    <span class="task-id">WEB02</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">官网浏览定位精简：移除详情页「复制 PPT 链接」按钮及相关事件代码，保留分类、学段筛选、主题/课堂预览与简明 Skill 入口说明，通过桌面与窄屏回归。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="sk01 升级 `edu-it` skill 至 `0.2.0` 规格：对齐设计系统主题（`dark`/`light`/`projector`）、26 个实验教材来源索引、反例触发词、推荐默认例题参数与宿主集成边界（暂不改写未发布版本号前标注待发布）。 阶段 e：ai skill 生态与 0.2.x 质量深化">
+  <div class="task-head">
+    <span class="task-id">SK01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">升级 `edu-it` Skill 至 `0.2.0` 规格：对齐设计系统主题（`dark`/`light`/`projector`）、26 个实验教材来源索引、反例触发词、推荐默认例题参数与宿主集成边界（暂不改写未发布版本号前标注待发布）。</p>
+</article>
+<article class="task-card status-blocked" data-status="blocked" data-search="rel02 发布 `@cleverfengliang/it@0.2.0`（需用户授权升级版本至 `0.2.0` 并执行 `npm publish` 后解除）：升级包版本号、完成 `pnpm verify`、`pnpm pack:it` 与 `pnpm test:host`，经用户明确授权后发布 npm 并同步更新 skill 版本。 阶段 e：ai skill 生态与 0.2.x 质量深化">
+  <div class="task-head">
+    <span class="task-id">REL02</span>
+    <span class="badge badge-blocked">阻塞</span>
+  </div>
+  <p class="task-text">发布 `@cleverfengliang/it@0.2.0`（需用户授权升级版本至 `0.2.0` 并执行 `npm publish` 后解除）：升级包版本号、完成 `pnpm verify`、`pnpm pack:it` 与 `pnpm test:host`，经用户明确授权后发布 npm 并同步更新 Skill 版本。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="dm01 端到端微课示例：产出 2–3 个由 ai + `edu-it` skill 集成的单页微课 demo（采样与混叠、网络分包与 ttl、查找对比），支持离线预览。 阶段 e：ai skill 生态与 0.2.x 质量深化">
+  <div class="task-head">
+    <span class="task-id">DM01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">端到端微课示例：产出 2–3 个由 AI + `edu-it` Skill 集成的单页微课 Demo（采样与混叠、网络分包与 TTL、查找对比），支持离线预览。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="tb01 多教材版本映射扩展与核验：在粤教必修1基础上补充主流版本（人教/教科/苏科等）章节号与术语对照，未核验项显式标注。 阶段 e：ai skill 生态与 0.2.x 质量深化">
+  <div class="task-head">
+    <span class="task-id">TB01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">多教材版本映射扩展与核验：在粤教必修1基础上补充主流版本（人教/教科/苏科等）章节号与术语对照，未核验项显式标注。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="ev01 建立 `edu-it` skill 选件评测集：沉淀 15–20 条真实教师中文提示词用例与可复核校验，覆盖选件准确率、契约通过率、反例覆盖率与可运行率。 阶段 e：ai skill 生态与 0.2.x 质量深化">
+  <div class="task-head">
+    <span class="task-id">EV01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">建立 `edu-it` Skill 选件评测集：沉淀 15–20 条真实教师中文提示词用例与可复核校验，覆盖选件准确率、契约通过率、反例覆盖率与可运行率。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="of01 离线单文件课件模板与宿主分发说明：验证无网/无 node 环境下 `file://` 双击可运行 2d 交互组件。 阶段 e：ai skill 生态与 0.2.x 质量深化">
+  <div class="task-head">
+    <span class="task-id">OF01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">离线单文件课件模板与宿主分发说明：验证无网/无 Node 环境下 `file://` 双击可运行 2D 交互组件。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="xs01 跨学科扩展可行性评估：仅在 `0.2.x` 稳定与 skill 评测达标后，评估第二个学科（物理/数学）的切入边界。 阶段 e：ai skill 生态与 0.2.x 质量深化">
+  <div class="task-head">
+    <span class="task-id">XS01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">跨学科扩展可行性评估：仅在 `0.2.x` 稳定与 Skill 评测达标后，评估第二个学科（物理/数学）的切入边界。</p>
+</article></div>
+</section>
 
     <section class="history-card">
       <div class="next-label">交接与里程碑历史（最新在先）</div>
-      <ul><li>2026-12-21 · D4 展示能力补齐：在 [index.html](../index.html) 与 [main.ts](../main.ts) 新增「全学段 / 小学 / 初中 / 高中」教材学段筛选及详情页「复制 PPT 链接」一键分享按钮。待用户授权后将包版本升至 `0.2.0` 并执行正式发布。</li>
+      <ul><li>2026-12-21 · 按用户决定从队列移除 `FR01`，并完成 `XS01` 跨学科扩展可行性评估（见 [跨学科扩展评估](cross-subject-eval.md)）：确立 5 条准入红线与独立分包/Skill 隔离原则，评估结论为优先推荐初中/高中数学（概率统计反例与函数联动，底座复用度最高），暂不铺开编码开发。至此阶段 E 全部可执行队列任务已清空。</li>
+<li>2026-12-21 · OF01 完成。新增最小 2D 离线课件模板 [offline-starter.html](../examples/offline-starter.html)、[offline-starter.ts](../examples/offline-starter.ts) 与通用单文件打包脚本 [build-offline.mjs](../scripts/build-offline.mjs)（自动校验无外链脚本、无 Three.js），接入 `pnpm build` / `pnpm build:offline`；更新 [宿主接入文档](integration.md) 与 [edu-it Skill](../.agents/skills/edu-it/SKILL.md) 离线交付说明；在 [browser.mjs](../tests/browser.mjs) 拦截全部非 `file:` 请求模拟完全断网教室环境，验证 `dist/demos/offline-starter.html` 双位翻转漏检反例与 `pnpm verify` 全量通过。下一项 `FR01` 真实课堂试用与反馈闭环。</li>
+<li>2026-12-21 · EV01 完成。新增 20 条真实教师中文提示词评测集 [skill-eval-cases.json](../tests/skill-eval-cases.json)（单组件 14 条、多组件组合 3 条、边界拒选 3 条，覆盖小学/初中/高中）、自动化校验脚本 [skill-eval.mjs](../tests/skill-eval.mjs)（接入 `pnpm test` 与 `pnpm test:eval`）及指标文档 [skill-eval.md](skill-eval.md)。静态基线校验与 `pnpm verify` 全部通过（真实大模型端到端实测另行按需记录）。下一项 `OF01` 离线单文件课件模板与宿主分发说明。</li>
+<li>2026-12-21 · TB01 完成。更新 [教材调研总览](textbooks/README.md) 同步 28 项组件状态并新增跨版本章节与术语对照表（粤教必修 1 标 `已核验`，人教中图/人教/教科/浙教/苏科未逐节核对项显式标 `[待核验]`），同步在 [edu-it Skill](../.agents/skills/edu-it/SKILL.md) 增补多教材表述别名索引。下一项 `EV01` 建立 `edu-it` Skill 选件评测集。</li>
+<li>2026-12-21 · Review 4 项改进完成：将 `Signal` 拆分为独立模块 [signal-panel.ts](../packages/it/src/signal-panel.ts) 供微课按需引入（保留 [index.ts](../packages/it/src/index.ts) 完整导出）；替换 [micro-lessons.ts](../examples/micro-lessons.ts) 中 `innerHTML` 拼接为安全 DOM 节点；将 `build-demos.mjs` 接入 `build:pages`；在 [browser.mjs](../tests/browser.mjs) 补齐 `edu-network` TTL=0 丢包与 `edu-sort-search` 二分比较次数断言及主题/大字号切换验证。</li>
+<li>2026-12-21 · DM01 完成。新增端到端微课源码 [micro-lessons.html](../examples/micro-lessons.html)、[micro-lessons.ts](../examples/micro-lessons.ts) 与离线单文件构建脚本 [build-demos.mjs](../scripts/build-demos.mjs)，接入 `pnpm build` 与 `tsconfig.json`，产出可 `file://` 直接打开的 `dist/demos/micro-lessons.html`（集成 `edu-signal` 采样与混叠、`edu-network` 分包与 TTL 丢包、`edu-sort-search` 顺序 vs 二分查找，含 `validateInput` 契约实时校验、深色/亮色/投影主题及课堂大字号切换）。Edge 无网 `file://` 回归与 `pnpm verify` 全部通过。下一项 `TB01` 多教材版本映射扩展与核验。</li>
+<li>2026-12-21 · SK01 完成。更新 [edu-it Skill](../.agents/skills/edu-it/SKILL.md) 对齐阶段 D 主题与投影模式（`theme=&quot;light&quot; | &quot;projector&quot;`、`data-classroom`、`--edu-*`、`refreshTheme()`）、26 个实验教材来源索引与高频反例触发对照，同时严守发布纪律保留 `@cleverfengliang/it@0.1.0` 安装基线（标注 `0.2.0` 随包生效）。下一项 `REL02` 标记 `[!]` 等待用户授权升版并发布 npm。</li>
+<li>2026-12-21 · WEB02 完成。移除 [index.html](../index.html) 与 [main.ts](../main.ts) 详情页「复制 PPT 链接」按钮及逻辑，在使用指南补充官网轻量浏览与 `edu-it` Skill 入口说明，并在 [browser.mjs](../tests/browser.mjs) 固化 `#share-link` 不存在的断言；`D4` 同步标记 `[x]` 收尾。</li>
+<li>2026-12-21 · 完成品牌竞调并明确产品定位：官网仅承担轻量浏览与效果预览，教师真实使用走 `edu-it` Skill。新增 [新一轮发展方案](plan-v2.md)，调整 `D4` 范围并拆解阶段 E 任务队列（`WEB02` → `SK01` → `REL02` → `DM01` → `TB01` → `EV01` → `OF01` → `FR01` → `XS01`）。</li>
+<li>2026-12-21 · D4 展示能力补齐：在 [index.html](../index.html) 与 [main.ts](../main.ts) 新增「全学段 / 小学 / 初中 / 高中」教材学段筛选及详情页「复制 PPT 链接」一键分享按钮。待用户授权后将包版本升至 `0.2.0` 并执行正式发布。</li>
 <li>2026-12-21 · D3 课堂模式核验完成。在 [lesson.ts](../lesson.ts) 补齐全部 26 个实验的教材来源标注（对齐 [教材调研总览](textbooks/README.md)）并在课堂顶栏呈现，全库 26 项关键步暂停提问、翻页笔快捷键、全屏与 720p 投影高度回归通过。转入 `D4` 获客展示与 `0.2.0` 准备。</li>
 <li>2026-12-21 · D2-ALL 完成。将 [index.ts](../packages/it/src/index.ts) 中 `Signal` 的离散波形选择由 0/1/2 滑块替换为「正弦波 / 三角波 / 方波」分段按钮并同步更新 [browser.mjs](../tests/browser.mjs)，完成 `D2-ALL` 收尾并转入 `D3` 课堂模式按知识事件细化暂停点与教材来源核验。</li>
 <li>2026-12-18 · DEPLOY01 完成。GitHub Pages 主站根路径改为 Vite 生产构建的 3D 无尽组件长廊，支持拖拽、滚轮、键盘、展品点击与目录抽屉；文档门户和进度看板迁至 `/docs/`。新增 Pages 构建脚本与 GitHub Actions 自动部署工作流，本地按 `/edu-components/` 子路径验证 3D Canvas 实际渲染、文档入口与移动端布局，无页面错误或横向溢出。</li>
@@ -423,18 +587,6 @@
 <li>2026-12-18 · QLESSON 26 个实验可载入自拟例题，Edge 逐项验证第二步提问、前后步进与退出，五例题额外验证自动暂停和三档投影尺寸，网络实验验证原生全屏进出。首测 720p 有六个提问画面需纵向滚动。修正分支代码行多余换行、舞台高度和面板间距后，26 个第二步画面均通过 720p 高度断言。</li>
 <li>2026-12-18 · D2-ALL 阶段验证通过，26 个入口接入公共焦点、按钮反馈与减少动效规则。补充位翻转和传输错误标识、波形落点、最短路和流程图光点、近邻虚线，页脚数量从画廊读取。完整视觉逐项评审待做。最近验证见 verification.md。</li>
 <li>2026-12-18 · QFIVE 标杆组件增加课堂进度、实时数据、揭晓、终局与回看。排序逐轮标记就位项，CPU 分离操作数和写回路径，网络按路由器标 TTL，KNN 标出近邻，波形显示相邻采样窗口。补测排序终局即时柱高与目的主机 TTL。pnpm verify 通过，Edge 抽查揭晓与终局截图，五个默认例题共 87 帧在 1280×720、1366×768、1920×1080 三档逐帧测量课堂外层滚动范围，261 次无溢出。未覆盖全部自定义参数和真实课堂。</li>
-<li>[~] D4 获客展示与 `0.2.0` 发布：首页精彩片段轮播、卡片悬停预览、按学段/教材筛选、嵌入代码/PPT 分享链接生成与 `0.2.0` 发布。</li>
-<li>[x] D3 课堂模式后续验收（画廊全库已接入，仍需按知识事件细化暂停点与核验教材来源）：一键全屏、大字号投影适配、翻页笔快捷键（空格/方向键）、步骤讲解提词卡、关键步提问暂停点与教材例题一键预设。</li>
-<li>[x] QLESSON 其余 21 个画廊实验逐项补齐引导问题、例题与快捷键回归。</li>
-<li>[x] QAUDIT 全库小屏及投影回归，核对契约说明；课堂试用与真实投影另记。</li>
-<li>[x] QCLASS 五个标杆课堂实验（排序、网络、CPU、KNN、波形），验证快捷键、暂停提问、退出清理。</li>
-<li>[x] QFIVE 五个标杆按计算轨迹设置预测、揭晓、复盘，核验关键步骤和最终结果。</li>
-<li>[x] D2-ALL 动效推广与展示站细节修复：按自主提质计划先解决窄屏溢出与五个标杆课堂体验，再将设计系统与过程动效推广至其余 23 个组件（含二进制 3D 翻转/高亮、路径光点松弛、波形采样落点等），并修复首页页脚计数与离散波形分段按钮。</li>
-<li>[x] DEPLOY01 GitHub Pages 发布：主站根路径部署 Vite 3D 组件长廊，`/docs/` 部署文档中心与研发进度看板；GitHub Actions 在 `main` 更新后自动构建并发布。</li>
-<li>[x] D2-P3 试点重做 `edu-logic-cpu`：补齐 AND/OR/NOT/XOR/半加器门电路符号与电平导线流动动画，以及取指-译码-执行 CPU 部件框图与总线数据流动画。</li>
-<li>[x] D2-P2 试点重做 `edu-network`：修复节点文字溢出与画布上下留白，统一滑块与链路命名，增加分片数据包沿链路飞行与丢包动效、图例。</li>
-<li>[x] D2-P1 试点重做 `edu-sort-search`：高度条可视化、交换弧线跳跃/FLIP 过渡、比较对脉冲、二分排除区间淡出与完成波浪，接入分组工具栏与图例。</li>
-<li>[x] D1 设计系统底座（`packages/it/src/tokens.ts`）：抽取语义色、字号阶梯、圆角、阴影与动效时长/缓动 `--edu-*` 变量（兼容亮色/深色/投影高对比），沉淀分组工具栏、分段按钮、统一滑块、状态横幅、图例与步进条样式，遵守 `prefers-reduced-motion`。</li>
 <li>2026-12-18 · REL01 完成。包名已迁移为 `@cleverfengliang/it@0.1.0`，`pnpm verify -- scripts/pack-it.mjs tests/host.mjs main.ts` 全量通过并发布至 `https://registry.npmjs.org/`（`+ @cleverfengliang/it@0.1.0`，137 个文件，111.6 kB）。同步创建使用者选件 Skill [edu-it](../.agents/skills/edu-it/SKILL.md) 覆盖全部 28 份契约与中小学教材触发索引。至此全部队列任务（`WEB01`–`REL01`、`O00`–`X01`）已全部 `[x]` 完成。</li>
 <li>2026-12-18 · 按用户决定豁免并关闭 `QA02`（无目标触控/核显设备，以常规桌面浏览器 `pnpm test` 回归为准）；检查 `npm whoami` 返回 `ENEEDAUTH`（未登录 npm），`REL01` 保持 `[!]` 等待 `npm login` 与发布版本确认。</li>
 <li>2026-12-18 · P01 &amp; X01 完成。新增 [qa-rules.ts](../packages/it/src/qa-rules.ts) / [qa-rules-panel.ts](../packages/it/src/qa-rules-panel.ts)（`edu-qa-rules`）与 [logic-cpu.ts](../packages/it/src/logic-cpu.ts) / [logic-cpu-panel.ts](../packages/it/src/logic-cpu-panel.ts)（`edu-logic-cpu`），接入第 25、26 个展示入口 `#qa-rules` 与 `#logic-cpu` 及 [pilot.md](pilot.md)。至此**阶段一至阶段四全部 20 项中小学信息学科组件开发任务全部完成**。`pnpm verify`（37 项内核/契约测试、28 份 JSON Schema、Edge 26 入口全链路回归、`pack:it` 与 `test:host`）全部通过。剩余阻塞项仅 `QA02`（真机触控与核显长时性能）与 `REL01`（正式发布与 Skill 收录）。</li>

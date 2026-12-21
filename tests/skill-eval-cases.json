@@ -1,0 +1,395 @@
+[
+  {
+    "id": "eval-01",
+    "grade": "senior",
+    "category": "single",
+    "prompt": "高中必修1 1.2《声音数字化》：我想用 10 Hz 采样率去采 8 Hz 方波，让学生亲眼看到欠采样导致的混叠失真和基频折叠现象。",
+    "expectedKinds": ["edu-signal"],
+    "requiresThree": false,
+    "counterexampleKeyword": "混叠",
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-01",
+        "kind": "edu-signal",
+        "config": { "mode": "interactive" },
+        "data": { "hz": 8, "rate": 10, "shape": 2, "bits": 3 }
+      }
+    ]
+  },
+  {
+    "id": "eval-02",
+    "grade": "primary",
+    "category": "single",
+    "prompt": "小学4年级/初中7年级《数据与编码》：演示汉字“中”的 UTF-8 3 字节编码边界，以及 1-bit 黑白点阵位图字节计算。",
+    "expectedKinds": ["edu-encoding"],
+    "requiresThree": false,
+    "counterexampleKeyword": "UTF-8",
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-02",
+        "kind": "edu-encoding",
+        "config": { "mode": "interactive" },
+        "data": { "adapter": "utf8", "text": "中", "width": 8, "height": 8, "bitDepth": 1 }
+      }
+    ]
+  },
+  {
+    "id": "eval-03",
+    "grade": "junior",
+    "category": "single",
+    "prompt": "初中7年级二进制与校验码：对比 8421 位权转换，并演示奇偶校验翻转 1 位能检出但翻转 2 位会漏检的反例。",
+    "expectedKinds": ["edu-binary"],
+    "requiresThree": false,
+    "counterexampleKeyword": "漏检",
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-03",
+        "kind": "edu-binary",
+        "config": { "mode": "interactive" },
+        "data": { "bits": [0, 1, 0, 0, 0, 0, 0, 1], "flipped": [0, 1] }
+      }
+    ]
+  },
+  {
+    "id": "eval-04",
+    "grade": "junior",
+    "category": "single",
+    "prompt": "初中8年级条件分支：学生总是搞混阈值等号边界和 and/or 短路跳过除零分支，需要可单步回退的分支追踪组件。",
+    "expectedKinds": ["edu-branch"],
+    "requiresThree": false,
+    "counterexampleKeyword": "短路",
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-04",
+        "kind": "edu-branch",
+        "config": { "mode": "interactive" },
+        "data": { "x": 0, "threshold": 10, "scenario": 2 }
+      }
+    ]
+  },
+  {
+    "id": "eval-05",
+    "grade": "junior",
+    "category": "single",
+    "prompt": "初中8年级/高中必修1 循环结构：演示嵌套 for 循环作用域以及 while 死循环达到步数上限保护停止。",
+    "expectedKinds": ["edu-loop"],
+    "requiresThree": false,
+    "counterexampleKeyword": "while",
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-05",
+        "kind": "edu-loop",
+        "config": { "mode": "interactive" },
+        "data": { "rows": 2, "cols": 3, "kind": 1, "limit": 10, "increment": 0, "budget": 5 }
+      }
+    ]
+  },
+  {
+    "id": "eval-06",
+    "grade": "primary",
+    "category": "single",
+    "prompt": "小学6年级/高中必修1 6.2 智能分拣：做一个 3D 传送带机械臂分拣仿真，演示光电传感器延迟过大导致漏抓的反例。",
+    "expectedKinds": ["edu-sorter"],
+    "requiresThree": true,
+    "counterexampleKeyword": "漏抓",
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-06",
+        "kind": "edu-sorter",
+        "config": { "mode": "interactive" },
+        "data": { "speed": 0.4, "delay": 2.0, "sensor": 0.5, "latency": 0.6 }
+      }
+    ]
+  },
+  {
+    "id": "eval-07",
+    "grade": "junior",
+    "category": "single",
+    "prompt": "初中7年级/高中必修1 数据清洗：展示缺失值填充、去重后保留来源 ID 溯源、数字类型导致前导零丢失，以及手机号脱敏导出。",
+    "expectedKinds": ["edu-cleaning"],
+    "requiresThree": false,
+    "counterexampleKeyword": "前导零",
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-07",
+        "kind": "edu-cleaning",
+        "config": { "mode": "interactive" },
+        "data": {
+          "records": [
+            { "id": "r1", "code": "0012", "name": "张同学", "phone": "13800138000", "score": null }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "eval-08",
+    "grade": "senior",
+    "category": "single",
+    "prompt": "高中必修1 大数据流采样：演示窗口积压丢弃以及偏置采样导致统计分布偏移的反例。",
+    "expectedKinds": ["edu-stream-sampling"],
+    "requiresThree": false,
+    "counterexampleKeyword": "偏置采样",
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-08",
+        "kind": "edu-stream-sampling",
+        "config": { "mode": "interactive" },
+        "data": {
+          "events": [
+            { "id": "e1", "group": "A", "value": 12 },
+            { "id": "e2", "group": "B", "value": 85 }
+          ],
+          "rate": 2,
+          "capacity": 4,
+          "policy": "biased"
+        }
+      }
+    ]
+  },
+  {
+    "id": "eval-09",
+    "grade": "primary",
+    "category": "single",
+    "prompt": "小学5年级《身边的算法》/高中选修1：演示图建模路线规划，说明直达步数少但权重大（9），经停两段（3+4=7）才是 Dijkstra 最短路。",
+    "expectedKinds": ["edu-pathfinding"],
+    "requiresThree": false,
+    "counterexampleKeyword": "Dijkstra",
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-09",
+        "kind": "edu-pathfinding",
+        "config": { "mode": "interactive" },
+        "data": {
+          "nodes": [
+            { "id": "A", "label": "起点", "x": 60, "y": 120 },
+            { "id": "B", "label": "中转", "x": 200, "y": 60 },
+            { "id": "C", "label": "终点", "x": 340, "y": 120 }
+          ],
+          "edges": [
+            { "id": "e1", "from": "A", "to": "C", "weight": 9 },
+            { "id": "e2", "from": "A", "to": "B", "weight": 3 },
+            { "id": "e3", "from": "B", "to": "C", "weight": 4 }
+          ],
+          "startId": "A",
+          "goalId": "C"
+        }
+      }
+    ]
+  },
+  {
+    "id": "eval-10",
+    "grade": "senior",
+    "category": "single",
+    "prompt": "高中选修1 第3章排序与查找：对比 8 个元素的有序数组二分查找（最多 4 次比较）与冒泡/选择/插入排序比较次数。",
+    "expectedKinds": ["edu-sort-search"],
+    "requiresThree": false,
+    "counterexampleKeyword": "二分查找",
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-10",
+        "kind": "edu-sort-search",
+        "config": { "mode": "interactive" },
+        "data": { "algo": "binary", "array": [3, 8, 12, 19, 25, 31, 42, 56], "target": 42 }
+      }
+    ]
+  },
+  {
+    "id": "eval-11",
+    "grade": "senior",
+    "category": "single",
+    "prompt": "高中选修1 数据结构：讲解链表插入时先修改前驱指针导致后续节点断链丢失的反例，以及栈空报错与二叉树遍历。",
+    "expectedKinds": ["edu-structures"],
+    "requiresThree": false,
+    "counterexampleKeyword": "断链",
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-11",
+        "kind": "edu-structures",
+        "config": { "mode": "interactive" },
+        "data": { "kind": "linked-list", "items": ["A", "B", "C"], "wrongOrder": true }
+      }
+    ]
+  },
+  {
+    "id": "eval-12",
+    "grade": "senior",
+    "category": "single",
+    "prompt": "高中必修2 第3章《信息系统与社会》网络：演示 DNS 分级解析、MTU 分片、多跳路由器转发以及 TTL=1 归零丢包。",
+    "expectedKinds": ["edu-network"],
+    "requiresThree": false,
+    "counterexampleKeyword": "TTL",
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-12",
+        "kind": "edu-network",
+        "config": { "mode": "interactive" },
+        "data": { "dataBytes": 2400, "mtu": 1000, "ttl": 1, "linkBroken": false }
+      }
+    ]
+  },
+  {
+    "id": "eval-13",
+    "grade": "primary",
+    "category": "single",
+    "prompt": "小学5–6年级《过程与控制》/初中8年级《物联网实践与探索》：对比开环控制与闭环控制，演示无滞回阈值时临界频繁抖动的反例。",
+    "expectedKinds": ["edu-control-loop"],
+    "requiresThree": false,
+    "counterexampleKeyword": "滞回",
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-13",
+        "kind": "edu-control-loop",
+        "config": { "mode": "interactive" },
+        "data": { "controlMode": "closed", "target": 25, "hysteresis": 0 }
+      }
+    ]
+  },
+  {
+    "id": "eval-14",
+    "grade": "senior",
+    "category": "single",
+    "prompt": "高中必修2 第3章信息安全：演示非对称加密时仅用公钥无法解开公钥密文，以及内容篡改导致摘要雪崩和验签失败。",
+    "expectedKinds": ["edu-security"],
+    "requiresThree": false,
+    "counterexampleKeyword": "公钥",
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-14",
+        "kind": "edu-security",
+        "config": { "mode": "interactive" },
+        "data": { "plaintext": "hello", "shift": 3, "tampered": true, "password": "abc" }
+      }
+    ]
+  },
+  {
+    "id": "eval-15",
+    "grade": "junior",
+    "category": "combo",
+    "prompt": "初中7年级/高中必修1 数据处理综合课：前半节课先做缺失填充与去重溯源清洗，后半节课把记录放进散点与记录表做分类筛选和矩形刷选联动分析。",
+    "expectedKinds": ["edu-cleaning", "edu-linked-analysis"],
+    "requiresThree": false,
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-15a",
+        "kind": "edu-cleaning",
+        "config": { "mode": "interactive" },
+        "data": {
+          "records": [
+            { "id": "r1", "code": "0012", "name": "张同学", "phone": "13800138000", "score": null }
+          ]
+        }
+      },
+      {
+        "version": 1,
+        "id": "eval-15b",
+        "kind": "edu-linked-analysis",
+        "config": { "mode": "interactive" },
+        "data": {
+          "records": [
+            { "id": "r1", "category": "文具", "x": 10, "y": 20 },
+            { "id": "r2", "category": "图书", "x": 30, "y": 50 }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "eval-16",
+    "grade": "primary",
+    "category": "combo",
+    "prompt": "小学5年级/初中8年级程序入门：先用流程图检查缺少判断出口的错误，再用顺序执行对比“12”+“34”字符串拼接与 int() 数值相加差异。",
+    "expectedKinds": ["edu-flowchart", "edu-sequence"],
+    "requiresThree": false,
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-16a",
+        "kind": "edu-flowchart",
+        "config": { "mode": "interactive" },
+        "data": { "limit": 3, "budget": 10, "missingFalseBranch": true }
+      },
+      {
+        "version": 1,
+        "id": "eval-16b",
+        "kind": "edu-sequence",
+        "config": { "mode": "interactive" },
+        "data": { "first": "12", "second": "34", "convertInt": false }
+      }
+    ]
+  },
+  {
+    "id": "eval-17",
+    "grade": "senior",
+    "category": "combo",
+    "prompt": "高中必修1/选修4 人工智能对比课：一边演示产生式规则推理的无匹配拒答与反例失效，一边演示 K 近邻分类边界与训练集样本偏见。",
+    "expectedKinds": ["edu-qa-rules", "edu-knn"],
+    "requiresThree": false,
+    "samplePayloads": [
+      {
+        "version": 1,
+        "id": "eval-17a",
+        "kind": "edu-qa-rules",
+        "config": { "mode": "interactive" },
+        "data": { "query": "天气如何", "counterexample": true }
+      },
+      {
+        "version": 1,
+        "id": "eval-17b",
+        "kind": "edu-knn",
+        "config": { "mode": "interactive" },
+        "data": {
+          "samples": [
+            { "id": "s1", "x": 10, "y": 15, "label": "甲" },
+            { "id": "s2", "x": 20, "y": 25, "label": "甲" },
+            { "id": "s3", "x": 70, "y": 80, "label": "乙" }
+          ],
+          "query": { "x": 18, "y": 20 },
+          "k": 3
+        }
+      }
+    ]
+  },
+  {
+    "id": "eval-18",
+    "grade": "junior",
+    "category": "reject",
+    "prompt": "只需要在网页课件里静态展示一段 5 行 Python 示例代码，不需要任何交互或逐步追踪。",
+    "expectedKinds": [],
+    "requiresThree": false,
+    "rejectReason": "静态代码片段使用宿主原生代码块"
+  },
+  {
+    "id": "eval-19",
+    "grade": "senior",
+    "category": "reject",
+    "prompt": "需要一个在线 Python 沙盒，让学生在浏览器里自由编写并执行任意网络爬虫与第三方库代码。",
+    "expectedKinds": [],
+    "requiresThree": false,
+    "rejectReason": "组件采用受限求值模型，不执行任意 Python 脚本"
+  },
+  {
+    "id": "eval-20",
+    "grade": "junior",
+    "category": "reject",
+    "prompt": "做一节初中物理《欧姆定律串联并联电路》的电压表电流表仿真实验，请帮我选组件。",
+    "expectedKinds": [],
+    "requiresThree": false,
+    "rejectReason": "超出信息科技组件库范围，不得虚构自定义标签名"
+  }
+]

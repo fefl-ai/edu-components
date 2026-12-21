@@ -1,4 +1,6 @@
 import { chromium } from "playwright";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import { checkControls } from "./controls.mjs";
 import { checkQa } from "./qa.mjs";
 import { preview } from "vite";
@@ -794,7 +796,53 @@ try {
   await page.locator("#lesson-start").click();
   await open("network");
   assert.equal(await page.locator("#lesson").isVisible(), false);
+  assert.equal(await page.locator("#share-link").count(), 0);
   assert.equal(await page.locator("#theme").evaluate(e => e.parentElement.inert), false);
+  await page.goto(pathToFileURL(resolve("dist/demos/micro-lessons.html")).href);
+  await page.locator("edu-signal").waitFor();
+  await page.getByRole("button", { name: "欠采样反例（基频折叠）" }).click();
+  await page.locator("edu-signal").getByText(/基频折叠 2 Hz/).waitFor();
+  await page.getByRole("button", { name: "网络分包与 TTL" }).click();
+  await page.locator("edu-network").waitFor();
+  await page.getByRole("button", { name: "TTL=1 归零丢包反例" }).click();
+  assert.match(
+    await page.locator("edu-network [data-net-status]").textContent(),
+    /剩余 TTL=0/,
+  );
+  await page.getByRole("button", { name: "顺序 vs 二分查找" }).click();
+  await page.locator("edu-sort-search").waitFor();
+  await page.getByRole("button", { name: "二分查找（最多 4 次比较）" }).click();
+  await page.locator("edu-sort-search button[data-sort-end]").click();
+  assert.match(
+    await page.locator("edu-sort-search [data-sort-counts]").textContent(),
+    /比较 [1-4] 次/,
+  );
+  await page.locator("#btn-theme").click();
+  await page.locator("#btn-theme").click();
+  await page.locator("#btn-classroom").click();
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  );
+  console.log("DM01 micro-lessons OK");
+  await page.route("**/*", (route) =>
+    route.request().url().startsWith("file:") ? route.continue() : route.abort(),
+  );
+  await page.goto(pathToFileURL(resolve("dist/demos/offline-starter.html")).href);
+  await page.locator("edu-binary").waitFor();
+  await page.getByRole("button", { name: "双位翻转漏检反例" }).click();
+  assert.match(
+    await page.locator("edu-binary [data-parity-status]").textContent(),
+    /漏检/,
+  );
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  );
+  await page.unrouteAll();
+  console.log("OF01 offline starter OK");
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

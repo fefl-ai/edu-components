@@ -18,17 +18,34 @@
 
 ## 本地候选安装
 
-组件包维护者在 `edu-components` 执行 `pnpm pack:it`，得到 `dist/edu-kit-it-0.1.0-alpha.1.tgz` 及 `dist/it-release.json` 中的 SHA-256。宿主项目取得 tarball 后，使用现有包管理器安装本地文件。以下以 pnpm 为例：
+组件包维护者在 `edu-components` 执行 `pnpm pack:it`，得到 `@cleverfengliang/it` 的本地 `.tgz` 安装包。宿主项目取得 tarball 后，使用现有包管理器安装本地文件。以下以 pnpm 为例：
 
 ```sh
 # 2D 候选：会安装 Lit 与 Zod，不会安装 Three.js
-pnpm add ./edu-kit-it-0.1.0-alpha.1.tgz
+pnpm add ./cleverfengliang-it-0.1.0.tgz
 
 # 使用 Q 时由宿主显式补 Three.js
-pnpm add ./edu-kit-it-0.1.0-alpha.1.tgz three@0.180.0
+pnpm add ./cleverfengliang-it-0.1.0.tgz three@0.180.0
 ```
 
-安装后可从 `@edu-kit/it/contracts` 读取 `schemas`、`validateInput` 和 `ComponentInput` 类型，JSON Schema 位于包内 `schemas/*.json`。本机 `pnpm test:host` 会在临时目录创建宿主、校验包哈希、确认 2D 依赖树没有 Three.js、编译 TypeScript 宿主，并分别运行 2D 与 3D 页面。它只证明本地 tarball 可安装，不代表 npm 发布完成。
+安装后可从 `@cleverfengliang/it/contracts` 读取 `schemas`、`validateInput` 和 `ComponentInput` 类型，JSON Schema 位于包内 `schemas/*.json`。本机 `pnpm test:host` 会在临时目录创建宿主、校验包哈希、确认 2D 依赖树没有 Three.js、编译 TypeScript 宿主，并分别运行 2D 与 3D 页面。它只证明本地 tarball 可安装，不代表 npm 发布完成。
+
+## 离线单文件课件打包与宿主分发（OF01）
+
+针对教室电脑**断网、无 Node.js 环境**的场景，宿主可将集成好的 2D 课件页面打包为单一 `.html` 文件，教师直接拷贝并双击 `file://` 打开运行：
+
+1. **起始模板**：参考 [examples/offline-starter.html](../examples/offline-starter.html) 与 [examples/offline-starter.ts](../examples/offline-starter.ts)，仅按需导入具体组件模块（如 `binary-panel`、`signal-panel`、`network-panel`）与 `contracts`，避免引入全量 2D 桶或 Three.js。
+2. **构建单文件**：
+   ```sh
+   # 构建默认离线起始模板 → dist/demos/offline-starter.html
+   pnpm build:offline
+
+   # 自定义任意课件入口打包为单文件 HTML
+   node scripts/build-offline.mjs --html path/to/lesson.html --entry path/to/lesson.ts --out dist/lesson-offline.html
+   ```
+3. **离线安全边界**：
+   - `build-offline.mjs` 使用 Vite `iife` + `inlineDynamicImports` 内联全部脚本，并自动校验**无外链 `<script src>`**、**无 Three.js**；
+   - 如确需打包 3D 组件 `edu-sorter`，需显式传入 `--allow-three`，且目标教室浏览器仍需支持 WebGL2。
 
 |3D 前置检查|说明卡必须告诉宿主的信息|条件不足时|
 |---|---|---|
