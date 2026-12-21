@@ -19,9 +19,10 @@ export const CORRIDOR_ROOMS: CorridorRoom[] = [
   { numeral: "II", name: "Algo", label: "算法与控制" },
   { numeral: "III", name: "Systems", label: "系统与安全" },
   { numeral: "IV", name: "Core", label: "智能与基础" },
+  { numeral: "V", name: "Cross", label: "跨学科实验" },
 ];
 
-const ROOM_RANGES = [0, 7, 14, 20, 26];
+const ROOM_RANGES = [0, 7, 14, 20, 26, 31];
 
 function damp(a: number, b: number, lambda: number, dt: number) {
   return a + (b - a) * (1 - Math.exp(-lambda * dt));

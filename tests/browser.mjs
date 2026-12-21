@@ -24,7 +24,13 @@ try {
     await page.locator("edu-" + name).waitFor();
   };
   await page.locator("#jump-catalog").click();
-  assert.equal(await page.locator("#cards a").count(), 26);
+  assert.equal(await page.locator("#cards a").count(), 31);
+  await page.locator(".subject-filters").getByRole("button", { name: "数学" }).click();
+  assert.equal(await page.locator("#cards a").count(), 3);
+  await page.locator(".subject-filters").getByRole("button", { name: "通用技术" }).click();
+  assert.equal(await page.locator("#cards a").count(), 2);
+  await page.locator(".subject-filters").getByRole("button", { name: "全学科" }).click();
+  assert.equal(await page.locator("#cards a").count(), 31);
   await page.getByRole("searchbox").fill("波形观察");
   assert.equal(await page.locator("#cards a").count(), 1);
   await page.locator("#cards a").click();
@@ -705,7 +711,7 @@ try {
   console.log("O03 linked-analysis OK");
 
   const labs = await page.locator("#cards a").evaluateAll(links => links.map(link => link.hash.slice(1)));
-  assert.equal(new Set(labs).size, 26);
+  assert.equal(new Set(labs).size, 31);
   for (const width of [375, 390, 768, 1280, 1366, 1920]) {
     await page.setViewportSize({ width, height: 720 });
     for (const name of labs) {
@@ -882,6 +888,43 @@ try {
   );
   await page.unrouteAll();
   console.log("MTH03 math lessons OK");
+  await page.route("**/*", (route) =>
+    route.request().url().startsWith("file:") ? route.continue() : route.abort(),
+  );
+  await page.goto(pathToFileURL(resolve("dist/demos/tech-lessons.html")).href);
+  await page.locator("edu-tech-structure").waitFor();
+  assert.match(
+    await page.locator("edu-tech-structure [data-structure-status]").textContent(),
+    /失稳倾倒/,
+  );
+  await page.locator("#preset-buttons").getByRole("button", { name: "加宽支撑 + 三角形桁架稳定" }).click();
+  assert.match(
+    await page.locator("edu-tech-structure [data-structure-status]").textContent(),
+    /结构稳定/,
+  );
+  await page.getByRole("button", { name: "流程优化与关键路径" }).click();
+  await page.locator("edu-tech-workflow").waitFor();
+  assert.match(
+    await page.locator("edu-tech-workflow [data-workflow-status]").textContent(),
+    /总工期 19 分钟/,
+  );
+  await page.locator("#preset-buttons").getByRole("button", { name: "缩短非关键工序反例 (仍19分)" }).click();
+  assert.match(
+    await page.locator("edu-tech-workflow [data-workflow-status]").textContent(),
+    /总工期 19 分钟/,
+  );
+  await page.locator("#preset-buttons").getByRole("button", { name: "串行低效流程 (22分)" }).click();
+  assert.match(
+    await page.locator("edu-tech-workflow [data-workflow-status]").textContent(),
+    /总工期 22 分钟/,
+  );
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  );
+  await page.unrouteAll();
+  console.log("TCH03 tech lessons OK");
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

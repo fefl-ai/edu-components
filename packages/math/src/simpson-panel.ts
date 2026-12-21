@@ -29,18 +29,25 @@ export class MathSimpsonPanel extends LitElement {
   static properties = {
     mode: { type: String },
     groups: { state: true },
+    frame: { state: true },
+    playing: { state: true },
   };
 
   declare mode: "interactive" | "demo";
   declare groups: [SimpsonGroupInput, SimpsonGroupInput];
+  declare frame: number;
+  declare playing: boolean;
 
   private source: MathSimpsonInput | null = null;
   private seq = 0;
+  private timer: number | undefined;
 
   constructor() {
     super();
     this.mode = "interactive";
     this.groups = structuredClone(PARADOX_GROUPS);
+    this.frame = 0;
+    this.playing = false;
   }
 
   private get controlled() {
@@ -67,7 +74,7 @@ export class MathSimpsonPanel extends LitElement {
   snapshot(): MathSimpsonState {
     return {
       mode: this.mode,
-      frame: 0,
+      frame: this.frame,
       params: { groups: structuredClone(this.groups) },
     };
   }
@@ -89,8 +96,10 @@ export class MathSimpsonPanel extends LitElement {
       });
       return;
     }
+    this.pause();
     this.source = structuredClone(v);
     this.mode = v.state?.mode ?? v.config.mode ?? "interactive";
+    this.frame = v.state?.frame ?? 0;
     this.groups = groups;
   }
 
@@ -110,16 +119,48 @@ export class MathSimpsonPanel extends LitElement {
       return;
     }
     this.mode = next.mode;
+    this.frame = next.frame;
     this.groups = structuredClone(next.params.groups);
     this.emit("change", action, this.snapshot());
   }
 
   setMode(mode: "interactive" | "demo") {
     if (mode !== "interactive" && mode !== "demo") return;
-    this.commit("mode", { ...this.snapshot(), mode });
+    this.pause();
+    this.commit("mode", { ...this.snapshot(), mode, frame: 0 });
+  }
+
+  seek(n: number) {
+    if (!Number.isFinite(n)) return;
+    const frame = Math.max(0, Math.min(Math.round(n), 2));
+    const groups = structuredClone(frame === 2 ? BALANCED_GROUPS : PARADOX_GROUPS);
+    this.commit("seek", { ...this.snapshot(), frame, params: { groups } });
+  }
+
+  play() {
+    if (this.playing || !this.isConnected) return;
+    this.playing = true;
+    if (this.frame >= 2) this.seek(0);
+    this.timer = window.setInterval(() => {
+      if (!this.playing) return;
+      if (this.frame >= 2) {
+        this.pause();
+        return;
+      }
+      this.seek(this.frame + 1);
+    }, 650);
+  }
+
+  pause() {
+    this.playing = false;
+    if (this.timer !== undefined) {
+      clearInterval(this.timer);
+      this.timer = undefined;
+    }
   }
 
   reset() {
+    this.pause();
     if (this.source) {
       this.input = this.source;
       return;
@@ -131,7 +172,14 @@ export class MathSimpsonPanel extends LitElement {
     });
   }
 
-  dispose() {}
+  dispose() {
+    this.pause();
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.dispose();
+  }
 
   private updateGroup(
     idx: 0 | 1,

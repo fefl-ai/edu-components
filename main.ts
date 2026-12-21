@@ -1,4 +1,6 @@
 import { register2D } from "./packages/it/src/index";
+import { registerMath } from "./packages/math/src/index";
+import { registerTech } from "./packages/tech/src/index";
 import {
   DEFAULT_LINKED_RECORDS,
   DEFAULT_CLUSTER_POINTS,
@@ -16,6 +18,8 @@ import { art } from "./art";
 import { bindLesson } from "./lesson";
 import { CORRIDOR_ROOMS, mountCorridor } from "./corridor";
 register2D();
+registerMath();
+registerTech();
 const entries = [
   [
     "signal",
@@ -225,6 +229,46 @@ const entries = [
     "#e4edff",
     "#4462ca",
   ],
+  [
+    "math-sampling",
+    "大数定律与抽样偏差",
+    "对比均匀抽样收敛与偏置抽样反例。",
+    "观察前 5 次小样本波动，再切换「偏置抽样反例」看均值为何系统性偏高。",
+    "#e6f7f1",
+    "#0f7b6c",
+  ],
+  [
+    "math-simpson",
+    "辛普森悖论",
+    "两组均胜出却在合并后发生方向反转。",
+    "对比甲组、乙组与加权合并结果，切换「均衡权重对照」找出反转根因。",
+    "#fff1e6",
+    "#c2560a",
+  ],
+  [
+    "math-function",
+    "函数变换与切线极值",
+    "调节参数与切点，联动计算导数与极值。",
+    "观察二次函数驻点 x₀=1 处斜率为 0，再切换正弦函数对比振幅与周期。",
+    "#edf2ff",
+    "#3b5bdb",
+  ],
+  [
+    "tech-structure",
+    "结构受力与稳定性",
+    "对比四边形剪切变形、三角形桁架与倾倒角。",
+    "切换三角形桁架消除剪切变形，再加宽支撑面观察重心垂线回归稳定。",
+    "#e3fafc",
+    "#0c8599",
+  ],
+  [
+    "tech-workflow",
+    "流程优化与关键路径",
+    "计算关键路径、总工期与非关键工序时差。",
+    "尝试缩短非关键工序 T3，观察总工期为何仍为 19 分钟。",
+    "#f3f0ff",
+    "#5f3dc4",
+  ],
 ].map(([name, title, desc, hint, bg, color], i) => ({
   name,
   title,
@@ -233,7 +277,8 @@ const entries = [
   bg,
   color,
   tag: "edu-" + name,
-  group: i < 23 ? 1 : 2,
+  group: i >= 23 && i < 26 ? 2 : 1,
+  subject: name.startsWith("math-") ? "math" : name.startsWith("tech-") ? "tech" : "it",
 }));
 const el = (id: string) => document.getElementById(id)!;
 el("lab-count").textContent = String(entries.length);
@@ -406,6 +451,11 @@ const GRADE_MAP: Record<string, string[]> = {
   waveform: ["primary", "junior", "senior"],
   parameter: ["primary", "junior", "senior"],
   playback: ["primary", "junior", "senior"],
+  "math-sampling": ["junior", "senior"],
+  "math-simpson": ["senior"],
+  "math-function": ["junior", "senior"],
+  "tech-structure": ["senior"],
+  "tech-workflow": ["senior"],
 };
 
 const search = document.querySelector<HTMLInputElement>('input[type="search"]')!;
@@ -415,14 +465,19 @@ const filters = Array.from(
 const gradeFilters = Array.from(
   document.querySelectorAll<HTMLButtonElement>(".grade-filters button"),
 );
+const subjectFilters = Array.from(
+  document.querySelectorAll<HTMLButtonElement>(".subject-filters button"),
+);
 let group = 0;
 let grade = "";
+let subject = "";
 function list() {
   const q = search.value.trim().toLowerCase();
   const items = entries.filter(
     (it) =>
       (!group || it.group === group || (group === 3 && it.name === "sorter")) &&
       (!grade || (GRADE_MAP[it.name]?.includes(grade) ?? false)) &&
+      (!subject || it.subject === subject) &&
       [it.title, it.desc, it.tag, it.name === "sorter" ? "3d" : "2d"]
         .join(" ")
         .toLowerCase()
@@ -450,11 +505,20 @@ gradeFilters.forEach((btn) =>
     list();
   }),
 );
+subjectFilters.forEach((btn) =>
+  btn.addEventListener("click", () => {
+    subject = btn.dataset.subject ?? "";
+    subjectFilters.forEach((b) => b.setAttribute("aria-pressed", String(btn === b)));
+    list();
+  }),
+);
 search.oninput = list;
 el("empty").querySelector("button")!.onclick = () => {
   search.value = "";
   grade = "";
+  subject = "";
   gradeFilters.forEach((b, idx) => b.setAttribute("aria-pressed", String(idx === 0)));
+  subjectFilters.forEach((b, idx) => b.setAttribute("aria-pressed", String(idx === 0)));
   filters[0].click();
 };
 list();
@@ -558,7 +622,23 @@ async function route() {
                                             ? ["/qa-rules", "registerQaRules"]
                                             : it.name === "logic-cpu"
                                               ? ["/logic-cpu", "registerLogicCpu"]
-                                              : ["", "register2D"];
+                                              : it.name === "math-sampling"
+                                                ? ["/sampling", "registerMathSampling"]
+                                                : it.name === "math-simpson"
+                                                  ? ["/simpson", "registerMathSimpson"]
+                                                  : it.name === "math-function"
+                                                    ? ["/function", "registerMathFunction"]
+                                                    : it.name === "tech-structure"
+                                                      ? ["/structure", "registerTechStructure"]
+                                                      : it.name === "tech-workflow"
+                                                        ? ["/workflow", "registerTechWorkflow"]
+                                                        : ["", "register2D"];
+  const pkg =
+    it.subject === "math"
+      ? "@cleverfengliang/math"
+      : it.subject === "tech"
+        ? "@cleverfengliang/tech"
+        : "@cleverfengliang/it";
   const input = {
     version: 1,
     id: it.name,
@@ -618,10 +698,32 @@ async function route() {
                                               ? { query: "空调不制冷且指示灯闪烁", counterexample: false }
                                               : it.name === "logic-cpu"
                                                 ? { tab: "gates", gate: "HALF_ADDER", a: 1, b: 1 }
-                                                : {},
+                                                : it.name === "math-sampling"
+                                                  ? { populationMean: 60, biasStrength: 15, sampleSize: 120, seed: 42, policy: "uniform" }
+                                                  : it.name === "math-simpson"
+                                                    ? {
+                                                        groups: [
+                                                          { label: "甲组（轻量）", aSuccess: 8, aTotal: 10, bSuccess: 75, bTotal: 100 },
+                                                          { label: "乙组（轻量反）", aSuccess: 40, aTotal: 100, bSuccess: 3, bTotal: 10 },
+                                                        ],
+                                                      }
+                                                    : it.name === "math-function"
+                                                      ? { kind: "quadratic", a: 1, b: -2, c: 1, x0: 1, xMin: -5, xMax: 5 }
+                                                      : it.name === "tech-structure"
+                                                        ? { frameType: "quad", lateralForce: 40, baseWidth: 40, cgHeight: 40, tiltDeg: 30 }
+                                                        : it.name === "tech-workflow"
+                                                          ? {
+                                                              tasks: [
+                                                                { id: "T1", label: "备料", duration: 4, deps: [] },
+                                                                { id: "T2", label: "加工底座", duration: 10, deps: ["T1"] },
+                                                                { id: "T3", label: "加工支架", duration: 3, deps: ["T1"] },
+                                                                { id: "T4", label: "总装调试", duration: 5, deps: ["T2", "T3"] },
+                                                              ],
+                                                            }
+                                                          : {},
   };
   el("snippet").textContent =
-    `${is3D ? "// 需要 three 0.180.0 和 WebGL2\n" : ""}import { ${register} } from '@cleverfengliang/it${path}'
+    `${is3D ? "// 需要 three 0.180.0 和 WebGL2\n" : ""}import { ${register} } from '${pkg}${path}'
 ${register}()
 const component = document.createElement('${it.tag}')
 component.input = ${JSON.stringify(input, null, 2)}

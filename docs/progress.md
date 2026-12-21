@@ -87,6 +87,16 @@
 - [x] MTH02 实现 3 个数学 Lit Web Components（`edu-math-sampling` / `edu-math-simpson` / `edu-math-function`），支持 `interactive` / `demo`、深色/亮色/投影主题与 `data-classroom` 投影放大。
 - [x] MTH03 产出数学离线微课示例（`examples/math-lessons.*`）、Edge 浏览器回归与独立 `edu-math` Skill（`.agents/skills/edu-math/SKILL.md`）。
 
+## 阶段 G：第三学科建设——高中通用技术（`@cleverfengliang/tech`）
+
+阶段目标：按 `XS01` 评估优先级 #2 开启第三学科独立包 `@cleverfengliang/tech`（`packages/tech`），保持与 `@cleverfengliang/it` 和 `@cleverfengliang/math` 严格隔离、零 Three.js 依赖，覆盖高中通用技术“结构与设计”“流程与设计”核心实验与高频反例。
+
+- [x] TCH00 冻结通用技术首批 2 件组件规格与独立分包边界（[docs/specs/tech-v1.md](specs/tech-v1.md)）：确定 `edu-tech-structure`、`edu-tech-workflow` 的契约、反例与零污染分包边界。
+- [x] TCH01 建立 `packages/tech` 独立包骨架、严格契约（`contracts.ts`）与 2 个可复算纯函数内核（`structure.ts` / `workflow.ts`），补齐反例单元测试（`tests/tech-kernel.mjs`）并接入 `pnpm test`。
+- [x] TCH02 实现 2 个通用技术 Lit Web Components（`edu-tech-structure` / `edu-tech-workflow`），支持 `interactive` / `demo`、深色/亮色/投影主题与 `data-classroom` 投影放大。
+- [x] TCH03 产出通用技术离线微课示例（`examples/tech-lessons.*`）、Edge 断网 `file://` 回归与独立 `edu-tech` Skill（`.agents/skills/edu-tech/SKILL.md`）。
+- [x] WEB03 官网多学科接入：将数学（3 件）与通用技术（2 件）接入 3D 画廊（新增第 V 展厅）、目录学科筛选与全库 31 项课堂模式回归。
+
 ## 交接历史
 
 - 2026-12-18 · 88b5bf1 记录五件原型基线。Q 仅运动学示意，E/G/H 为限定示例。首批范围见 [使用卡](pilot.md)，发布门槛见 [验收](acceptance_criteria.md)。
@@ -192,3 +202,9 @@
 - 2026-12-21 · MTH02 完成。新增数学设计令牌 [tokens.ts](../packages/math/src/tokens.ts) 与 3 个 Lit Web Components：[sampling-panel.ts](../packages/math/src/sampling-panel.ts)（`edu-math-sampling`）、[simpson-panel.ts](../packages/math/src/simpson-panel.ts)（`edu-math-simpson`）、[function-panel.ts](../packages/math/src/function-panel.ts)（`edu-math-function`），支持 `interactive`/`demo`、深色/亮色/投影主题与 `data-classroom` 投影放大，更新 [index.ts](../packages/math/src/index.ts) 与子路径导出。`pnpm verify` 全量通过。下一项 `MTH03` 数学离线微课示例、浏览器回归与独立 `edu-math` Skill。
 
 - 2026-12-21 · MTH03 完成。新增数学离线微课 [math-lessons.html](../examples/math-lessons.html)、[math-lessons.ts](../examples/math-lessons.ts)（集成大数定律/辛普森悖论/函数切线 3 节实验），接入 `pnpm build` / `pnpm build:math-demos` 产出无外链、零 Three.js 的 `dist/demos/math-lessons.html`；新建独立 [edu-math Skill](../.agents/skills/edu-math/SKILL.md)（标注本地候选包）；在 [browser.mjs](../tests/browser.mjs) 拦截非 `file:` 请求验证 3 个数学组件反例切换与 `pnpm verify` 全量通过。阶段 F 数学首批 3 件全部完成。
+
+- 2026-12-21 · 阶段 G 立项并完成 `TCH00` 与 `TCH01`：按 `XS01` 优先级 #2 冻结 [通用技术首批 2 件组件规格](specs/tech-v1.md)，建立独立包 `@cleverfengliang/tech`（[packages/tech/package.json](../packages/tech/package.json)，零 Three.js 依赖、与信息科技及数学包隔离），实现结构稳定性与关键路径纯函数内核 [structure.ts](../packages/tech/src/structure.ts)、[workflow.ts](../packages/tech/src/workflow.ts) 及严格契约 [contracts.ts](../packages/tech/src/contracts.ts)，补齐 3 组反例与契约单元测试 [tech-kernel.mjs](../tests/tech-kernel.mjs) 并接入 `pnpm test` 与 `pnpm test:tech`。下一项 `TCH02` 实现 2 个通用技术 Lit Web Components。
+
+- 2026-12-21 · TCH02 & TCH03 完成。新增通用技术设计令牌 [tokens.ts](../packages/tech/src/tokens.ts) 与 2 个 Lit Web Components：[structure-panel.ts](../packages/tech/src/structure-panel.ts)（`edu-tech-structure`）、[workflow-panel.ts](../packages/tech/src/workflow-panel.ts)（`edu-tech-workflow`）；产出离线微课 [tech-lessons.html](../examples/tech-lessons.html)、[tech-lessons.ts](../examples/tech-lessons.ts) 并接入 `pnpm build` / `pnpm build:tech-demos`（产出无外链、零 Three.js 的 `dist/demos/tech-lessons.html`）；新建独立 [edu-tech Skill](../.agents/skills/edu-tech/SKILL.md)；在 [browser.mjs](../tests/browser.mjs) 拦截非 `file:` 请求验证结构稳定/倾倒反例与关键路径/非关键工序缩短反例，`pnpm verify` 全量通过。阶段 G 通用技术首批 2 件全部完成。
+
+- 2026-12-21 · WEB03 完成。为 `edu-math-simpson`、`edu-tech-structure`、`edu-tech-workflow` 补齐课堂模式步进接口（`frame` / `seek` / `play` / `pause`），在 [corridor.ts](../corridor.ts) 新增第 V 展厅「跨学科实验」，在 [art.ts](../art.ts)、[lesson.ts](../lesson.ts)、[index.html](../index.html)、[main.ts](../main.ts) 接入数学 3 件与通用技术 2 件（总计 31 实验台）并新增「全学科 / 信息科技 / 数学 / 通用技术」筛选；[browser.mjs](../tests/browser.mjs) 更新为全库 31 项多宽度与课堂模式回归，`pnpm verify` 全部通过。

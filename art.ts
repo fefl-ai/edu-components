@@ -218,5 +218,32 @@ export function art(id: string) {
     drawing =
       `<path d="M32 82l146-51 69 32-146 54Z" fill="#516782"/><path d="M32 82v14l69 35v-14Z" fill="#6d89a4"/><path d="M101 117l146-54v14l-146 54Z" fill="#253f62"/>${seq(10, (i) => line(`M${42 + 14 * i} ${79 - 4.9 * i}l59 30`).replace("currentColor", "#a9c3d1"))}<path d="M86 65l26-10 25 12-26 10Z" fill="#ffd483"/><path d="M86 65v25l25 12V77Z" fill="#faac45"/><path d="M111 77v25l26-10V67Z" fill="#df7726"/><path d="M145 46V17l58 28v59" fill="none" stroke="#187f85" stroke-width="12"/><path d="M140 13l64 31" stroke="#53c9bc" stroke-width="8"/>` +
       line("M170 31v18m-10 10V49h20v10");
+  if (id === "math-sampling")
+    drawing =
+      line("M32 68H248").replace('stroke-width="2.3"', 'stroke-width="1.5" stroke-dasharray="5 4"') +
+      line("M34 106L68 44L104 82L144 64L194 70L246 68") +
+      dot(246, 68, 5);
+  if (id === "math-simpson")
+    drawing =
+      rect(34, 30, 64, 32, "A>B") +
+      rect(108, 30, 64, 32, "A>B") +
+      rect(182, 30, 64, 32, "总B>A") +
+      rect(82, 84, 116, 28, "权重反转");
+  if (id === "math-function")
+    drawing =
+      line("M28 110H252M140 20V124").replace('stroke-width="2.3"', 'stroke-width="1.3" opacity=".35"') +
+      line("M52 34Q140 134 228 34") +
+      line("M156 106L236 38").replace("currentColor", "#f59e0b") +
+      dot(196, 72, 5);
+  if (id === "tech-structure")
+    drawing =
+      line("M44 112H236M72 112L140 32L208 112ZM140 32V112") +
+      dot(140, 78, 6);
+  if (id === "tech-workflow")
+    drawing =
+      rect(34, 32, 62, 24, "T1 4m") +
+      rect(104, 32, 86, 24, "T2 10m") +
+      rect(104, 70, 52, 24, "T3 3m") +
+      rect(198, 32, 50, 24, "T4 5m");
   return `<svg viewBox="0 0 280 148" aria-hidden="true">${drawing}</svg>`;
 }

@@ -333,7 +333,8 @@
         gap: 10px;
       }
       .filters,
-      .grade-filters {
+      .grade-filters,
+      .subject-filters {
         display: flex;
         align-items: center;
         gap: 4px;
@@ -343,7 +344,8 @@
         border: 1px solid var(--line);
       }
       .filters button,
-      .grade-filters button {
+      .grade-filters button,
+      .subject-filters button {
         min-height: 32px;
         padding: 4px 10px;
         border-radius: 8px;
@@ -351,7 +353,8 @@
         color: var(--muted);
       }
       .filters button[aria-pressed="true"],
-      .grade-filters button[aria-pressed="true"] {
+      .grade-filters button[aria-pressed="true"],
+      .subject-filters button[aria-pressed="true"] {
         background: linear-gradient(135deg, #2dd4bf 0%, #0ea5e9 100%);
         color: #042f2e;
         font-weight: 700;
@@ -663,10 +666,10 @@
             <path d="M1 17l17 9 17-9-17-9Z" fill="#0ea5e9" />
             <path d="M1 10l17 9 17-9-17-9Z" fill="#2dd4bf" />
             <path d="M11 10l7 4 7-4-7-4Z" fill="#ecfeff" /></svg
-          >EduKit<small>信息科技交互长廊</small></a
+          >EduKit<small>K-12 互动科学实验室</small></a
         >
         <div class="tools">
-          <button class="hud-btn" id="jump-catalog">Index (26)</button>
+          <button class="hud-btn" id="jump-catalog">Index (31)</button>
           <button class="outline" id="guide">使用指南</button>
         </div>
       </div>
@@ -686,7 +689,7 @@
             <div></div>
             <div class="hud-bottom">
               <div class="hud-work">
-                <div class="hud-counter" id="hud-counter">01 <span>/ 26</span></div>
+                <div class="hud-counter" id="hud-counter">01 <span>/ 31</span></div>
                 <div class="hud-work-title" id="hud-work-title">信号数字化</div>
                 <div class="hud-work-desc" id="hud-work-desc">对照采样点、量化阶梯和重建曲线。</div>
               </div>
@@ -701,8 +704,9 @@
                   <button data-room="1">II</button>
                   <button data-room="2">III</button>
                   <button data-room="3">IV</button>
+                  <button data-room="4">V</button>
                 </div>
-                <span class="hud-credit">@cleverfengliang/it@0.1.0 · <span id="lab-count">26</span> Labs</span>
+                <span class="hud-credit">@cleverfengliang/it@0.1.0 · <span id="lab-count">31</span> Labs</span>
               </div>
             </div>
           </div>
@@ -711,10 +715,16 @@
       <div id="index-backdrop" class="index-backdrop" hidden></div>
       <aside id="index-drawer" class="index-drawer" aria-label="组件目录索引" hidden>
         <div class="drawer-head">
-          <h2>Index · 26 实验台</h2>
+          <h2>Index · 31 实验台</h2>
           <button class="outline" id="close-index">关闭 ×</button>
         </div>
         <div class="toolbar">
+          <div class="subject-filters" role="group" aria-label="学科筛选">
+            <button data-subject="" aria-pressed="true">全学科</button>
+            <button data-subject="it">信息科技</button>
+            <button data-subject="math">数学</button>
+            <button data-subject="tech">通用技术</button>
+          </div>
           <div class="filters">
             <button aria-pressed="true">全部</button><button>学科组件</button
             ><button>通用组件</button><button>3D</button>
@@ -796,7 +806,7 @@
         ><button class="outline" id="close">关闭</button>
       </div>
       <p>
-        在 3D 长廊中滚轮、拖拽或按 ↑/↓ 键漫步，点击任意展板即可飞跃进入对应交互实验台。按 <code>I</code> 键或点击右上角 <code>Index (26)</code> 可随时打开目录检索。
+        在 3D 长廊中滚轮、拖拽或按 ↑/↓ 键漫步，点击任意展板即可飞跃进入对应交互实验台。按 <code>I</code> 键或点击右上角 <code>Index (31)</code> 可随时打开目录检索。
       </p>
       <p>
         交互模式下可自由调节参数，演示模式下支持自动播放；智能分拣提供 3D 漫游视角，需浏览器支持 WebGL 2。
@@ -805,7 +815,7 @@
         已在 npm 正式发布 <code>@cleverfengliang/it@0.1.0</code>，所有 2D 组件无 Three.js 依赖，3D 智能分拣按需引入 <code>three@0.180.0</code>。
       </p>
       <p>
-        本展示站仅用于快速浏览与效果预览；教师备课与项目集成推荐通过宿主 AI 加载 <code>edu-it</code> Skill（<code>.agents/skills/edu-it/SKILL.md</code>）自动选件并接入。
+        本展示站仅用于快速浏览与效果预览；现已覆盖信息科技（<code>@cleverfengliang/it</code>）、数学（<code>@cleverfengliang/math</code> 本地候选）与通用技术（<code>@cleverfengliang/tech</code> 本地候选），教师备课与项目集成推荐通过宿主 AI 加载对应 Skill（<code>edu-it</code> / <code>edu-math</code> / <code>edu-tech</code>）自动选件并接入。
       </p>
     </dialog>
     <script type="module" src="/main.ts"></script>
