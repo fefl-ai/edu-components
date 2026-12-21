@@ -521,7 +521,7 @@ function list() {
   el("cards").innerHTML = items
     .map(
       (it) =>
-        `<a class="card" href="#${it.name}"><div class="art" style="background:${it.bg};color:${it.color}">${art(it.name)}<span>${it.name === "sorter" ? "3D" : "2D"}</span></div><div class="copy"><div class="line"><strong>${it.title}</strong><span class="arrow">↗</span></div><p>${it.desc}</p><code>&lt;${it.tag}&gt;</code></div></a>`,
+        `<a class="card" data-subject="${it.subject}" href="#${it.name}"><div class="art" style="background:${it.bg};color:${it.color}">${art(it.name)}<span>${it.name === "sorter" ? "3D" : "2D+3D"}</span></div><div class="copy"><div class="line"><strong>${it.title}</strong><span class="arrow">↗</span></div><p>${it.desc}</p><code>&lt;${it.tag}&gt;</code></div></a>`,
     )
     .join("");
   el("empty").hidden = !!items.length;
@@ -905,5 +905,21 @@ document.querySelectorAll<HTMLButtonElement>("[data-hero-subject]").forEach((btn
     }
   });
 });
-window.addEventListener("hashchange", route);
+const navigateWithTransition = () => {
+  const doc = document as Document & {
+    startViewTransition?: (cb: () => void | Promise<void>) => {
+      ready?: Promise<unknown>;
+      finished?: Promise<unknown>;
+    };
+  };
+  const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  if (doc.startViewTransition && !reduced) {
+    const vt = doc.startViewTransition(() => route());
+    vt?.ready?.catch(() => {});
+    vt?.finished?.catch(() => {});
+  } else {
+    void route();
+  }
+};
+window.addEventListener("hashchange", navigateWithTransition);
 void route();
