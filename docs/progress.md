@@ -78,6 +78,15 @@
 - [x] OF01 离线单文件课件模板与宿主分发说明：验证无网/无 Node 环境下 `file://` 双击可运行 2D 交互组件。
 - [x] XS01 跨学科扩展可行性评估：仅在 `0.2.x` 稳定与 Skill 评测达标后，评估第二个学科（物理/数学）的切入边界。
 
+## 阶段 F：第二学科建设——初中/高中数学（`@cleverfengliang/math`）
+
+阶段目标：按 `XS01` 评估结论开启第二学科独立包 `@cleverfengliang/math`（`packages/math`），保持与 `@cleverfengliang/it` 严格隔离、零 Three.js 依赖，覆盖大数定律与抽样偏差、辛普森悖论、函数参数变换与切线极值三大高频反例场景。
+
+- [x] MTH00 冻结数学首批 3 件组件规格与独立分包边界（[docs/specs/math-v1.md](specs/math-v1.md)）：确定 `edu-math-sampling`、`edu-math-simpson`、`edu-math-function` 的契约、反例与零污染分包边界。
+- [x] MTH01 建立 `packages/math` 独立包骨架、严格契约（`contracts.ts`）与 3 个可复算纯函数内核（`sampling.ts` / `simpson.ts` / `function.ts`），补齐反例单元测试（`tests/math-kernel.mjs`）并接入 `pnpm test`。
+- [x] MTH02 实现 3 个数学 Lit Web Components（`edu-math-sampling` / `edu-math-simpson` / `edu-math-function`），支持 `interactive` / `demo`、深色/亮色/投影主题与 `data-classroom` 投影放大。
+- [x] MTH03 产出数学离线微课示例（`examples/math-lessons.*`）、Edge 浏览器回归与独立 `edu-math` Skill（`.agents/skills/edu-math/SKILL.md`）。
+
 ## 交接历史
 
 - 2026-12-18 · 88b5bf1 记录五件原型基线。Q 仅运动学示意，E/G/H 为限定示例。首批范围见 [使用卡](pilot.md)，发布门槛见 [验收](acceptance_criteria.md)。
@@ -177,3 +186,9 @@
 - 2026-12-21 · OF01 完成。新增最小 2D 离线课件模板 [offline-starter.html](../examples/offline-starter.html)、[offline-starter.ts](../examples/offline-starter.ts) 与通用单文件打包脚本 [build-offline.mjs](../scripts/build-offline.mjs)（自动校验无外链脚本、无 Three.js），接入 `pnpm build` / `pnpm build:offline`；更新 [宿主接入文档](integration.md) 与 [edu-it Skill](../.agents/skills/edu-it/SKILL.md) 离线交付说明；在 [browser.mjs](../tests/browser.mjs) 拦截全部非 `file:` 请求模拟完全断网教室环境，验证 `dist/demos/offline-starter.html` 双位翻转漏检反例与 `pnpm verify` 全量通过。下一项 `FR01` 真实课堂试用与反馈闭环。
 
 - 2026-12-21 · 按用户决定从队列移除 `FR01`，并完成 `XS01` 跨学科扩展可行性评估（见 [跨学科扩展评估](cross-subject-eval.md)）：确立 5 条准入红线与独立分包/Skill 隔离原则，评估结论为优先推荐初中/高中数学（概率统计反例与函数联动，底座复用度最高），暂不铺开编码开发。至此阶段 E 全部可执行队列任务已清空。
+
+- 2026-12-21 · 阶段 F 立项并完成 `MTH00` 与 `MTH01`：冻结 [数学首批 3 件组件规格](specs/math-v1.md)，建立独立包 `@cleverfengliang/math`（[packages/math/package.json](../packages/math/package.json)，零 Three.js 依赖、不污染 `@cleverfengliang/it`），实现可复算纯函数内核 [sampling.ts](../packages/math/src/sampling.ts)、[simpson.ts](../packages/math/src/simpson.ts)、[function.ts](../packages/math/src/function.ts) 及严格契约 [contracts.ts](../packages/math/src/contracts.ts)，补齐 4 组反例与契约单元测试 [math-kernel.mjs](../tests/math-kernel.mjs) 并接入 `pnpm test` 与 `pnpm test:math`，`pnpm verify` 全量通过。下一项 `MTH02` 实现 3 个数学 Lit Web Components。
+
+- 2026-12-21 · MTH02 完成。新增数学设计令牌 [tokens.ts](../packages/math/src/tokens.ts) 与 3 个 Lit Web Components：[sampling-panel.ts](../packages/math/src/sampling-panel.ts)（`edu-math-sampling`）、[simpson-panel.ts](../packages/math/src/simpson-panel.ts)（`edu-math-simpson`）、[function-panel.ts](../packages/math/src/function-panel.ts)（`edu-math-function`），支持 `interactive`/`demo`、深色/亮色/投影主题与 `data-classroom` 投影放大，更新 [index.ts](../packages/math/src/index.ts) 与子路径导出。`pnpm verify` 全量通过。下一项 `MTH03` 数学离线微课示例、浏览器回归与独立 `edu-math` Skill。
+
+- 2026-12-21 · MTH03 完成。新增数学离线微课 [math-lessons.html](../examples/math-lessons.html)、[math-lessons.ts](../examples/math-lessons.ts)（集成大数定律/辛普森悖论/函数切线 3 节实验），接入 `pnpm build` / `pnpm build:math-demos` 产出无外链、零 Three.js 的 `dist/demos/math-lessons.html`；新建独立 [edu-math Skill](../.agents/skills/edu-math/SKILL.md)（标注本地候选包）；在 [browser.mjs](../tests/browser.mjs) 拦截非 `file:` 请求验证 3 个数学组件反例切换与 `pnpm verify` 全量通过。阶段 F 数学首批 3 件全部完成。

@@ -1,0 +1,16 @@
+export * from "./kernels.ts";
+export * from "./contracts.ts";
+export * from "./tokens.ts";
+export { MathSamplingPanel, registerMathSampling } from "./sampling-panel.ts";
+export { MathSimpsonPanel, registerMathSimpson } from "./simpson-panel.ts";
+export { MathFunctionPanel, registerMathFunction } from "./function-panel.ts";
+
+import { registerMathSampling } from "./sampling-panel.ts";
+import { registerMathSimpson } from "./simpson-panel.ts";
+import { registerMathFunction } from "./function-panel.ts";
+
+export function registerMath() {
+  registerMathSampling();
+  registerMathSimpson();
+  registerMathFunction();
+}

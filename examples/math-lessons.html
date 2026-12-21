@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>数学互动微课示例 · Edu Math</title>
+    <style>
+      :root {
+        --bg: #050a14;
+        --surface: #0b1324;
+        --surface-alt: #111d35;
+        --border: rgba(45, 212, 191, 0.24);
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #2dd4bf;
+        --on-accent: #042f2e;
+      }
+      body[data-theme="light"] {
+        --bg: #f8fafc;
+        --surface: #ffffff;
+        --surface-alt: #f0fdfa;
+        --border: #cbd5e1;
+        --text: #0f172a;
+        --muted: #475569;
+        --accent: #0d9488;
+        --on-accent: #ffffff;
+      }
+      body[data-theme="projector"] {
+        --bg: #ffffff;
+        --surface: #ffffff;
+        --surface-alt: #ecfeff;
+        --border: #0f172a;
+        --text: #090d16;
+        --muted: #1e293b;
+        --accent: #0f766e;
+        --on-accent: #ffffff;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.5;
+      }
+      .shell {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 20px 16px 36px;
+        display: grid;
+        gap: 16px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+      }
+      .brand {
+        display: grid;
+        gap: 2px;
+      }
+      .brand strong {
+        font-size: 16px;
+      }
+      .brand small {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .tabs,
+      .tools,
+      .presets {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      button {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        color: var(--text);
+        border-radius: 10px;
+        padding: 8px 14px;
+        min-height: 38px;
+        font-size: 14px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      button[aria-pressed="true"] {
+        background: var(--accent);
+        color: var(--on-accent);
+        border-color: var(--accent);
+        font-weight: 700;
+      }
+      main {
+        display: grid;
+        gap: 14px;
+      }
+      .lesson-head {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 16px;
+        display: grid;
+        gap: 10px;
+      }
+      .lesson-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface-alt);
+        font-size: 12px;
+        color: var(--accent);
+        font-weight: 600;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(20px, 2.4vw, 28px);
+      }
+      .guide {
+        margin: 0;
+        color: var(--muted);
+      }
+      .preset-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+      .preset-label {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      #stage {
+        min-width: 0;
+      }
+      .contract-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .contract-bar code {
+        color: var(--accent);
+        font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      }
+      body[data-classroom="true"] .guide,
+      body[data-classroom="true"] button {
+        font-size: 16px;
+        min-height: 44px;
+      }
+    </style>
+  </head>
+  <body data-theme="dark" data-classroom="false">
+    <div class="shell">
+      <header>
+        <div class="brand">
+          <strong>初中 / 高中数学互动微课示例</strong>
+          <small>独立包 @cleverfengliang/math · 零 Three.js · 支持离线 file:// 运行</small>
+        </div>
+        <nav class="tabs" id="lesson-tabs" aria-label="数学微课列表"></nav>
+        <div class="tools">
+          <button id="btn-theme" type="button">主题：深色</button>
+          <button id="btn-classroom" type="button" aria-pressed="false">课堂大字号</button>
+        </div>
+      </header>
+      <main>
+        <section class="lesson-head" aria-labelledby="lesson-title">
+          <div class="lesson-meta">
+            <span class="badge" id="lesson-source"></span>
+            <code id="lesson-kind"></code>
+          </div>
+          <h1 id="lesson-title"></h1>
+          <p class="guide" id="lesson-guide"></p>
+          <div class="preset-bar">
+            <span class="preset-label">对照预设：</span>
+            <div class="presets" id="preset-buttons" role="group" aria-label="数学教学预设"></div>
+          </div>
+        </section>
+        <div id="stage"></div>
+        <footer class="contract-bar" role="status">
+          <span id="contract-status">契约校验中…</span>
+          <span id="event-status">等待交互事件</span>
+        </footer>
+      </main>
+    </div>
+    <script type="module" src="/examples/math-lessons.ts"></script>
+  </body>
+</html>

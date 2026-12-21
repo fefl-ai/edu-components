@@ -843,6 +843,45 @@ try {
   );
   await page.unrouteAll();
   console.log("OF01 offline starter OK");
+  await page.route("**/*", (route) =>
+    route.request().url().startsWith("file:") ? route.continue() : route.abort(),
+  );
+  await page.goto(pathToFileURL(resolve("dist/demos/math-lessons.html")).href);
+  await page.locator("edu-math-sampling").waitFor();
+  await page.locator("#preset-buttons").getByRole("button", { name: "偏置抽样反例" }).click();
+  assert.match(
+    await page.locator("edu-math-sampling [data-sampling-status]").textContent(),
+    /偏置抽样反例/,
+  );
+  await page.getByRole("button", { name: "辛普森悖论" }).click();
+  await page.locator("edu-math-simpson").waitFor();
+  assert.match(
+    await page.locator("edu-math-simpson [data-simpson-status]").textContent(),
+    /触发辛普森悖论/,
+  );
+  await page.locator("#preset-buttons").getByRole("button", { name: "均衡权重对照" }).click();
+  assert.match(
+    await page.locator("edu-math-simpson [data-simpson-status]").textContent(),
+    /未触发反转/,
+  );
+  await page.getByRole("button", { name: "函数变换与切线极值" }).click();
+  await page.locator("edu-math-function").waitFor();
+  assert.match(
+    await page.locator("edu-math-function [data-fn-status]").textContent(),
+    /驻点/,
+  );
+  await page.getByRole("button", { name: "正弦函数原点斜率 (x0=0)" }).click();
+  assert.match(
+    await page.locator("edu-math-function [data-fn-status]").textContent(),
+    /斜率为正/,
+  );
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  );
+  await page.unrouteAll();
+  console.log("MTH03 math lessons OK");
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();
