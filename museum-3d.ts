@@ -1,4 +1,5 @@
 import * as T from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 export interface MuseumExhibit {
   name: string;
@@ -352,6 +353,9 @@ export class ScienceMuseum3D {
   private rafId = 0;
   private disposed = false;
   private tempVec = new T.Vector3();
+  private pmrem?: T.PMREMGenerator;
+  private envRT?: T.WebGLRenderTarget;
+  private dust?: T.Points;
   private centerCrystal?: T.Mesh;
   private centerRings: T.Mesh[] = [];
   private onSelect?: (exhibit: MuseumExhibit | null) => void;
@@ -361,17 +365,23 @@ export class ScienceMuseum3D {
     const width = Math.max(300, container.clientWidth || 960);
     const height = Math.max(300, container.clientHeight || 600);
 
-    this.scene.background = new T.Color(0x050914);
-    this.scene.fog = new T.FogExp2(0x050914, 0.028);
+    this.scene.background = new T.Color(0x060b14);
+    this.scene.fog = new T.FogExp2(0x060b14, 0.019);
 
     this.renderer = new T.WebGLRenderer({ antialias: true });
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(width, height);
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.15;
+    this.renderer.toneMappingExposure = 1.28;
     this.renderer.domElement.style.cssText = "display:block;width:100%;height:100%;cursor:grab;";
     container.appendChild(this.renderer.domElement);
+
+    // 真实 PBR 金属/玻璃环境反射贴图（无需外部 HDR，100% 离线）
+    this.pmrem = new T.PMREMGenerator(this.renderer);
+    this.envRT = this.pmrem.fromScene(new RoomEnvironment(), 0.04);
+    this.scene.environment = this.envRT.texture;
+    this.scene.environmentIntensity = 0.85;
 
     this.overlay = document.createElement("canvas");
     this.overlay.width = Math.round(width * dpr);
@@ -400,25 +410,158 @@ export class ScienceMuseum3D {
     this.rafId = requestAnimationFrame(loop);
   }
 
+  /** 程序化水磨石/玄武岩拼缝 PBR 地板贴图（颜色 + 粗糙度） */
+  private createFloorTextures() {
+    const size = 512;
+    const colorCanvas = document.createElement("canvas");
+    colorCanvas.width = size;
+    colorCanvas.height = size;
+    const c = colorCanvas.getContext("2d")!;
+    c.fillStyle = "#0e1626";
+    c.fillRect(0, 0, size, size);
+
+    const roughCanvas = document.createElement("canvas");
+    roughCanvas.width = size;
+    roughCanvas.height = size;
+    const r = roughCanvas.getContext("2d")!;
+    r.fillStyle = "rgb(78,78,78)";
+    r.fillRect(0, 0, size, size);
+
+    // 细腻水磨石矿粒
+    for (let i = 0; i < 2600; i++) {
+      const x = (i * 197) % size;
+      const y = (i * 353) % size;
+      const rad = 0.7 + (i % 3) * 0.55;
+      const shade = 20 + (i % 28);
+      c.fillStyle = `rgba(${shade + 20}, ${shade + 32}, ${shade + 50}, 0.22)`;
+      c.beginPath();
+      c.arc(x, y, rad, 0, Math.PI * 2);
+      c.fill();
+      const rv = 55 + (i % 70);
+      r.fillStyle = `rgb(${rv},${rv},${rv})`;
+      r.fillRect(x, y, 2, 2);
+    }
+
+    // 香槟金极细建筑拼缝
+    c.strokeStyle = "rgba(212, 180, 118, 0.22)";
+    c.lineWidth = 2;
+    c.strokeRect(1, 1, size - 2, size - 2);
+    c.beginPath();
+    c.moveTo(size / 2, 0);
+    c.lineTo(size / 2, size);
+    c.moveTo(0, size / 2);
+    c.lineTo(size, size / 2);
+    c.stroke();
+
+    const map = new T.CanvasTexture(colorCanvas);
+    map.wrapS = map.wrapT = T.RepeatWrapping;
+    map.repeat.set(9, 9);
+    map.colorSpace = T.SRGBColorSpace;
+    const roughnessMap = new T.CanvasTexture(roughCanvas);
+    roughnessMap.wrapS = roughnessMap.wrapT = T.RepeatWrapping;
+    roughnessMap.repeat.set(9, 9);
+    return { map, roughnessMap };
+  }
+
   private buildArchitecture() {
-    // 大厅光线
-    this.scene.add(new T.HemisphereLight(0xdbeafe, 0x0f172a, 0.95));
-    const dir = new T.DirectionalLight(0xffffff, 1.0);
-    dir.position.set(8, 16, 10);
-    this.scene.add(dir);
+    // 柔和博物馆天光 + 暖色主光 + 冷青轮廓光
+    this.scene.add(new T.HemisphereLight(0xe0f2fe, 0x162033, 0.85));
+    const key = new T.DirectionalLight(0xfff4e0, 1.35);
+    key.position.set(10, 18, 12);
+    const rim = new T.DirectionalLight(0x5eead4, 0.7);
+    rim.position.set(-12, 8, -10);
+    this.scene.add(key, rim);
 
-    // 抛光美术馆地面 + 网格纹理
+    // 高级水磨石反射地面
+    const { map, roughnessMap } = this.createFloorTextures();
     const floor = new T.Mesh(
-      new T.CylinderGeometry(17.5, 17.5, 0.2, 64),
-      new T.MeshStandardMaterial({ color: 0x091122, roughness: 0.35, metalness: 0.45 }),
+      new T.CylinderGeometry(18.2, 18.2, 0.24, 72),
+      new T.MeshStandardMaterial({
+        map,
+        roughnessMap,
+        roughness: 0.36,
+        metalness: 0.58,
+      }),
     );
-    floor.position.y = -0.1;
+    floor.position.y = -0.12;
     this.scene.add(floor);
-    const grid = new T.GridHelper(32, 32, 0x1e3a4c, 0x0f1d32);
-    grid.position.y = 0.01;
-    this.scene.add(grid);
 
-    // 四展区地面氛围光环
+    // 地面拉丝黄铜同心导览环与十字动线
+    const brassMat = new T.MeshStandardMaterial({
+      color: 0xd4b476,
+      roughness: 0.24,
+      metalness: 0.92,
+    });
+    [3.8, 7.6, 14.8].forEach((radius) => {
+      const ring = new T.Mesh(new T.TorusGeometry(radius, 0.032, 10, 96), brassMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.015;
+      this.scene.add(ring);
+    });
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const strip = new T.Mesh(new T.BoxGeometry(0.08, 0.018, 10.6), brassMat);
+      strip.position.set(Math.sin(a) * 9.0, 0.012, Math.cos(a) * 9.0);
+      strip.rotation.y = a;
+      this.scene.add(strip);
+    }
+
+    // 弧形外墙与竖向吸音格栅（真实博物馆包围感）
+    const outerWall = new T.Mesh(
+      new T.CylinderGeometry(17.8, 17.8, 9.2, 72, 1, true),
+      new T.MeshStandardMaterial({
+        color: 0x0c1526,
+        roughness: 0.72,
+        metalness: 0.18,
+        side: T.BackSide,
+      }),
+    );
+    outerWall.position.y = 4.5;
+    this.scene.add(outerWall);
+
+    // 16 根拉丝金属 + 深色石材建筑壁柱与穹顶弧肋
+    const colMat = new T.MeshStandardMaterial({ color: 0x16233b, roughness: 0.38, metalness: 0.62 });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const x = Math.cos(a) * 16.4;
+      const z = Math.sin(a) * 16.4;
+      const col = new T.Mesh(new T.CylinderGeometry(0.24, 0.3, 8.6, 20), colMat);
+      col.position.set(x, 4.3, z);
+      this.scene.add(col);
+      // 柱脚黄铜箍
+      const baseCap = new T.Mesh(new T.CylinderGeometry(0.35, 0.37, 0.14, 20), brassMat);
+      baseCap.position.set(x, 0.07, z);
+      this.scene.add(baseCap);
+      // 穹顶斜肋拱向中央天窗
+      addRod(
+        this.scene as unknown as T.Group,
+        new T.Vector3(x, 8.1, z),
+        new T.Vector3(Math.cos(a) * 7.2, 8.8, Math.sin(a) * 7.2),
+        0x22324f,
+        0.09,
+      );
+    }
+
+    // 中央巨型天窗发光环（建筑视觉锚点）
+    const oculus = new T.Mesh(
+      new T.TorusGeometry(7.2, 0.18, 16, 80),
+      new T.MeshStandardMaterial({
+        color: 0xe0f2fe,
+        emissive: 0x5eead4,
+        emissiveIntensity: 0.85,
+        roughness: 0.15,
+      }),
+    );
+    oculus.rotation.x = Math.PI / 2;
+    oculus.position.y = 8.8;
+    this.scene.add(oculus);
+
+    const oculusBrass = new T.Mesh(new T.TorusGeometry(7.45, 0.08, 12, 80), brassMat);
+    oculusBrass.rotation.x = Math.PI / 2;
+    oculusBrass.position.y = 8.75;
+    this.scene.add(oculusBrass);
+
+    // 四大学科展区地面光带与点光池
     const zones: Array<[number, number, number]> = [
       [0, -10, SUBJECT_COLOR.math],
       [-11.5, 0, SUBJECT_COLOR.physics],
@@ -426,73 +569,93 @@ export class ScienceMuseum3D {
       [0, 9.8, SUBJECT_COLOR.tech],
     ];
     zones.forEach(([x, z, color]) => {
-      const l = new T.PointLight(color, 18, 16, 1.5);
-      l.position.set(x, 4.2, z);
+      const l = new T.PointLight(color, 26, 17, 1.45);
+      l.position.set(x, 4.4, z);
       this.scene.add(l);
       const r = new T.Mesh(
-        new T.TorusGeometry(4.2, 0.05, 8, 48),
-        matStd(color, color, 0.55),
+        new T.TorusGeometry(4.2, 0.045, 10, 64),
+        matStd(color, color, 0.72),
       );
       r.rotation.x = Math.PI / 2;
-      r.position.set(x, 0.02, z);
+      r.position.set(x, 0.025, z);
       this.scene.add(r);
     });
 
-    // 穹顶天窗发光环
-    const skylight = new T.Mesh(
-      new T.TorusGeometry(9.5, 0.14, 12, 64),
-      matStd(0x2dd4bf, 0x2dd4bf, 0.6),
-    );
-    skylight.rotation.x = Math.PI / 2;
-    skylight.position.y = 7.2;
-    this.scene.add(skylight);
-
-    // 8 根建筑立柱
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-      const col = new T.Mesh(
-        new T.CylinderGeometry(0.28, 0.34, 7.6, 16),
-        matStd(0x132038, 0, 0, 0.5, 0.45),
-      );
-      col.position.set(Math.cos(a) * 15.2, 3.8, Math.sin(a) * 15.2);
-      this.scene.add(col);
+    // 浮游微光尘埃粒子（美术馆丁达尔光氛围）
+    const count = 260;
+    const positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      const rad = Math.sqrt((i * 0.618033988) % 1) * 14.5;
+      const ang = i * 2.3999632;
+      positions[i * 3] = Math.cos(ang) * rad;
+      positions[i * 3 + 1] = 0.6 + ((i * 71) % 100) / 100 * 7.6;
+      positions[i * 3 + 2] = Math.sin(ang) * rad;
     }
+    const dustGeo = new T.BufferGeometry();
+    dustGeo.setAttribute("position", new T.BufferAttribute(positions, 3));
+    const dustMat = new T.PointsMaterial({
+      color: 0xfef3c7,
+      size: 0.032,
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    });
+    this.dust = new T.Points(dustGeo, dustMat);
+    this.scene.add(this.dust);
   }
 
   private buildCenterSculpture() {
-    const plinth = new T.Mesh(
-      new T.CylinderGeometry(1.5, 1.8, 0.55, 32),
-      matStd(0x111d35, 0x2dd4bf, 0.1, 0.35, 0.55),
+    const brassMat = new T.MeshStandardMaterial({
+      color: 0xd4b476,
+      roughness: 0.22,
+      metalness: 0.94,
+    });
+    // 三层台阶大理石展座 + 黄铜饰边
+    const step1 = new T.Mesh(
+      new T.CylinderGeometry(2.1, 2.25, 0.22, 48),
+      new T.MeshStandardMaterial({ color: 0x101827, roughness: 0.22, metalness: 0.6 }),
     );
-    plinth.position.y = 0.275;
-    this.scene.add(plinth);
-
-    const halo = new T.Mesh(
-      new T.TorusGeometry(1.68, 0.05, 10, 48),
-      matStd(0x2dd4bf, 0x2dd4bf, 0.75),
+    step1.position.y = 0.11;
+    const step2 = new T.Mesh(
+      new T.CylinderGeometry(1.55, 1.72, 0.42, 48),
+      new T.MeshStandardMaterial({ color: 0x142036, roughness: 0.2, metalness: 0.55 }),
     );
-    halo.rotation.x = Math.PI / 2;
-    halo.position.y = 0.55;
-    this.scene.add(halo);
+    step2.position.y = 0.43;
+    const brassTrim = new T.Mesh(new T.TorusGeometry(1.58, 0.04, 12, 64), brassMat);
+    brassTrim.rotation.x = Math.PI / 2;
+    brassTrim.position.y = 0.64;
+    this.scene.add(step1, step2, brassTrim);
 
+    // 中心雕塑：高精度 TorusKnot 虹彩物理玻璃体
     this.centerCrystal = new T.Mesh(
-      new T.OctahedronGeometry(0.75, 0),
+      new T.TorusKnotGeometry(0.66, 0.16, 128, 24, 2, 3),
       new T.MeshPhysicalMaterial({
-        color: 0x2dd4bf,
+        color: 0x5eead4,
+        metalness: 0.28,
+        roughness: 0.06,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.05,
         emissive: 0x0d9488,
-        emissiveIntensity: 0.55,
-        roughness: 0.1,
-        metalness: 0.3,
-        transparent: true,
-        opacity: 0.88,
+        emissiveIntensity: 0.35,
       }),
     );
-    this.centerCrystal.position.y = 2.05;
+    this.centerCrystal.position.y = 2.25;
     this.scene.add(this.centerCrystal);
 
-    [0x2dd4bf, 0x818cf8, 0xf59e0b].forEach((c, i) => {
-      const ring = new T.Mesh(new T.TorusGeometry(1.15 + i * 0.24, 0.025, 8, 48), matStd(c, c, 0.65));
-      ring.position.y = 2.05;
+    // 三道精密拉丝黄铜/青金陀螺环
+    [0xd4b476, 0x818cf8, 0x2dd4bf].forEach((c, i) => {
+      const ring = new T.Mesh(
+        new T.TorusGeometry(1.26 + i * 0.26, 0.026, 12, 80),
+        new T.MeshStandardMaterial({
+          color: c,
+          roughness: 0.2,
+          metalness: 0.9,
+          emissive: c,
+          emissiveIntensity: 0.25,
+        }),
+      );
+      ring.position.y = 2.25;
       ring.rotation.x = 0.55 * (i + 1);
       ring.rotation.y = 0.8 * i;
       this.scene.add(ring);
@@ -501,61 +664,82 @@ export class ScienceMuseum3D {
   }
 
   private buildExhibits() {
+    const brassMat = new T.MeshStandardMaterial({
+      color: 0xd4b476,
+      roughness: 0.24,
+      metalness: 0.92,
+    });
     for (const ex of MUSEUM_EXHIBITS) {
       const color = SUBJECT_COLOR[ex.subject];
       const root = new T.Group();
       root.position.set(ex.pos[0], 0, ex.pos[1]);
-      // 让所有展台面朝大厅中央
       root.lookAt(0, 0, 0);
 
-      const pedestal = new T.Mesh(
-        new T.CylinderGeometry(0.95, 1.08, 1.05, 24),
-        matStd(0x101c33, 0, 0, 0.4, 0.5),
+      // 双层深色烤漆大理石展台 + 拉丝黄铜底箍/顶边
+      const baseFoot = new T.Mesh(
+        new T.CylinderGeometry(1.12, 1.18, 0.14, 32),
+        brassMat,
       );
-      pedestal.position.y = 0.525;
-      root.add(pedestal);
+      baseFoot.position.y = 0.07;
+      const pedestal = new T.Mesh(
+        new T.CylinderGeometry(0.95, 1.05, 0.92, 32),
+        new T.MeshStandardMaterial({ color: 0x111a2c, roughness: 0.2, metalness: 0.55 }),
+      );
+      pedestal.position.y = 0.6;
+      const topCap = new T.Mesh(
+        new T.CylinderGeometry(1.0, 0.98, 0.06, 32),
+        brassMat,
+      );
+      topCap.position.y = 1.08;
+      root.add(baseFoot, pedestal, topCap);
 
+      // 展台内嵌学科色发光灯带
       const trim = new T.Mesh(
-        new T.TorusGeometry(0.97, 0.032, 10, 36),
-        matStd(color, color, 0.7),
+        new T.TorusGeometry(0.99, 0.024, 10, 48),
+        matStd(color, color, 0.95),
       );
       trim.rotation.x = Math.PI / 2;
       trim.position.y = 1.05;
       root.add(trim);
 
-      // 透明玻璃展罩
+      // 高透玻璃展罩 + 顶盖细金环
       const glass = new T.Mesh(
-        new T.CylinderGeometry(0.9, 0.9, 1.35, 24, 1, true),
+        new T.CylinderGeometry(0.9, 0.9, 1.38, 32, 1, true),
         new T.MeshPhysicalMaterial({
-          color,
+          color: 0xffffff,
           transparent: true,
-          opacity: 0.06,
-          roughness: 0.08,
+          opacity: 0.11,
+          roughness: 0.04,
+          metalness: 0.08,
+          clearcoat: 1.0,
           side: T.DoubleSide,
           depthWrite: false,
         }),
       );
-      glass.position.y = 1.72;
-      root.add(glass);
+      glass.position.y = 1.78;
+      const glassTop = new T.Mesh(new T.TorusGeometry(0.9, 0.018, 8, 48), brassMat);
+      glassTop.rotation.x = Math.PI / 2;
+      glassTop.position.y = 2.47;
+      root.add(glass, glassTop);
 
       const stage = new T.Group();
-      stage.position.y = 1.06;
+      stage.position.y = 1.12;
       root.add(stage);
       const tick = ex.build(stage, color);
       if (tick) this.ticks.push(tick);
 
       // 柔和顶射光锥
       const beam = new T.Mesh(
-        new T.ConeGeometry(1.1, 3.8, 18, 1, true),
+        new T.ConeGeometry(1.18, 4.4, 24, 1, true),
         new T.MeshBasicMaterial({
           color,
           transparent: true,
-          opacity: 0.045,
+          opacity: 0.038,
           side: T.DoubleSide,
           depthWrite: false,
         }),
       );
-      beam.position.y = 3.2;
+      beam.position.y = 3.45;
       root.add(beam);
 
       this.scene.add(root);
@@ -651,19 +835,19 @@ export class ScienceMuseum3D {
       this.targetYaw = 0;
       this.targetPitch = -0.15;
     } else if (zone === "math") {
-      this.targetPos = new T.Vector3(0, 2.85, -1.8);
+      this.targetPos = new T.Vector3(0, 3.0, 0.3);
       this.targetYaw = 0;
       this.targetPitch = -0.14;
     } else if (zone === "physics") {
-      this.targetPos = new T.Vector3(-2.6, 2.85, 0);
+      this.targetPos = new T.Vector3(-0.6, 3.0, 0);
       this.targetYaw = Math.PI / 2;
       this.targetPitch = -0.14;
     } else if (zone === "it") {
-      this.targetPos = new T.Vector3(2.6, 2.85, 0);
+      this.targetPos = new T.Vector3(0.6, 3.0, 0);
       this.targetYaw = -Math.PI / 2;
       this.targetPitch = -0.14;
     } else {
-      this.targetPos = new T.Vector3(0, 2.85, 1.8);
+      this.targetPos = new T.Vector3(0, 3.0, -0.3);
       this.targetYaw = Math.PI;
       this.targetPitch = -0.14;
     }
@@ -680,8 +864,12 @@ export class ScienceMuseum3D {
 
   private step(sec: number) {
     if (this.centerCrystal) {
-      this.centerCrystal.rotation.y = sec * 0.45;
-      this.centerCrystal.position.y = 2.05 + Math.sin(sec * 1.4) * 0.14;
+      this.centerCrystal.rotation.y = sec * 0.36;
+      this.centerCrystal.rotation.x = Math.sin(sec * 0.5) * 0.16;
+      this.centerCrystal.position.y = 2.25 + Math.sin(sec * 1.2) * 0.14;
+    }
+    if (this.dust) {
+      this.dust.rotation.y = sec * 0.025;
     }
     this.centerRings.forEach((r, i) => {
       r.rotation.z = sec * (0.28 + i * 0.12) * (i % 2 === 0 ? 1 : -1);
@@ -768,6 +956,8 @@ export class ScienceMuseum3D {
         else mat?.dispose();
       }
     });
+    this.envRT?.dispose();
+    this.pmrem?.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
     this.overlay.remove();
