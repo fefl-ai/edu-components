@@ -47,7 +47,7 @@
     .bar-track {
       height: 10px; background: #e8ecf6; border-radius: 999px; overflow: hidden; margin-top: 10px;
     }
-    .bar-fill { height: 100%; background: var(--accent); width: 97%; }
+    .bar-fill { height: 100%; background: var(--accent); width: 99%; }
     .focus-grid {
       display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 22px;
     }
@@ -105,13 +105,13 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（UX03 · 2026-12-21T08:58:57.153Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（UX04 · 2026-12-21T09:09:58.851Z）</div>
     </header>
 
     <div class="summary-grid">
       <div class="stat-card">
-        <div class="stat-num">97%</div>
-        <div class="stat-label">总体完成率（73 / 75）</div>
+        <div class="stat-num">99%</div>
+        <div class="stat-label">总体完成率（74 / 75）</div>
         <div class="bar-track"><div class="bar-fill"></div></div>
       </div>
       <div class="stat-card">
@@ -119,7 +119,7 @@
         <div class="stat-label">进行中</div>
       </div>
       <div class="stat-card">
-        <div class="stat-num">1</div>
+        <div class="stat-num">0</div>
         <div class="stat-label">待办任务</div>
       </div>
       <div class="stat-card">
@@ -129,14 +129,10 @@
     </div>
 
     <div class="focus-grid">
-      <div class="next-card">
-  <div class="next-label">下一阶段 / 队首待办</div>
-  <div class="next-title"><span class="task-id">UX04</span> · 阶段 I：面向 AI 的一致性与扩展标准（UI 审查整改）</div>
-  <p>信息科技包（`packages/it`）剩余 25 件 2D 组件 3D 化（分批推进：4A 信号/编码/分支循环、4B 数据分析与机器学习、4C 算法与数据结构、4D 网络/控制/安全/逻辑门）。</p>
-</div>
+      <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- packages/math/src/function-panel.ts packages/math/src/sampling-panel.ts packages/physics/src/circuit-panel.ts packages/physics/src/kinematics-panel.ts packages/physics/src/optics-panel.ts packages/tech/src/structure-panel.ts packages/tech/src/workflow-panel.ts packages/core/src/core-3d.ts packages/it/src/core-3d.ts packages/math/src/core-3d.ts packages/math/src/function-3d.ts packages/math/src/sampling-3d.ts packages/physics/src/circuit-3d.ts packages/physics/src/core-3d.ts packages/physics/src/kinematics-3d.ts packages/physics/src/optics-3d.ts packages/tech/src/core-3d.ts packages/tech/src/structure-3d.ts packages/tech/src/workflow-3d.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- packages/it/src/scenes-3d.ts main.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
@@ -148,8 +144,8 @@
     <div class="controls">
       <button class="filter-btn is-active" data-filter="all">全部 (75)</button>
       <button class="filter-btn" data-filter="active">进行中 (0)</button>
-      <button class="filter-btn" data-filter="todo">待办 (1)</button>
-      <button class="filter-btn" data-filter="done">已完成 (73)</button>
+      <button class="filter-btn" data-filter="todo">待办 (0)</button>
+      <button class="filter-btn" data-filter="done">已完成 (74)</button>
       <button class="filter-btn" data-filter="blocked">阻塞 (1)</button>
       <input class="search-input" id="searchInput" type="search" placeholder="搜索编号、组件或知识点..." />
     </div>
@@ -679,7 +675,7 @@
 <section class="cluster">
   <div class="cluster-head">
     <h2>阶段 I：面向 AI 的一致性与扩展标准（UI 审查整改）</h2>
-    <span class="cluster-stat">8 / 9 完成</span>
+    <span class="cluster-stat">9 / 9 完成</span>
   </div>
   <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="ui02 建立 `packages/core` 单一来源（主题令牌、结构化报错、错误卡、播放控制器），由 `scripts/sync-core.mjs` 同步为各包 `src/core-*.ts`；补全 light/projector 主题（舞台、控件底色、主按钮渐变令牌化），`base.ts` panel 并入统一令牌。 阶段 i：面向 ai 的一致性与扩展标准（ui 审查整改）">
   <div class="task-head">
@@ -737,12 +733,12 @@
   </div>
   <p class="task-text">共享 3D 舞台底座与数学/物理/通用技术 100% 3D 化：新增 `packages/core/src/core-3d.ts`（`Edu3DStage`），同步至 4 个包；完成 `sampling-3d`、`function-3d`、`kinematics-3d`、`circuit-3d`、`optics-3d`、`structure-3d`、`workflow-3d` 共 7 个 3D 舞台与 2D/3D 一键切换。</p>
 </article>
-<article class="task-card status-todo" data-status="todo" data-search="ux04 信息科技包（`packages/it`）剩余 25 件 2d 组件 3d 化（分批推进：4a 信号/编码/分支循环、4b 数据分析与机器学习、4c 算法与数据结构、4d 网络/控制/安全/逻辑门）。 阶段 i：面向 ai 的一致性与扩展标准（ui 审查整改）">
+<article class="task-card status-done" data-status="done" data-search="ux04 信息科技包（`packages/it`）剩余 25 件 2d 组件 3d 化：新增独立子路径 `packages/it/src/scenes-3d.ts`（`@cleverfengliang/it/scenes-3d`），基于 `edu3dstage` 为全部 25 件 2d 组件提供专属 3d 动效与交互，在展示站按需动态加载并保持 2d 宿主零 three.js 依赖。 阶段 i：面向 ai 的一致性与扩展标准（ui 审查整改）">
   <div class="task-head">
     <span class="task-id">UX04</span>
-    <span class="badge badge-todo">待办</span>
+    <span class="badge badge-done">已完成</span>
   </div>
-  <p class="task-text">信息科技包（`packages/it`）剩余 25 件 2D 组件 3D 化（分批推进：4A 信号/编码/分支循环、4B 数据分析与机器学习、4C 算法与数据结构、4D 网络/控制/安全/逻辑门）。</p>
+  <p class="task-text">信息科技包（`packages/it`）剩余 25 件 2D 组件 3D 化：新增独立子路径 `packages/it/src/scenes-3d.ts`（`@cleverfengliang/it/scenes-3d`），基于 `Edu3DStage` 为全部 25 件 2D 组件提供专属 3D 动效与交互，在展示站按需动态加载并保持 2D 宿主零 Three.js 依赖。</p>
 </article></div>
 </section>
 
@@ -809,7 +805,8 @@
 <li>2026-12-21 · 阶段 I（UI02–UI06）完成。抽出 `packages/core/src/core-{theme,errors,error-card,playback}.ts` 单一来源并由 `scripts/sync-core.mjs` 同步至 4 个学科包；补全 `dark / light / projector` 三套完整令牌与 `.primary` 渐变令牌化，`base.ts` Panel 并入统一令牌；四包校验器统一输出结构化 `EduError`（含 `expected/received/hint`），全库 36 件组件接入可见错误卡（`[role=&quot;alert&quot;][data-edu-error]`）与 `console.warn`；新增 `packages/*/examples.json` 与 `scripts/build-manifest.mjs` 生成并校验 `packages/*/manifest.json`（随 IT 包导出 `./manifest.json`）；数学/物理/通用技术 8 件组件迁移至 `PlaybackController`；发布 [组件扩展标准](component-standard.md) 并接入 `tests/standard.mjs` 棘轮检查（core 零漂移、manifest 最新且示例合法、`#hex` 基线 it≤458 / 新包=0、裸计时器基线 it≤21 / 新包=0、全组件接入 `withErrorCard`、Skill 覆盖全部 tag），同步更新 4 份 Skill。限制：存量 `packages/it/src` 内仍有 458 处 `#hex` 与 21 处裸计时器作为棘轮基线，后续逐件迁移且只减不增。</li>
 <li>2026-12-21 · UX01 完成。重做 `edu-math-simpson`（[simpson-panel.ts](../packages/math/src/simpson-panel.ts)）为医院轻症/重症治愈率场景：新增场景导读条、预设按钮 `aria-pressed` 高亮、每组样本量占比对比条、合并卡反转警示徽章、补齐 4 个滑块，同步更新 [main.ts](../main.ts) 与 [math-lessons.ts](../examples/math-lessons.ts)；完成全库 36 件静态可读性排查并输出 [readability-audit.md](readability-audit.md)（标记 `kinematics-panel.ts`、`workflow-panel.ts` 预设按钮缺选中态）。</li>
 <li>2026-12-21 · UX02 完成。为 `edu-math-simpson` 新增 Three.js 3D 舞台 [simpson-3d.ts](../packages/math/src/simpson-3d.ts)（`packages/math` 新增可选 `three` 0.180.0 peerDependency）：后排 4 个玻璃量筒按样本量成比例高度排列，前排 2 个合并大缸支持 `倾倒合并动画`（0→100% 抛物线球体倾倒、进度拖动、拖拽旋转与滚轮缩放），合并后未治愈排底层/治愈排顶层并伴随反转红环脉冲；高清中文标注由 2D overlay canvas 同步投影渲染，并经实拍修复标签遮挡与图例位置。无 WebGL 环境下自动降级为 2D 卡片视图。</li>
-<li>2026-12-21 · UX03 完成。抽出共享 Three.js 底座 `packages/core/src/core-3d.ts`（`Edu3DStage`：OrbitControls 阻尼、三主题、高清 2D overlay 投影中文标注、ResizeObserver 与 `dispose()` 清理，并修复构造函数同步 `loop()` 导致的派生类 `super()` 时序问题），同步至 4 个学科包；完成数学/物理/通用技术共 7 个 3D 舞台（`sampling-3d`、`function-3d`、`kinematics-3d`、`circuit-3d`、`optics-3d`、`structure-3d`、`workflow-3d`），加上既有 `simpson-3d`，**三大新学科包 8/8 组件全部实现 3D 交互与 2D/3D 一键切换**。`pnpm verify`（含 375px 窄屏与 1280×720 课堂高度回归、离线包、打包与宿主验证）全部通过。下一批：`UX04`（信息科技包 25 件 2D 组件 3D 化，按 4A–4D 分批推进）。</li></ul>
+<li>2026-12-21 · UX03 完成。抽出共享 Three.js 底座 `packages/core/src/core-3d.ts`（`Edu3DStage`：OrbitControls 阻尼、三主题、高清 2D overlay 投影中文标注、ResizeObserver 与 `dispose()` 清理，并修复构造函数同步 `loop()` 导致的派生类 `super()` 时序问题），同步至 4 个学科包；完成数学/物理/通用技术共 7 个 3D 舞台（`sampling-3d`、`function-3d`、`kinematics-3d`、`circuit-3d`、`optics-3d`、`structure-3d`、`workflow-3d`），加上既有 `simpson-3d`，**三大新学科包 8/8 组件全部实现 3D 交互与 2D/3D 一键切换**。`pnpm verify`（含 375px 窄屏与 1280×720 课堂高度回归、离线包、打包与宿主验证）全部通过。下一批：`UX04`（信息科技包 25 件 2D 组件 3D 化，按 4A–4D 分批推进）。</li>
+<li>2026-12-21 · UX04 完成。新增 [scenes-3d.ts](../packages/it/src/scenes-3d.ts) 并通过独立子路径 `@cleverfengliang/it/scenes-3d` 导出，为信息科技包全部 25 件 2D 教学组件补齐专属 Three.js 3D 动画舞台（信号采样、波形窗口、条件分叉、螺旋循环、表达式树、散点趋势面、记录矩阵、联动柱塔、聚类质心、关联网络、KNN 近邻、清洗漏斗、数据流采样、路径避障、顺序流水步、3D 流程图、UTF-8/位图编码、二进制 LED、排序柱塔、栈/二叉树、路由器拓扑、闭环控制环、哈希加密锁、规则证据塔、逻辑门/ALU）；在 [main.ts](../main.ts) 按需动态加载并挂于 2D 实验台下方，[index.html](../index.html) 课堂投影模式自动隐藏以守住 720px 高度。至此全库 34 件教学组件（含 `edu-sorter`）**100% 具备 3D 交互体验**，且 `tests/host.mjs` 2D 宿主零 Three.js 隔离验证通过。</li></ul>
     </section>
   </div>
 

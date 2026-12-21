@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./sorter": "./src/sorter.ts",
+    "./scenes-3d": "./src/scenes-3d.ts",
     "./waveform": "./src/waveform.ts",
     "./scatter": "./src/scatter.ts",
     "./record-table": "./src/record-table.ts",

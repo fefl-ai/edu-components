@@ -569,6 +569,7 @@ el("theme").onclick = () => {
   (
     preview.firstElementChild as HTMLElement & { refreshTheme?: () => void }
   )?.refreshTheme?.();
+  refreshIt3DTheme?.();
 };
 el("copy").onclick = async () => {
   const code = el("snippet");
@@ -585,11 +586,16 @@ el("copy").onclick = async () => {
   }
 };
 let disposeLesson: (() => void) | undefined;
+let disposeIt3D: (() => void) | undefined;
+let refreshIt3DTheme: (() => void) | undefined;
 let revision = 0;
 let scroll = 0;
 async function route() {
   disposeLesson?.();
   disposeLesson = undefined;
+  disposeIt3D?.();
+  disposeIt3D = undefined;
+  refreshIt3DTheme = undefined;
   const rev = ++revision;
   const i = entries.findIndex((it) => location.hash === "#" + it.name),
     it = entries[i];
@@ -792,6 +798,72 @@ document.body.append(component)`;
   Object.assign(component, { input });
   preview.replaceChildren(component);
   disposeLesson = bindLesson(it.name, it.title, component, input);
+
+  // 为信息科技全部 25 件 2D 组件挂载配套 Three.js 3D 演示舞台（按需动态加载，不影响 2D 零 Three.js 隔离）
+  const hasIt3D =
+    it.subject === "it" &&
+    !is3D &&
+    it.name !== "playback" &&
+    it.name !== "parameter";
+  if (hasIt3D) {
+    const wrap = document.createElement("div");
+    wrap.className = "it-3d-wrap";
+    wrap.style.cssText =
+      "margin-top:14px;border-radius:14px;border:1px solid rgba(45,212,191,.24);background:#060b16;overflow:hidden;";
+    const bar = document.createElement("div");
+    bar.style.cssText =
+      "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid rgba(45,212,191,.18);font-size:12px;color:#94a3b8;";
+    bar.innerHTML =
+      '<strong style="color:#5eead4">3D 立体演示 · 拖拽旋转 · 滚轮缩放</strong>';
+    const btns = document.createElement("div");
+    btns.style.cssText = "display:flex;gap:6px;";
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.textContent = "收起 3D";
+    toggleBtn.style.cssText =
+      "padding:3px 10px;border-radius:8px;border:1px solid rgba(45,212,191,.3);background:transparent;color:#e2e8f0;font-size:12px;cursor:pointer;";
+    const resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.textContent = "复位视角";
+    resetBtn.style.cssText = toggleBtn.style.cssText;
+    btns.append(resetBtn, toggleBtn);
+    bar.append(btns);
+
+    const stageBox = document.createElement("div");
+    stageBox.style.cssText =
+      "position:relative;height:clamp(240px,32vw,300px);width:100%;";
+    wrap.append(bar, stageBox);
+    preview.append(wrap);
+
+    try {
+      const { mountIt3DStage } = await import("./packages/it/src/scenes-3d.ts");
+      if (rev !== revision) {
+        wrap.remove();
+        return;
+      }
+      const themeNow = () => (preview.classList.contains("alt") ? "light" : "dark");
+      const stage = mountIt3DStage(stageBox, it.tag, themeNow());
+      if (!stage) {
+        wrap.remove();
+      } else {
+        resetBtn.onclick = () => stage.resetCamera();
+        let open = true;
+        toggleBtn.onclick = () => {
+          open = !open;
+          stageBox.style.display = open ? "block" : "none";
+          resetBtn.style.display = open ? "inline-block" : "none";
+          toggleBtn.textContent = open ? "收起 3D" : "展开 3D";
+        };
+        refreshIt3DTheme = () => stage.setTheme(themeNow());
+        disposeIt3D = () => {
+          stage.dispose();
+          wrap.remove();
+        };
+      }
+    } catch {
+      wrap.remove();
+    }
+  }
 }
 window.addEventListener("hashchange", route);
 void route();
