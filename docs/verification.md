@@ -1,12 +1,12 @@
 # 最近本地验证
 
-2026-12-21T09:44:08.962Z · Node v24.23.0 · 回归
+2026-12-21T09:49:39.357Z · Node v24.23.0 · 回归
 
 代码及配置 SHA-256（不含 Markdown、忽略项和 Git 元数据）
 
-796829885458fad39eeec2a1f553d95cf3f3197bb1ce04401d4026bb2819315b
+1b61760a20cc0f59081b39ebd9afa0d97862e939bdfdc9f2d7d513e6f102ca17
 
-- pnpm exec eslint -- main.ts → 成功
+- pnpm exec eslint -- main.ts packages/it/src/scenes-3d.ts → 成功
 - pnpm build → 成功
 - pnpm test → 成功
 - pnpm pack:it → 成功

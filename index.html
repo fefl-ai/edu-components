@@ -714,6 +714,204 @@
           display: none;
         }
       }
+      /* 详情页 IT 2D/3D/分屏 真实布局切换 */
+      .it-layout-bar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+        padding: 8px 12px;
+        border-radius: 12px;
+        background: rgba(6, 11, 22, 0.72);
+        border: 1px solid color-mix(in srgb, var(--subj, #2dd4bf) 26%, transparent);
+      }
+      .it-layout-tabs {
+        display: inline-flex;
+        gap: 4px;
+        padding: 3px;
+        border-radius: 10px;
+        background: rgba(2, 6, 23, 0.7);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+      }
+      .it-layout-tabs button {
+        appearance: none;
+        border: 0;
+        border-radius: 7px;
+        padding: 5px 12px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #94a3b8;
+        background: transparent;
+        cursor: pointer;
+        transition: background-color 160ms ease, color 160ms ease;
+      }
+      .it-layout-tabs button[aria-pressed="true"] {
+        background: var(--subj, #2dd4bf);
+        color: #042f2e;
+      }
+      .it-split-grid {
+        display: grid;
+        gap: 14px;
+        align-items: start;
+      }
+      .it-split-grid[data-layout="split"] {
+        grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+      }
+      .it-split-grid[data-layout="2d"] .it-3d-wrap {
+        display: none;
+      }
+      .it-split-grid[data-layout="3d"] > :first-child {
+        display: none;
+      }
+      .it-split-grid[data-layout="3d"] .it-3d-stage {
+        height: clamp(380px, 52vw, 520px) !important;
+      }
+      .it-split-grid[data-layout="split"] .it-3d-stage {
+        height: clamp(340px, 42vw, 460px) !important;
+      }
+      .it-3d-wrap {
+        border-radius: 14px;
+        border: 1px solid color-mix(in srgb, var(--subj, #2dd4bf) 26%, transparent);
+        background: #060b16;
+        overflow: hidden;
+      }
+      @media (max-width: 960px) {
+        .it-split-grid[data-layout="split"] {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      /* 首页：实时 3D 沙盘 / 长廊漫游 模式切换 */
+      .home-mode-switch {
+        position: fixed;
+        top: 76px;
+        right: 20px;
+        z-index: 35;
+        display: inline-flex;
+        gap: 4px;
+        padding: 4px;
+        border-radius: 999px;
+        background: rgba(6, 11, 22, 0.78);
+        border: 1px solid rgba(45, 212, 191, 0.3);
+        backdrop-filter: blur(12px);
+      }
+      body:not(.is-corridor) .home-mode-switch {
+        display: none;
+      }
+      .home-mode-switch button {
+        appearance: none;
+        border: 0;
+        border-radius: 999px;
+        padding: 6px 14px;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: #94a3b8;
+        background: transparent;
+        cursor: pointer;
+      }
+      .home-mode-switch button[aria-pressed="true"] {
+        background: var(--subj, #2dd4bf);
+        color: #042f2e;
+      }
+      #sandbox-home {
+        position: relative;
+        min-height: 100vh;
+        padding: 96px 24px 48px;
+        max-width: 1320px;
+        margin: 0 auto;
+        display: grid;
+        gap: 20px;
+      }
+      .sandbox-hero {
+        display: grid;
+        grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+        gap: 18px;
+        align-items: stretch;
+      }
+      .sandbox-stage-card {
+        position: relative;
+        border-radius: 20px;
+        border: 1px solid color-mix(in srgb, var(--subj, #2dd4bf) 36%, transparent);
+        background: #060b16;
+        overflow: hidden;
+        height: clamp(380px, 60vh, 520px);
+        box-shadow:
+          0 28px 70px -28px rgba(2, 6, 23, 0.9),
+          0 0 48px -20px var(--subj-glow, rgba(45, 212, 191, 0.3));
+      }
+      .sandbox-side {
+        display: grid;
+        align-content: space-between;
+        gap: 14px;
+        padding: 20px;
+        border-radius: 20px;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        background: rgba(11, 19, 36, 0.82);
+        backdrop-filter: blur(12px);
+      }
+      .sandbox-side h2 {
+        margin: 0;
+        font-size: clamp(22px, 2.2vw, 28px);
+        line-height: 1.2;
+        color: #f8fafc;
+      }
+      .sandbox-picks {
+        display: grid;
+        gap: 8px;
+      }
+      .sandbox-picks button {
+        text-align: left;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        background: rgba(6, 11, 22, 0.55);
+        color: #e2e8f0;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 160ms ease, background-color 160ms ease;
+      }
+      .sandbox-picks button[aria-pressed="true"] {
+        border-color: var(--subj, #2dd4bf);
+        background: color-mix(in srgb, var(--subj, #2dd4bf) 18%, rgba(6, 11, 22, 0.6));
+        color: #ffffff;
+      }
+      .sandbox-cta {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        padding: 11px 16px;
+        border-radius: 12px;
+        background: var(--subj, #2dd4bf);
+        color: #042f2e;
+        font-weight: 700;
+        text-decoration: none;
+        font-size: 14px;
+      }
+      @media (max-width: 900px) {
+        .sandbox-hero {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .home-mode-switch {
+          top: auto;
+          bottom: 16px;
+          right: 16px;
+        }
+      }
+      body.is-sandbox {
+        overflow: auto !important;
+      }
+      #classroom.active .it-layout-bar,
+      #classroom.active .it-3d-wrap {
+        display: none !important;
+      }
+      #classroom.active .it-split-grid {
+        display: block !important;
+      }
+      #classroom.active .it-split-grid > :first-child {
+        display: block !important;
+      }
       [hidden] {
         display: none !important;
       }
@@ -724,7 +922,7 @@
       body[data-subject="tech"] { --subj: #34d399; --subj-glow: rgba(52, 211, 153, 0.22); }
       #detail {
         position: relative;
-        max-width: 1180px;
+        max-width: 1360px;
       }
       #detail::before {
         content: "";
@@ -865,6 +1063,31 @@
     </header>
     <main class="wrap">
       <section id="gallery">
+        <div class="home-mode-switch" role="group" aria-label="首页浏览模式">
+          <button type="button" id="mode-corridor" aria-pressed="true">3D 长廊</button>
+          <button type="button" id="mode-sandbox" aria-pressed="false">实时 3D 沙盘</button>
+        </div>
+        <section id="sandbox-home" hidden aria-label="首页实时 3D 沙盘">
+          <div class="sandbox-hero">
+            <div class="sandbox-stage-card">
+              <div id="sandbox-canvas" style="width:100%;height:100%;min-height:420px"></div>
+            </div>
+            <div class="sandbox-side">
+              <div>
+                <h2 id="sandbox-title">路由器星型拓扑</h2>
+                <p id="sandbox-desc" style="color:#94a3b8;font-size:13.5px;margin:8px 0 0;line-height:1.55">拖拽旋转、滚轮缩放——直接在这里体验实时 3D 动画，无需离开首页。</p>
+              </div>
+              <div class="sandbox-picks" id="sandbox-picks">
+                <button type="button" data-sandbox="network" data-subj="it" aria-pressed="true">路由器星型拓扑 · 信息科技</button>
+                <button type="button" data-sandbox="clustering" data-subj="it" aria-pressed="false">K-Means 聚类空间 · 信息科技</button>
+                <button type="button" data-sandbox="pathfinding" data-subj="it" aria-pressed="false">最短路径避障光带 · 信息科技</button>
+                <button type="button" data-sandbox="control-loop" data-subj="it" aria-pressed="false">闭环控制反馈环 · 信息科技</button>
+                <button type="button" data-sandbox="binary" data-subj="it" aria-pressed="false">8 位二进制 LED 灯塔 · 信息科技</button>
+              </div>
+              <a id="sandbox-enter" class="sandbox-cta" href="#network">进入完整实验台 →</a>
+            </div>
+          </div>
+        </section>
         <section class="exhibition" id="corridor-exhibition" aria-label="三维交互组件长廊">
           <div id="corridor-canvas"></div>
           <div class="vignette" aria-hidden="true"></div>

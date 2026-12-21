@@ -105,7 +105,7 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-21T09:44:08.962Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-21T09:49:39.357Z）</div>
     </header>
 
     <div class="summary-grid">
@@ -132,7 +132,7 @@
       <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- main.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- main.ts packages/it/src/scenes-3d.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
@@ -809,7 +809,8 @@
 <li>2026-12-21 · 官网重构第一批完成。详情页接入四大学科专属氛围光色与徽章（信息科技青 `#2dd4bf`、数学靛紫 `#818cf8`、物理琥珀 `#f59e0b`、通用技术翠绿 `#34d399`），升级宽幅影院式舞台阴影与入场动效（遵守 `prefers-reduced-motion`）；接入代码折叠区新增「复制给 AI 的提示词」按钮（自动带出包名、`tag`、`manifest.json` 与 `[data-edu-error]` 自检指引）；`build:pages` 同步接入数学/通用技术/物理 3 个离线微课页（`--allow-three`）。已实拍确认 `#math-simpson` 与 `#phy-optics` 零报错渲染。</li>
 <li>2026-12-21 · 官网重构第二批完成。首页 3D 无尽长廊上方新增磨砂英雄面板（`面向 AI 的 K-12 3D 互动科学实验室` + 4 大学科环境光快捷药丸联动长廊展厅 + 精选 3D 一键直达），并同步底部版本标注为 `@cleverfengliang/it@0.2.0`。已实拍确认零报错、零遮挡。</li>
 <li>2026-12-21 · 官网重构第三批完成。目录抽屉卡片接入四大学科专属配色（描边/悬停光晕/标签徽章），角标同步升级为 `2D+3D`（`edu-sorter` 为 `3D`）；页面切换接入 `document.startViewTransition` 丝滑转场（遵守 `prefers-reduced-motion` 并自动降级）。官网重构三批全部收官。</li>
-<li>2026-12-21 · 修复目录抽屉 `3D` 筛选项漏选问题：[main.ts](../main.ts) 原逻辑仅匹配 `it.name === &quot;sorter&quot;`，已改为匹配全部 34 件含 3D 舞台的实验台（排除 `playback`/`parameter` 原子控件），搜索 `3d` 也可命中全部 34 件。</li></ul>
+<li>2026-12-21 · 修复目录抽屉 `3D` 筛选项漏选问题：[main.ts](../main.ts) 原逻辑仅匹配 `it.name === &quot;sorter&quot;`，已改为匹配全部 34 件含 3D 舞台的实验台（排除 `playback`/`parameter` 原子控件），搜索 `3d` 也可命中全部 34 件。</li>
+<li>2026-12-21 · 首页与详情页交互结构升级完成。首页新增「`3D 长廊` / `实时 3D 沙盘`」双模式切换（可直接拖拽旋转并切换 5 个实时 Three.js 3D 实验，一键直达完整实验台）；详情页 25 件 IT 组件升级为真实「`左右分屏` / `2D 实验台` / `3D 全景`」布局切换并持久化 `localStorage` 偏好；实拍检查后将 `scenes-3d.ts` 默认相机拉远至 `[0, 5.2, 11.8]` 并限定首页沙盘高度 `clamp(380px, 60vh, 520px)` 消除窄分屏裁边。</li></ul>
     </section>
   </div>
 

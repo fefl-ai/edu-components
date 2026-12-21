@@ -527,8 +527,8 @@ export function mountIt3DStage(
   const tickBox: { fn?: (sec: number) => void } = {};
   const stage = new Edu3DStage(container, {
     theme,
-    cameraPos: [0, 4.4, 8.8],
-    target: [0, 1.25, 0],
+    cameraPos: [0, 5.2, 11.8],
+    target: [0, 1.2, 0],
     onTick: (sec) => tickBox.fn?.(sec),
   });
   const fn = builder(stage);

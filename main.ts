@@ -826,68 +826,95 @@ ${JSON.stringify(input, null, 2)}`;
   preview.replaceChildren(component);
   disposeLesson = bindLesson(it.name, it.title, component, input);
 
-  // 为信息科技全部 25 件 2D 组件挂载配套 Three.js 3D 演示舞台（按需动态加载，不影响 2D 零 Three.js 隔离）
+  // 为信息科技全部 25 件 2D 组件提供「左右分屏 / 2D 实验台 / 3D 全景」真实布局切换（按需动态加载 Three.js）
   const hasIt3D =
     it.subject === "it" &&
     !is3D &&
     it.name !== "playback" &&
     it.name !== "parameter";
   if (hasIt3D) {
+    const saved = localStorage.getItem("edu-it-layout");
+    let layout: "split" | "2d" | "3d" =
+      saved === "2d" || saved === "3d" || saved === "split" ? saved : "split";
+
+    const layoutBar = document.createElement("div");
+    layoutBar.className = "it-layout-bar";
+    const tabs = document.createElement("div");
+    tabs.className = "it-layout-tabs";
+    const tabButtons = (
+      [
+        ["split", "左右分屏"],
+        ["2d", "2D 实验台"],
+        ["3d", "3D 全景"],
+      ] as const
+    ).map(([mode, label]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = label;
+      b.setAttribute("aria-pressed", String(mode === layout));
+      b.onclick = () => {
+        layout = mode;
+        localStorage.setItem("edu-it-layout", mode);
+        grid.dataset.layout = mode;
+        tabButtons.forEach(([m, btn]) =>
+          btn.setAttribute("aria-pressed", String(m === mode)),
+        );
+        resetBtn.style.display = mode === "2d" ? "none" : "inline-block";
+      };
+      tabs.append(b);
+      return [mode, b] as const;
+    });
+
+    const resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.textContent = "复位 3D 视角";
+    resetBtn.style.cssText =
+      "padding:4px 10px;border-radius:8px;border:1px solid rgba(45,212,191,.35);background:transparent;color:#e2e8f0;font-size:12px;cursor:pointer;";
+    resetBtn.style.display = layout === "2d" ? "none" : "inline-block";
+    layoutBar.append(tabs, resetBtn);
+
+    const grid = document.createElement("div");
+    grid.className = "it-split-grid";
+    grid.dataset.layout = layout;
+
     const wrap = document.createElement("div");
     wrap.className = "it-3d-wrap";
-    wrap.style.cssText =
-      "margin-top:14px;border-radius:14px;border:1px solid rgba(45,212,191,.24);background:#060b16;overflow:hidden;";
     const bar = document.createElement("div");
     bar.style.cssText =
       "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid rgba(45,212,191,.18);font-size:12px;color:#94a3b8;";
     bar.innerHTML =
-      '<strong style="color:#5eead4">3D 立体演示 · 拖拽旋转 · 滚轮缩放</strong>';
-    const btns = document.createElement("div");
-    btns.style.cssText = "display:flex;gap:6px;";
-    const toggleBtn = document.createElement("button");
-    toggleBtn.type = "button";
-    toggleBtn.textContent = "收起 3D";
-    toggleBtn.style.cssText =
-      "padding:3px 10px;border-radius:8px;border:1px solid rgba(45,212,191,.3);background:transparent;color:#e2e8f0;font-size:12px;cursor:pointer;";
-    const resetBtn = document.createElement("button");
-    resetBtn.type = "button";
-    resetBtn.textContent = "复位视角";
-    resetBtn.style.cssText = toggleBtn.style.cssText;
-    btns.append(resetBtn, toggleBtn);
-    bar.append(btns);
-
+      '<strong style="color:#5eead4">3D 实时舞台 · 拖拽旋转 · 滚轮缩放</strong>';
     const stageBox = document.createElement("div");
-    stageBox.style.cssText =
-      "position:relative;height:clamp(240px,32vw,300px);width:100%;";
+    stageBox.className = "it-3d-stage";
+    stageBox.style.cssText = "position:relative;height:340px;width:100%;";
     wrap.append(bar, stageBox);
-    preview.append(wrap);
+
+    grid.append(component, wrap);
+    preview.replaceChildren(layoutBar, grid);
 
     try {
       const { mountIt3DStage } = await import("./packages/it/src/scenes-3d.ts");
       if (rev !== revision) {
+        layoutBar.remove();
         wrap.remove();
         return;
       }
       const themeNow = () => (preview.classList.contains("alt") ? "light" : "dark");
       const stage = mountIt3DStage(stageBox, it.tag, themeNow());
       if (!stage) {
+        layoutBar.remove();
         wrap.remove();
       } else {
         resetBtn.onclick = () => stage.resetCamera();
-        let open = true;
-        toggleBtn.onclick = () => {
-          open = !open;
-          stageBox.style.display = open ? "block" : "none";
-          resetBtn.style.display = open ? "inline-block" : "none";
-          toggleBtn.textContent = open ? "收起 3D" : "展开 3D";
-        };
         refreshIt3DTheme = () => stage.setTheme(themeNow());
         disposeIt3D = () => {
           stage.dispose();
+          layoutBar.remove();
           wrap.remove();
         };
       }
     } catch {
+      layoutBar.remove();
       wrap.remove();
     }
   }
@@ -907,6 +934,84 @@ document.querySelectorAll<HTMLButtonElement>("[data-hero-subject]").forEach((btn
     }
   });
 });
+// 首页：3D 长廊 / 实时 3D 沙盘 交互模式切换
+let disposeHomeSandbox: (() => void) | undefined;
+const modeCorridor = el("mode-corridor");
+const modeSandbox = el("mode-sandbox");
+const sandboxHome = el("sandbox-home");
+const corridorSection = el("corridor-exhibition");
+const SANDBOX_INFO: Record<string, { title: string; desc: string; tag: string }> = {
+  network: {
+    title: "路由器星型拓扑",
+    desc: "数据包从终端发往中心路由器再转发到目标节点，支持拖拽旋转与滚轮缩放。",
+    tag: "edu-network",
+  },
+  clustering: {
+    title: "K-Means 聚类空间",
+    desc: "三个发光质心星环与所属样本球云，直观呈现簇群划分与中心位置。",
+    tag: "edu-clustering",
+  },
+  pathfinding: {
+    title: "最短路径避障光带",
+    desc: "立体障碍墙体与高亮绿色最短路径，从起点绕过墙体抵达目标。",
+    tag: "edu-pathfinding",
+  },
+  "control-loop": {
+    title: "闭环控制反馈环",
+    desc: "脉冲光球沿传感器 → 控制器 → 执行器闭环持续循环流动。",
+    tag: "edu-control-loop",
+  },
+  binary: {
+    title: "8 位二进制 LED 灯塔",
+    desc: "高亮点亮代表 1、低暗熄灭代表 0，一眼建立位权与字节直觉。",
+    tag: "edu-binary",
+  },
+};
+
+async function mountHomeSandbox(name: string) {
+  disposeHomeSandbox?.();
+  disposeHomeSandbox = undefined;
+  const info = SANDBOX_INFO[name] ?? SANDBOX_INFO.network;
+  el("sandbox-title").textContent = info.title;
+  el("sandbox-desc").textContent = info.desc;
+  el("sandbox-enter").setAttribute("href", "#" + name);
+  document.querySelectorAll<HTMLButtonElement>("#sandbox-picks button").forEach((b) =>
+    b.setAttribute("aria-pressed", String(b.dataset.sandbox === name)),
+  );
+  const host = el("sandbox-canvas");
+  host.replaceChildren();
+  try {
+    const { mountIt3DStage } = await import("./packages/it/src/scenes-3d.ts");
+    const stage = mountIt3DStage(host, info.tag, "dark");
+    if (stage) disposeHomeSandbox = () => stage.dispose();
+  } catch {
+    host.textContent = "3D 沙盘需要 WebGL 支持。";
+  }
+}
+
+modeCorridor.addEventListener("click", () => {
+  modeCorridor.setAttribute("aria-pressed", "true");
+  modeSandbox.setAttribute("aria-pressed", "false");
+  sandboxHome.hidden = true;
+  corridorSection.hidden = false;
+  document.body.classList.remove("is-sandbox");
+  disposeHomeSandbox?.();
+  disposeHomeSandbox = undefined;
+});
+modeSandbox.addEventListener("click", () => {
+  modeCorridor.setAttribute("aria-pressed", "false");
+  modeSandbox.setAttribute("aria-pressed", "true");
+  corridorSection.hidden = true;
+  sandboxHome.hidden = false;
+  document.body.classList.add("is-sandbox");
+  void mountHomeSandbox("network");
+});
+document.querySelectorAll<HTMLButtonElement>("#sandbox-picks button").forEach((b) =>
+  b.addEventListener("click", () => {
+    void mountHomeSandbox(b.dataset.sandbox ?? "network");
+  }),
+);
+
 const navigateWithTransition = () => {
   const doc = document as Document & {
     startViewTransition?: (cb: () => void | Promise<void>) => {
