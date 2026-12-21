@@ -912,6 +912,115 @@
       #classroom.active .it-split-grid > :first-child {
         display: block !important;
       }
+      /* 3D 美术馆全屏漫游 */
+      #museum-home {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: #050914;
+      }
+      #museum-canvas {
+        position: absolute;
+        inset: 0;
+      }
+      .museum-hud-top {
+        position: fixed;
+        left: 20px;
+        bottom: 20px;
+        z-index: 32;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 6px;
+        border-radius: 999px;
+        background: rgba(6, 11, 22, 0.78);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        backdrop-filter: blur(12px);
+      }
+      .museum-hud-top button {
+        appearance: none;
+        border: 0;
+        border-radius: 999px;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #e2e8f0;
+        background: transparent;
+        cursor: pointer;
+      }
+      .museum-hud-top button:hover {
+        background: rgba(45, 212, 191, 0.2);
+        color: #5eead4;
+      }
+      .museum-hint {
+        position: fixed;
+        left: 50%;
+        top: 76px;
+        transform: translateX(-50%);
+        z-index: 31;
+        padding: 5px 14px;
+        border-radius: 999px;
+        background: rgba(6, 11, 22, 0.72);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        color: #94a3b8;
+        font-size: 12px;
+        pointer-events: none;
+        backdrop-filter: blur(10px);
+      }
+      .museum-plaque {
+        position: fixed;
+        right: 22px;
+        bottom: 22px;
+        z-index: 34;
+        width: min(340px, calc(100vw - 44px));
+        padding: 16px 18px;
+        border-radius: 16px;
+        background: rgba(6, 11, 22, 0.88);
+        border: 1px solid var(--plaque-c, #2dd4bf);
+        box-shadow: 0 22px 50px -20px rgba(0, 0, 0, 0.9);
+        backdrop-filter: blur(14px);
+      }
+      .museum-plaque small {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--plaque-c, #2dd4bf);
+        margin-bottom: 4px;
+      }
+      .museum-plaque h3 {
+        margin: 0 0 6px;
+        font-size: 18px;
+        color: #f8fafc;
+      }
+      .museum-plaque p {
+        margin: 0 0 12px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: #cbd5e1;
+      }
+      .museum-plaque-actions {
+        display: flex;
+        gap: 8px;
+      }
+      .museum-plaque-actions a {
+        flex: 1;
+        text-align: center;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: var(--plaque-c, #2dd4bf);
+        color: #042f2e;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .museum-plaque-actions button {
+        padding: 8px 12px;
+        border-radius: 10px;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        background: transparent;
+        color: #cbd5e1;
+        cursor: pointer;
+      }
       [hidden] {
         display: none !important;
       }
@@ -1064,9 +1173,30 @@
     <main class="wrap">
       <section id="gallery">
         <div class="home-mode-switch" role="group" aria-label="首页浏览模式">
+          <button type="button" id="mode-museum" aria-pressed="false">3D 美术馆</button>
           <button type="button" id="mode-corridor" aria-pressed="true">3D 长廊</button>
           <button type="button" id="mode-sandbox" aria-pressed="false">实时 3D 沙盘</button>
         </div>
+        <section id="museum-home" hidden aria-label="3D 科学美术馆自由漫游">
+          <div id="museum-canvas"></div>
+          <div class="museum-hint">WASD / 方向键自由走动 · 拖拽环顾四周 · 滚轮前进 · 点击展台飞近观看</div>
+          <div class="museum-hud-top" role="group" aria-label="展区瞬移">
+            <button type="button" data-museum-zone="center">大厅中心</button>
+            <button type="button" data-museum-zone="it" style="color:#5eead4">信息科技厅</button>
+            <button type="button" data-museum-zone="math" style="color:#a5b4fc">数学厅</button>
+            <button type="button" data-museum-zone="physics" style="color:#fcd34d">物理厅</button>
+            <button type="button" data-museum-zone="tech" style="color:#6ee7b7">通用技术厅</button>
+          </div>
+          <div id="museum-plaque" class="museum-plaque" hidden>
+            <small id="mp-subject"></small>
+            <h3 id="mp-title"></h3>
+            <p id="mp-desc"></p>
+            <div class="museum-plaque-actions">
+              <a id="mp-enter" href="#math-simpson">进入完整实验台 →</a>
+              <button type="button" id="mp-close">关闭</button>
+            </div>
+          </div>
+        </section>
         <section id="sandbox-home" hidden aria-label="首页实时 3D 沙盘">
           <div class="sandbox-hero">
             <div class="sandbox-stage-card">

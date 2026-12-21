@@ -105,7 +105,7 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-21T09:49:39.357Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-21T09:58:54.892Z）</div>
     </header>
 
     <div class="summary-grid">
@@ -132,7 +132,7 @@
       <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- main.ts packages/it/src/scenes-3d.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- main.ts museum-3d.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
@@ -810,7 +810,8 @@
 <li>2026-12-21 · 官网重构第二批完成。首页 3D 无尽长廊上方新增磨砂英雄面板（`面向 AI 的 K-12 3D 互动科学实验室` + 4 大学科环境光快捷药丸联动长廊展厅 + 精选 3D 一键直达），并同步底部版本标注为 `@cleverfengliang/it@0.2.0`。已实拍确认零报错、零遮挡。</li>
 <li>2026-12-21 · 官网重构第三批完成。目录抽屉卡片接入四大学科专属配色（描边/悬停光晕/标签徽章），角标同步升级为 `2D+3D`（`edu-sorter` 为 `3D`）；页面切换接入 `document.startViewTransition` 丝滑转场（遵守 `prefers-reduced-motion` 并自动降级）。官网重构三批全部收官。</li>
 <li>2026-12-21 · 修复目录抽屉 `3D` 筛选项漏选问题：[main.ts](../main.ts) 原逻辑仅匹配 `it.name === &quot;sorter&quot;`，已改为匹配全部 34 件含 3D 舞台的实验台（排除 `playback`/`parameter` 原子控件），搜索 `3d` 也可命中全部 34 件。</li>
-<li>2026-12-21 · 首页与详情页交互结构升级完成。首页新增「`3D 长廊` / `实时 3D 沙盘`」双模式切换（可直接拖拽旋转并切换 5 个实时 Three.js 3D 实验，一键直达完整实验台）；详情页 25 件 IT 组件升级为真实「`左右分屏` / `2D 实验台` / `3D 全景`」布局切换并持久化 `localStorage` 偏好；实拍检查后将 `scenes-3d.ts` 默认相机拉远至 `[0, 5.2, 11.8]` 并限定首页沙盘高度 `clamp(380px, 60vh, 520px)` 消除窄分屏裁边。</li></ul>
+<li>2026-12-21 · 首页与详情页交互结构升级完成。首页新增「`3D 长廊` / `实时 3D 沙盘`」双模式切换（可直接拖拽旋转并切换 5 个实时 Three.js 3D 实验，一键直达完整实验台）；详情页 25 件 IT 组件升级为真实「`左右分屏` / `2D 实验台` / `3D 全景`」布局切换并持久化 `localStorage` 偏好；实拍检查后将 `scenes-3d.ts` 默认相机拉远至 `[0, 5.2, 11.8]` 并限定首页沙盘高度 `clamp(380px, 60vh, 520px)` 消除窄分屏裁边。</li>
+<li>2026-12-21 · 3D 科学美术馆上线。新增 [museum-3d.ts](../museum-3d.ts)，在首页新增全屏「`3D 美术馆`」漫游模式（圆形穹顶大厅、中央全息晶体雕塑、4 大学科射灯分厅、15 座带玻璃罩与聚光光锥的动态微缩 3D 展台）；支持 `WASD`/方向键自由走动、鼠标拖拽环顾、滚轮前进后退、点击展台平滑飞近看铭牌并直达实验台、底部展区一键瞬移。已实拍大厅与数学厅零报错渲染，并微调展区瞬移相机距离以便一次看全多座展台。</li></ul>
     </section>
   </div>
 

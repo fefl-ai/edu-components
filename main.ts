@@ -611,6 +611,13 @@ async function route() {
   const i = entries.findIndex((it) => location.hash === "#" + it.name),
     it = entries[i];
   if (!el("gallery").hidden) scroll = window.scrollY;
+  if (it) {
+    activeMuseum?.dispose();
+    activeMuseum = undefined;
+    museumPlaque.hidden = true;
+    disposeHomeSandbox?.();
+    disposeHomeSandbox = undefined;
+  }
   el("gallery").hidden = !!it;
   el("detail").hidden = !it;
   document.body.classList.toggle("is-corridor", !it);
@@ -934,12 +941,70 @@ document.querySelectorAll<HTMLButtonElement>("[data-hero-subject]").forEach((btn
     }
   });
 });
-// 首页：3D 长廊 / 实时 3D 沙盘 交互模式切换
+// 首页：3D 美术馆 / 3D 长廊 / 实时 3D 沙盘 三模式切换
 let disposeHomeSandbox: (() => void) | undefined;
+let activeMuseum: { teleportZone: (z: "center" | "it" | "math" | "physics" | "tech") => void; dispose: () => void } | undefined;
+const modeMuseum = el("mode-museum");
 const modeCorridor = el("mode-corridor");
 const modeSandbox = el("mode-sandbox");
+const museumHome = el("museum-home");
 const sandboxHome = el("sandbox-home");
 const corridorSection = el("corridor-exhibition");
+const museumPlaque = el("museum-plaque");
+
+function setHomeMode(mode: "museum" | "corridor" | "sandbox") {
+  modeMuseum.setAttribute("aria-pressed", String(mode === "museum"));
+  modeCorridor.setAttribute("aria-pressed", String(mode === "corridor"));
+  modeSandbox.setAttribute("aria-pressed", String(mode === "sandbox"));
+  museumHome.hidden = mode !== "museum";
+  corridorSection.hidden = mode !== "corridor";
+  sandboxHome.hidden = mode !== "sandbox";
+  document.body.classList.toggle("is-sandbox", mode === "sandbox");
+  if (mode !== "sandbox") {
+    disposeHomeSandbox?.();
+    disposeHomeSandbox = undefined;
+  }
+  if (mode !== "museum") {
+    activeMuseum?.dispose();
+    activeMuseum = undefined;
+    museumPlaque.hidden = true;
+  }
+}
+
+modeMuseum.addEventListener("click", async () => {
+  setHomeMode("museum");
+  if (activeMuseum) return;
+  const host = el("museum-canvas");
+  host.replaceChildren();
+  try {
+    const { ScienceMuseum3D, SUBJECT_LABEL, SUBJECT_CSS } = await import("./museum-3d.ts");
+    activeMuseum = new ScienceMuseum3D(host, {
+      onSelect: (ex) => {
+        if (!ex) {
+          museumPlaque.hidden = true;
+          return;
+        }
+        museumPlaque.style.setProperty("--plaque-c", SUBJECT_CSS[ex.subject]);
+        el("mp-subject").textContent = `${SUBJECT_LABEL[ex.subject]}展区 · <${ex.tag}>`;
+        el("mp-title").textContent = ex.title;
+        el("mp-desc").textContent = ex.desc;
+        el("mp-enter").setAttribute("href", "#" + ex.name);
+        museumPlaque.hidden = false;
+      },
+    });
+  } catch {
+    host.textContent = "3D 美术馆需要 WebGL 支持。";
+  }
+});
+el("mp-close").addEventListener("click", () => {
+  museumPlaque.hidden = true;
+});
+document.querySelectorAll<HTMLButtonElement>("[data-museum-zone]").forEach((btn) =>
+  btn.addEventListener("click", () => {
+    const z = btn.dataset.museumZone as "center" | "it" | "math" | "physics" | "tech";
+    activeMuseum?.teleportZone(z);
+  }),
+);
 const SANDBOX_INFO: Record<string, { title: string; desc: string; tag: string }> = {
   network: {
     title: "路由器星型拓扑",
@@ -990,20 +1055,10 @@ async function mountHomeSandbox(name: string) {
 }
 
 modeCorridor.addEventListener("click", () => {
-  modeCorridor.setAttribute("aria-pressed", "true");
-  modeSandbox.setAttribute("aria-pressed", "false");
-  sandboxHome.hidden = true;
-  corridorSection.hidden = false;
-  document.body.classList.remove("is-sandbox");
-  disposeHomeSandbox?.();
-  disposeHomeSandbox = undefined;
+  setHomeMode("corridor");
 });
 modeSandbox.addEventListener("click", () => {
-  modeCorridor.setAttribute("aria-pressed", "false");
-  modeSandbox.setAttribute("aria-pressed", "true");
-  corridorSection.hidden = true;
-  sandboxHome.hidden = false;
-  document.body.classList.add("is-sandbox");
+  setHomeMode("sandbox");
   void mountHomeSandbox("network");
 });
 document.querySelectorAll<HTMLButtonElement>("#sandbox-picks button").forEach((b) =>
