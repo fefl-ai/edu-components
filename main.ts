@@ -508,12 +508,14 @@ let grade = "";
 let subject = "";
 function list() {
   const q = search.value.trim().toLowerCase();
+  const has3D = (it: (typeof entries)[number]) =>
+    it.name !== "playback" && it.name !== "parameter";
   const items = entries.filter(
     (it) =>
-      (!group || it.group === group || (group === 3 && it.name === "sorter")) &&
+      (!group || it.group === group || (group === 3 && has3D(it))) &&
       (!grade || (GRADE_MAP[it.name]?.includes(grade) ?? false)) &&
       (!subject || it.subject === subject) &&
-      [it.title, it.desc, it.tag, it.name === "sorter" ? "3d" : "2d"]
+      [it.title, it.desc, it.tag, has3D(it) ? "3d 2d" : "2d"]
         .join(" ")
         .toLowerCase()
         .includes(q),
