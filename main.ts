@@ -585,6 +585,15 @@ el("copy").onclick = async () => {
     el("copy").textContent = "请手动复制";
   }
 };
+let lastAiPrompt = "";
+el("copy-ai").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(lastAiPrompt);
+    el("copy-ai").textContent = "已复制提示词";
+  } catch {
+    el("copy-ai").textContent = "请手动复制代码";
+  }
+};
 let disposeLesson: (() => void) | undefined;
 let disposeIt3D: (() => void) | undefined;
 let refreshIt3DTheme: (() => void) | undefined;
@@ -606,10 +615,19 @@ async function route() {
   preview.replaceChildren();
   document.title = (it ? it.title : "交互组件库") + " · EduKit";
   if (!it) {
+    delete document.body.dataset.subject;
     window.scrollTo(0, scroll);
     return;
   }
   window.scrollTo(0, 0);
+  const subjectNames: Record<string, string> = {
+    it: "信息科技",
+    math: "数学",
+    physics: "物理",
+    tech: "通用技术",
+  };
+  document.body.dataset.subject = it.subject;
+  el("subject-badge").textContent = subjectNames[it.subject] ?? "信息科技";
   el("tag").textContent = "<" + it.tag + ">";
   el("title").textContent = it.title;
   el("hint").textContent = it.hint;
@@ -617,6 +635,7 @@ async function route() {
   el("next").textContent = next.title + " →";
   el("next").setAttribute("href", "#" + next.name);
   el("copy").textContent = "复制代码";
+  el("copy-ai").textContent = "复制给 AI 的提示词";
   document.querySelector("details")!.open = false;
   const is3D = it.name === "sorter";
   const [path, register] = is3D
@@ -783,6 +802,12 @@ ${register}()
 const component = document.createElement('${it.tag}')
 component.input = ${JSON.stringify(input, null, 2)}
 document.body.append(component)`;
+  lastAiPrompt = `请使用 ${pkg} 中的 <${it.tag}> 组件（${it.title}）制作一页可交互教学页面：
+- 可选 3D 视图需安装 three@0.180.0${it.subject === "it" && !is3D ? "，并通过 @cleverfengliang/it/scenes-3d 按需加载 3D 舞台" : ""}；
+- 先读取 packages/${it.subject}/manifest.json 校验字段范围；
+- 校验失败时请检查组件顶部 [data-edu-error] 错误卡和 console.warn 的 hint 字段自修正；
+- 最小合法示例 input：
+${JSON.stringify(input, null, 2)}`;
   if (is3D) {
     preview.textContent = "正在加载三维场景…";
     try {

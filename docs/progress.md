@@ -122,6 +122,8 @@
 
 ## 交接历史
 
+- 2026-12-21 · 官网重构第一批完成。详情页接入四大学科专属氛围光色与徽章（信息科技青 `#2dd4bf`、数学靛紫 `#818cf8`、物理琥珀 `#f59e0b`、通用技术翠绿 `#34d399`），升级宽幅影院式舞台阴影与入场动效（遵守 `prefers-reduced-motion`）；接入代码折叠区新增「复制给 AI 的提示词」按钮（自动带出包名、`tag`、`manifest.json` 与 `[data-edu-error]` 自检指引）；`build:pages` 同步接入数学/通用技术/物理 3 个离线微课页（`--allow-three`）。已实拍确认 `#math-simpson` 与 `#phy-optics` 零报错渲染。
+
 - 2026-12-21 · REL02 完成。通过 `~/.npmrc` 中指向 `https://registry.npmjs.org/` 的已有 token（账号 `cleverfengliang`）将 `@cleverfengliang/it@0.2.0` 正式发布至 npmjs.org（`dist/cleverfengliang-it-0.2.0.tgz`，SHA256 `5a009c34ee7d1949834d0ffce02a0096c061d70df888f03ce5fbea3921f59b51`，`shasum: a1af12ced381767a20a2fd5343248218349235b6`，152 文件 / 152.6 kB）；含 `manifest.json`、28 份 JSON Schema、`core-*`、`scenes-3d` 独立子路径与完整类型声明。全部队列已清零。
 
 - 2026-12-21 · 3D 实拍抽查与 Skill 同步完成。在浏览器实拍抽查 `#phy-optics`、`#phy-circuit`、`#tech-structure` 与 `#network` 全部零报错渲染，修复 `circuit-3d.ts` 中「最大功率！」标注误挂到 `R₂` 及标签与 `R₁` 重叠的问题（移至 `R₁` 并拉开电源/`R₁`/`R₂` 间距）；为 4 份 `SKILL.md` 补充可选 `three@0.180.0` 依赖、`3D / 2D` 切换与 `@cleverfengliang/it/scenes-3d` 接入指引。队列仅剩需用户授权的发布项 `[!] REL02`。

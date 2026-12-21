@@ -105,7 +105,7 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-21T09:13:12.107Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-21T09:32:03.779Z）</div>
     </header>
 
     <div class="summary-grid">
@@ -132,7 +132,7 @@
       <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- packages/physics/src/circuit-3d.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- main.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
@@ -805,7 +805,8 @@
 <li>2026-12-21 · UX03 完成。抽出共享 Three.js 底座 `packages/core/src/core-3d.ts`（`Edu3DStage`：OrbitControls 阻尼、三主题、高清 2D overlay 投影中文标注、ResizeObserver 与 `dispose()` 清理，并修复构造函数同步 `loop()` 导致的派生类 `super()` 时序问题），同步至 4 个学科包；完成数学/物理/通用技术共 7 个 3D 舞台（`sampling-3d`、`function-3d`、`kinematics-3d`、`circuit-3d`、`optics-3d`、`structure-3d`、`workflow-3d`），加上既有 `simpson-3d`，**三大新学科包 8/8 组件全部实现 3D 交互与 2D/3D 一键切换**。`pnpm verify`（含 375px 窄屏与 1280×720 课堂高度回归、离线包、打包与宿主验证）全部通过。下一批：`UX04`（信息科技包 25 件 2D 组件 3D 化，按 4A–4D 分批推进）。</li>
 <li>2026-12-21 · UX04 完成。新增 [scenes-3d.ts](../packages/it/src/scenes-3d.ts) 并通过独立子路径 `@cleverfengliang/it/scenes-3d` 导出，为信息科技包全部 25 件 2D 教学组件补齐专属 Three.js 3D 动画舞台（信号采样、波形窗口、条件分叉、螺旋循环、表达式树、散点趋势面、记录矩阵、联动柱塔、聚类质心、关联网络、KNN 近邻、清洗漏斗、数据流采样、路径避障、顺序流水步、3D 流程图、UTF-8/位图编码、二进制 LED、排序柱塔、栈/二叉树、路由器拓扑、闭环控制环、哈希加密锁、规则证据塔、逻辑门/ALU）；在 [main.ts](../main.ts) 按需动态加载并挂于 2D 实验台下方，[index.html](../index.html) 课堂投影模式自动隐藏以守住 720px 高度。至此全库 34 件教学组件（含 `edu-sorter`）**100% 具备 3D 交互体验**，且 `tests/host.mjs` 2D 宿主零 Three.js 隔离验证通过。</li>
 <li>2026-12-21 · 3D 实拍抽查与 Skill 同步完成。在浏览器实拍抽查 `#phy-optics`、`#phy-circuit`、`#tech-structure` 与 `#network` 全部零报错渲染，修复 `circuit-3d.ts` 中「最大功率！」标注误挂到 `R₂` 及标签与 `R₁` 重叠的问题（移至 `R₁` 并拉开电源/`R₁`/`R₂` 间距）；为 4 份 `SKILL.md` 补充可选 `three@0.180.0` 依赖、`3D / 2D` 切换与 `@cleverfengliang/it/scenes-3d` 接入指引。队列仅剩需用户授权的发布项 `[!] REL02`。</li>
-<li>2026-12-21 · REL02 完成。通过 `~/.npmrc` 中指向 `https://registry.npmjs.org/` 的已有 token（账号 `cleverfengliang`）将 `@cleverfengliang/it@0.2.0` 正式发布至 npmjs.org（`dist/cleverfengliang-it-0.2.0.tgz`，SHA256 `5a009c34ee7d1949834d0ffce02a0096c061d70df888f03ce5fbea3921f59b51`，`shasum: a1af12ced381767a20a2fd5343248218349235b6`，152 文件 / 152.6 kB）；含 `manifest.json`、28 份 JSON Schema、`core-*`、`scenes-3d` 独立子路径与完整类型声明。全部队列已清零。</li></ul>
+<li>2026-12-21 · REL02 完成。通过 `~/.npmrc` 中指向 `https://registry.npmjs.org/` 的已有 token（账号 `cleverfengliang`）将 `@cleverfengliang/it@0.2.0` 正式发布至 npmjs.org（`dist/cleverfengliang-it-0.2.0.tgz`，SHA256 `5a009c34ee7d1949834d0ffce02a0096c061d70df888f03ce5fbea3921f59b51`，`shasum: a1af12ced381767a20a2fd5343248218349235b6`，152 文件 / 152.6 kB）；含 `manifest.json`、28 份 JSON Schema、`core-*`、`scenes-3d` 独立子路径与完整类型声明。全部队列已清零。</li>
+<li>2026-12-21 · 官网重构第一批完成。详情页接入四大学科专属氛围光色与徽章（信息科技青 `#2dd4bf`、数学靛紫 `#818cf8`、物理琥珀 `#f59e0b`、通用技术翠绿 `#34d399`），升级宽幅影院式舞台阴影与入场动效（遵守 `prefers-reduced-motion`）；接入代码折叠区新增「复制给 AI 的提示词」按钮（自动带出包名、`tag`、`manifest.json` 与 `[data-edu-error]` 自检指引）；`build:pages` 同步接入数学/通用技术/物理 3 个离线微课页（`--allow-three`）。已实拍确认 `#math-simpson` 与 `#phy-optics` 零报错渲染。</li></ul>
     </section>
   </div>
 
