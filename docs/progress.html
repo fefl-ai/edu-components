@@ -138,7 +138,7 @@
 
     <div class="blocked-card">
   <div class="next-label">阻塞项（不阻塞本地组件建设，发布前解除）</div>
-  <ul><li><strong>REL02</strong>：发布 `@cleverfengliang/it@0.2.0`（需用户授权升级版本至 `0.2.0` 并执行 `npm publish` 后解除）：升级包版本号、完成 `pnpm verify`、`pnpm pack:it` 与 `pnpm test:host`，经用户明确授权后发布 npm 并同步更新 Skill 版本。</li></ul>
+  <ul><li><strong>REL02</strong>：发布 `@cleverfengliang/it@0.2.0`（版本升级、`manifest.json`、Skill 与本地 tarball `dist/cleverfengliang-it-0.2.0.tgz` 均已就绪并通过 `pack:it` / `test:host` / `standard.mjs`；因本机 `npm whoami` 返回 `ENEEDAUTH` 未登录，需用户执行 `npm login` 后运行 `npm publish dist/cleverfengliang-it-0.2.0.tgz --access public` 解除）。</li></ul>
 </div>
 
     <div class="controls">
@@ -520,12 +520,12 @@
   </div>
   <p class="task-text">升级 `edu-it` Skill 至 `0.2.0` 规格：对齐设计系统主题（`dark`/`light`/`projector`）、26 个实验教材来源索引、反例触发词、推荐默认例题参数与宿主集成边界（暂不改写未发布版本号前标注待发布）。</p>
 </article>
-<article class="task-card status-blocked" data-status="blocked" data-search="rel02 发布 `@cleverfengliang/it@0.2.0`（需用户授权升级版本至 `0.2.0` 并执行 `npm publish` 后解除）：升级包版本号、完成 `pnpm verify`、`pnpm pack:it` 与 `pnpm test:host`，经用户明确授权后发布 npm 并同步更新 skill 版本。 阶段 e：ai skill 生态与 0.2.x 质量深化">
+<article class="task-card status-blocked" data-status="blocked" data-search="rel02 发布 `@cleverfengliang/it@0.2.0`（版本升级、`manifest.json`、skill 与本地 tarball `dist/cleverfengliang-it-0.2.0.tgz` 均已就绪并通过 `pack:it` / `test:host` / `standard.mjs`；因本机 `npm whoami` 返回 `eneedauth` 未登录，需用户执行 `npm login` 后运行 `npm publish dist/cleverfengliang-it-0.2.0.tgz --access public` 解除）。 阶段 e：ai skill 生态与 0.2.x 质量深化">
   <div class="task-head">
     <span class="task-id">REL02</span>
     <span class="badge badge-blocked">阻塞</span>
   </div>
-  <p class="task-text">发布 `@cleverfengliang/it@0.2.0`（需用户授权升级版本至 `0.2.0` 并执行 `npm publish` 后解除）：升级包版本号、完成 `pnpm verify`、`pnpm pack:it` 与 `pnpm test:host`，经用户明确授权后发布 npm 并同步更新 Skill 版本。</p>
+  <p class="task-text">发布 `@cleverfengliang/it@0.2.0`（版本升级、`manifest.json`、Skill 与本地 tarball `dist/cleverfengliang-it-0.2.0.tgz` 均已就绪并通过 `pack:it` / `test:host` / `standard.mjs`；因本机 `npm whoami` 返回 `ENEEDAUTH` 未登录，需用户执行 `npm login` 后运行 `npm publish dist/cleverfengliang-it-0.2.0.tgz --access public` 解除）。</p>
 </article>
 <article class="task-card status-done" data-status="done" data-search="dm01 端到端微课示例：产出 2–3 个由 ai + `edu-it` skill 集成的单页微课 demo（采样与混叠、网络分包与 ttl、查找对比），支持离线预览。 阶段 e：ai skill 生态与 0.2.x 质量深化">
   <div class="task-head">

@@ -71,7 +71,7 @@
 
 - [x] WEB02 官网浏览定位精简：移除详情页「复制 PPT 链接」按钮及相关事件代码，保留分类、学段筛选、主题/课堂预览与简明 Skill 入口说明，通过桌面与窄屏回归。
 - [x] SK01 升级 `edu-it` Skill 至 `0.2.0` 规格：对齐设计系统主题（`dark`/`light`/`projector`）、26 个实验教材来源索引、反例触发词、推荐默认例题参数与宿主集成边界（暂不改写未发布版本号前标注待发布）。
-- [!] REL02 发布 `@cleverfengliang/it@0.2.0`（需用户授权升级版本至 `0.2.0` 并执行 `npm publish` 后解除）：升级包版本号、完成 `pnpm verify`、`pnpm pack:it` 与 `pnpm test:host`，经用户明确授权后发布 npm 并同步更新 Skill 版本。
+- [!] REL02 发布 `@cleverfengliang/it@0.2.0`（版本升级、`manifest.json`、Skill 与本地 tarball `dist/cleverfengliang-it-0.2.0.tgz` 均已就绪并通过 `pack:it` / `test:host` / `standard.mjs`；因本机 `npm whoami` 返回 `ENEEDAUTH` 未登录，需用户执行 `npm login` 后运行 `npm publish dist/cleverfengliang-it-0.2.0.tgz --access public` 解除）。
 - [x] DM01 端到端微课示例：产出 2–3 个由 AI + `edu-it` Skill 集成的单页微课 Demo（采样与混叠、网络分包与 TTL、查找对比），支持离线预览。
 - [x] TB01 多教材版本映射扩展与核验：在粤教必修1基础上补充主流版本（人教/教科/苏科等）章节号与术语对照，未核验项显式标注。
 - [x] EV01 建立 `edu-it` Skill 选件评测集：沉淀 15–20 条真实教师中文提示词用例与可复核校验，覆盖选件准确率、契约通过率、反例覆盖率与可运行率。

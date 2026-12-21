@@ -1,12 +1,12 @@
 ---
 name: edu-it
-description: "Select, install, and integrate @cleverfengliang/it@0.1.0 interactive K-12 Information Technology educational Web Components (reversible algorithm tracing, encoding/binary linkage, data analysis, network routing, IoT control, digital security, and 3D sorter). Use when building or explaining Chinese primary/junior/senior-high IT curriculum topics with interactive widgets."
+description: "Select, install, and integrate @cleverfengliang/it@0.2.0 interactive K-12 Information Technology educational Web Components (reversible algorithm tracing, encoding/binary linkage, data analysis, network routing, IoT control, digital security, and 3D sorter). Use when building or explaining Chinese primary/junior/senior-high IT curriculum topics with interactive widgets."
 ---
 
 # `@cleverfengliang/it` — 中小学信息学科交互组件选件与接入指南
 
-> **当前已发布基线**：`@cleverfengliang/it@0.1.0`（registry: `https://registry.npmjs.org/`）。
-> **待发布对齐说明**：`0.2.0` 视觉令牌、暗色科技风默认主题、投影高对比与过程动效正在准备发布中（见 `REL02`）；在 `0.2.0` 正式发布前，安装命令请继续锁定 `@cleverfengliang/it@0.1.0`，下文标注 `(0.2.0 随包生效)` 的能力需待 `0.2.0` 发布后启用。
+> **当前已发布基线**：`@cleverfengliang/it@0.2.0`（registry: `https://registry.npmjs.org/`）。
+> **待发布对齐说明**：`0.2.0` 视觉令牌、暗色科技风默认主题、投影高对比与过程动效正在准备发布中（见 `REL02`）；在 `0.2.0` 正式发布前，安装命令请继续锁定 `@cleverfengliang/it@0.2.0`，下文标注 `(0.2.0 随包生效)` 的能力需待 `0.2.0` 发布后启用。
 
 ## 1. 何时使用 / 何时不用
 
@@ -18,16 +18,16 @@ description: "Select, install, and integrate @cleverfengliang/it@0.1.0 interacti
 
 ## 2. 安装与依赖边界
 
-- **包名与精确版本**：`@cleverfengliang/it@0.1.0`（`0.2.0` 发布前请勿写入未发布版本号）
+- **包名与精确版本**：`@cleverfengliang/it@0.2.0`（`0.2.0` 发布前请勿写入未发布版本号）
 - **运行依赖**：`lit@^3.3.1`、`zod@^4.6.7`
 - **可选 Peer 依赖**：`three@0.180.0`（**仅**使用 3D 智能分拣 `edu-sorter` 时需要显式安装；所有 2D 组件依赖树不含 `three`）
 
 ```sh
 # 2D 组件（不会安装 Three.js）
-pnpm add @cleverfengliang/it@0.1.0
+pnpm add @cleverfengliang/it@0.2.0
 
 # 需要 3D 智能分拣组件 edu-sorter 时
-pnpm add @cleverfengliang/it@0.1.0 three@0.180.0
+pnpm add @cleverfengliang/it@0.2.0 three@0.180.0
 ```
 
 - **契约与 Schema**：从 `@cleverfengliang/it/contracts` 导入 `schemas`、`validateInput` 与类型；包内 `schemas/*.json` 提供 28 份 JSON Schema。
