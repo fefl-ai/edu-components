@@ -1,3 +1,4 @@
+import { withErrorCard } from "./core-error-card.ts";
 import { interactionStyles } from "./tokens";
 import { LitElement, css, html } from "lit";
 import { DEFAULT_LINKED_RECORDS, type LinkedRecord } from "./analysis";
@@ -28,7 +29,7 @@ export interface RecordTableInput {
   state?: RecordTableState;
 }
 
-export class RecordTable extends LitElement {
+export class RecordTable extends withErrorCard(LitElement) {
   static properties = {
     mode: { reflect: true },
     frame: { state: true },

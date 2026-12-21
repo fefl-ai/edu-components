@@ -1,3 +1,4 @@
+import { withErrorCard } from "./core-error-card.ts";
 import { interactionStyles } from "./tokens";
 import { LitElement, css, html, svg } from "lit";
 import { register, type Mode } from "./base";
@@ -27,7 +28,7 @@ export interface ControlLoopInput {
   state?: ControlLoopState;
 }
 
-export class ControlLoopPanel extends LitElement {
+export class ControlLoopPanel extends withErrorCard(LitElement) {
   static properties = {
     mode: { reflect: true },
     frame: { state: true },

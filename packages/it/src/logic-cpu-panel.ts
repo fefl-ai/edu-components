@@ -1,3 +1,4 @@
+import { withErrorCard } from "./core-error-card.ts";
 import { LitElement, css, html, svg } from "lit";
 import { register, type Mode } from "./base";
 import { validateInput } from "./contracts";
@@ -34,7 +35,7 @@ export interface LogicCpuInput {
   state?: LogicCpuState;
 }
 
-export class LogicCpuPanel extends LitElement {
+export class LogicCpuPanel extends withErrorCard(LitElement) {
   static properties = {
     mode: { reflect: true },
     frame: { state: true },

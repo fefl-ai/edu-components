@@ -1,0 +1,620 @@
+{
+  "manifestVersion": 1,
+  "package": "@cleverfengliang/math",
+  "version": "0.1.0",
+  "components": [
+    {
+      "tag": "edu-math-sampling",
+      "example": {
+        "version": 1,
+        "id": "edu-math-sampling-example",
+        "kind": "edu-math-sampling",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "populationMean": 60,
+          "biasStrength": 12,
+          "sampleSize": 100,
+          "seed": 42,
+          "policy": "biased"
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-math-sampling"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "populationMean": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "biasStrength": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 30
+              },
+              "sampleSize": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 200
+              },
+              "seed": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 999999
+              },
+              "policy": {
+                "type": "string",
+                "enum": [
+                  "uniform",
+                  "biased"
+                ]
+              }
+            },
+            "required": [
+              "populationMean",
+              "biasStrength",
+              "sampleSize",
+              "seed",
+              "policy"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "populationMean": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "biasStrength": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 30
+                  },
+                  "sampleSize": {
+                    "type": "integer",
+                    "minimum": 10,
+                    "maximum": 200
+                  },
+                  "seed": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 999999
+                  },
+                  "policy": {
+                    "type": "string",
+                    "enum": [
+                      "uniform",
+                      "biased"
+                    ]
+                  }
+                },
+                "required": [
+                  "populationMean",
+                  "biasStrength",
+                  "sampleSize",
+                  "seed",
+                  "policy"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "tag": "edu-math-simpson",
+      "example": {
+        "version": 1,
+        "id": "edu-math-simpson-example",
+        "kind": "edu-math-simpson",
+        "config": {
+          "mode": "demo"
+        },
+        "data": {
+          "groups": [
+            {
+              "label": "甲班",
+              "aSuccess": 8,
+              "aTotal": 10,
+              "bSuccess": 75,
+              "bTotal": 100
+            },
+            {
+              "label": "乙班",
+              "aSuccess": 40,
+              "aTotal": 100,
+              "bSuccess": 3,
+              "bTotal": 10
+            }
+          ]
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-math-simpson"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "groups": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "aSuccess": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "aTotal": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "bSuccess": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "bTotal": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "aSuccess",
+                      "aTotal",
+                      "bSuccess",
+                      "bTotal"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "label": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      },
+                      "aSuccess": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "aTotal": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      },
+                      "bSuccess": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "bTotal": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "label",
+                      "aSuccess",
+                      "aTotal",
+                      "bSuccess",
+                      "bTotal"
+                    ],
+                    "additionalProperties": false
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "groups"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "groups": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "aSuccess": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "aTotal": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "bSuccess": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "bTotal": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "aSuccess",
+                          "aTotal",
+                          "bSuccess",
+                          "bTotal"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "label": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          },
+                          "aSuccess": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "aTotal": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
+                          "bSuccess": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "bTotal": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "label",
+                          "aSuccess",
+                          "aTotal",
+                          "bSuccess",
+                          "bTotal"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "required": [
+                  "groups"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "tag": "edu-math-function",
+      "example": {
+        "version": 1,
+        "id": "edu-math-function-example",
+        "kind": "edu-math-function",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "kind": "quadratic",
+          "a": 1,
+          "b": -2,
+          "c": 1,
+          "x0": 1
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-math-function"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "quadratic",
+                  "sine"
+                ]
+              },
+              "a": {
+                "type": "number",
+                "minimum": -20,
+                "maximum": 20
+              },
+              "b": {
+                "type": "number",
+                "minimum": -20,
+                "maximum": 20
+              },
+              "c": {
+                "type": "number",
+                "minimum": -20,
+                "maximum": 20
+              },
+              "x0": {
+                "type": "number",
+                "minimum": -5,
+                "maximum": 5
+              },
+              "xMin": {
+                "type": "number",
+                "minimum": -20,
+                "maximum": 0
+              },
+              "xMax": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 20
+              }
+            },
+            "required": [
+              "kind",
+              "a",
+              "b",
+              "c",
+              "x0"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "quadratic",
+                      "sine"
+                    ]
+                  },
+                  "a": {
+                    "type": "number",
+                    "minimum": -20,
+                    "maximum": 20
+                  },
+                  "b": {
+                    "type": "number",
+                    "minimum": -20,
+                    "maximum": 20
+                  },
+                  "c": {
+                    "type": "number",
+                    "minimum": -20,
+                    "maximum": 20
+                  },
+                  "x0": {
+                    "type": "number",
+                    "minimum": -5,
+                    "maximum": 5
+                  },
+                  "xMin": {
+                    "type": "number",
+                    "minimum": -20,
+                    "maximum": 0
+                  },
+                  "xMax": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 20
+                  }
+                },
+                "required": [
+                  "kind",
+                  "a",
+                  "b",
+                  "c",
+                  "x0"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

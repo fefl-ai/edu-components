@@ -1,3 +1,4 @@
+import { withErrorCard } from "./core-error-card.ts";
 import { interactionStyles } from "./tokens";
 import { LitElement, css, html } from "lit";
 import { register, type Mode } from "./base";
@@ -33,7 +34,7 @@ export interface StreamInput {
   state?: StreamState;
 }
 
-export class StreamSamplingPanel extends LitElement {
+export class StreamSamplingPanel extends withErrorCard(LitElement) {
   static properties = {
     mode: { reflect: true },
     frame: { state: true },

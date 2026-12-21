@@ -1,3 +1,5 @@
+import { PlaybackController } from "./core-playback.ts";
+import { withErrorCard } from "./core-error-card.ts";
 import { LitElement, html, svg } from "lit";
 import { techTokensStyles, registerTechElement } from "./tokens.ts";
 import { evaluateStructure, type FrameType } from "./structure.ts";
@@ -17,7 +19,7 @@ export interface TechStructureState {
 
 export type TechStructureInput = TechComponentInput<"edu-tech-structure">;
 
-export class TechStructurePanel extends LitElement {
+export class TechStructurePanel extends withErrorCard(LitElement) {
   static styles = [techTokensStyles];
 
   static properties = {
@@ -28,7 +30,6 @@ export class TechStructurePanel extends LitElement {
     cgHeight: { state: true },
     tiltDeg: { state: true },
     frame: { state: true },
-    playing: { state: true },
   };
 
   declare mode: "interactive" | "demo";
@@ -38,11 +39,16 @@ export class TechStructurePanel extends LitElement {
   declare cgHeight: number;
   declare tiltDeg: number;
   declare frame: number;
-  declare playing: boolean;
 
   private source: TechStructureInput | null = null;
   private seq = 0;
-  private timer: number | undefined;
+  private playback = new PlaybackController(this, {
+    tick: () => {
+      if (this.frame >= 2) return false;
+      this.seek(this.frame + 1);
+      return true;
+    },
+  });
 
   constructor() {
     super();
@@ -53,7 +59,6 @@ export class TechStructurePanel extends LitElement {
     this.cgHeight = 40;
     this.tiltDeg = 30;
     this.frame = 0;
-    this.playing = false;
   }
 
   private get controlled() {
@@ -162,26 +167,18 @@ export class TechStructurePanel extends LitElement {
     this.commit("seek", { ...this.snapshot(), frame, params });
   }
 
+  get playing() {
+    return this.playback.playing;
+  }
+
   play() {
-    if (this.playing || !this.isConnected) return;
-    this.playing = true;
+    if (this.playback.playing || !this.isConnected) return;
     if (this.frame >= 2) this.seek(0);
-    this.timer = window.setInterval(() => {
-      if (!this.playing) return;
-      if (this.frame >= 2) {
-        this.pause();
-        return;
-      }
-      this.seek(this.frame + 1);
-    }, 650);
+    this.playback.play();
   }
 
   pause() {
-    this.playing = false;
-    if (this.timer !== undefined) {
-      clearInterval(this.timer);
-      this.timer = undefined;
-    }
+    this.playback.pause();
   }
 
   reset() {

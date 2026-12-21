@@ -52,6 +52,15 @@ assert.equal(
   readdirSync(resolve(root, "node_modules/@cleverfengliang/it/schemas")).length,
   28,
 );
+assert.equal(
+  JSON.parse(
+    readFileSync(
+      resolve(root, "node_modules/@cleverfengliang/it/manifest.json"),
+      "utf8",
+    ),
+  ).components.length,
+  28,
+);
 const module2d = `import {register2D} from '@cleverfengliang/it'
 import {registerScatter} from '@cleverfengliang/it/scatter'
 import {registerRecordTable} from '@cleverfengliang/it/record-table'

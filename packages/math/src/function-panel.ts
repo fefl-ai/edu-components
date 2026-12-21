@@ -1,3 +1,5 @@
+import { PlaybackController } from "./core-playback.ts";
+import { withErrorCard } from "./core-error-card.ts";
 import { LitElement, html, svg } from "lit";
 import { mathTokensStyles, registerMathElement } from "./tokens.ts";
 import { evaluateFunction, type FunctionKind } from "./function.ts";
@@ -19,7 +21,7 @@ export interface MathFunctionState {
 
 export type MathFunctionInput = MathComponentInput<"edu-math-function">;
 
-export class MathFunctionPanel extends LitElement {
+export class MathFunctionPanel extends withErrorCard(LitElement) {
   static styles = [mathTokensStyles];
 
   static properties = {
@@ -32,7 +34,6 @@ export class MathFunctionPanel extends LitElement {
     xMin: { state: true },
     xMax: { state: true },
     frame: { state: true },
-    playing: { state: true },
   };
 
   declare mode: "interactive" | "demo";
@@ -44,11 +45,16 @@ export class MathFunctionPanel extends LitElement {
   declare xMin: number;
   declare xMax: number;
   declare frame: number;
-  declare playing: boolean;
 
   private source: MathFunctionInput | null = null;
   private seq = 0;
-  private timer: number | undefined;
+  private playback = new PlaybackController(this, {
+    tick: () => {
+      if (this.frame >= 100) return false;
+      this.seek(this.frame + 2);
+      return true;
+    }, interval: 90,
+  });
 
   constructor() {
     super();
@@ -61,7 +67,6 @@ export class MathFunctionPanel extends LitElement {
     this.xMin = -5;
     this.xMax = 5;
     this.frame = 60;
-    this.playing = false;
   }
 
   private get controlled() {
@@ -187,26 +192,18 @@ export class MathFunctionPanel extends LitElement {
     });
   }
 
+  get playing() {
+    return this.playback.playing;
+  }
+
   play() {
-    if (this.playing || !this.isConnected) return;
-    this.playing = true;
+    if (this.playback.playing || !this.isConnected) return;
     if (this.frame >= 100) this.seek(0);
-    this.timer = window.setInterval(() => {
-      if (!this.playing) return;
-      if (this.frame >= 100) {
-        this.pause();
-        return;
-      }
-      this.seek(this.frame + 2);
-    }, 90);
+    this.playback.play();
   }
 
   pause() {
-    this.playing = false;
-    if (this.timer !== undefined) {
-      clearInterval(this.timer);
-      this.timer = undefined;
-    }
+    this.playback.pause();
   }
 
   reset() {

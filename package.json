@@ -17,7 +17,7 @@
     "build:physics-demos": "node scripts/build-offline.mjs --html examples/physics-lessons.html --entry examples/physics-lessons.ts --out dist/demos/physics-lessons.html --name EduPhysicsLessons",
     "build:offline": "node scripts/build-offline.mjs",
     "build:pages": "pnpm progress && tsc --noEmit && vite build --base=/edu-components/ && node preview.mjs && node scripts/build-demos.mjs && node scripts/pages.mjs",
-    "test": "node --experimental-strip-types --test tests/kernel.mjs tests/contracts.mjs tests/skill-eval.mjs tests/math-kernel.mjs tests/tech-kernel.mjs tests/physics-kernel.mjs && node tests/browser.mjs",
+    "test": "node --experimental-strip-types --test tests/kernel.mjs tests/contracts.mjs tests/standard.mjs tests/skill-eval.mjs tests/math-kernel.mjs tests/tech-kernel.mjs tests/physics-kernel.mjs && node tests/browser.mjs",
     "test:eval": "node --experimental-strip-types --test tests/skill-eval.mjs",
     "test:math": "node --experimental-strip-types --test tests/math-kernel.mjs",
     "test:tech": "node --experimental-strip-types --test tests/tech-kernel.mjs",

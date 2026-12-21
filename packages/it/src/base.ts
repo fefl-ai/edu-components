@@ -1,4 +1,6 @@
-import { interactionStyles } from "./tokens";
+import { eduThemeVars } from "./core-theme.ts";
+import { withErrorCard } from "./core-error-card.ts";
+import { rangeError } from "./core-errors.ts";
 import { validateInput, type BeltMaterial } from "./contracts";
 import { parameters, playback } from "./control-views";
 import { LitElement, css, html } from "lit";
@@ -22,7 +24,7 @@ function numericInput(input: Input<unknown>): input is Input {
     Object.values(data).every(Number.isFinite)
   );
 }
-export abstract class Panel<D = Record<string, number>> extends LitElement {
+export abstract class Panel<D = Record<string, number>> extends withErrorCard(LitElement) {
   static properties = {
     mode: { reflect: true },
     frame: { state: true },
@@ -95,11 +97,16 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
   set input(v: Input<D>) {
     if (!this.valid(v)) return;
     if (!numericInput(v)) {
-      this.emit("error", "validate", {
-        code: "INPUT",
-        path: "data",
-        message: "参数必须是有限数值",
-      });
+      this.emit(
+        "error",
+        "validate",
+        rangeError(
+          "data",
+          "参数必须是有限数值",
+          { expected: { type: "number" }, received: v?.data },
+          "INPUT",
+        ),
+      );
       return;
     }
     this.acceptInput(v);
@@ -108,44 +115,24 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
     const p = v?.state?.params ?? v?.data;
     const mode = v?.state?.mode ?? v?.config?.mode ?? "interactive";
     const frame = v?.state?.frame ?? 0;
-    if (
-      !v ||
-      v.version !== 1 ||
-      !v.id ||
-      v.kind !== this.localName ||
-      !p ||
-      typeof p !== "object" ||
-      !this.modes.includes(mode) ||
-      !Number.isInteger(frame) ||
-      frame < 0 ||
-      Object.entries(p).some(
-        ([k, x]) =>
-          !this.fields.some(
-            ([key, , min, max, step]) =>
-              key === k &&
-              Number.isFinite(x) &&
-              x >= min &&
-              x <= max &&
-              Math.abs((x - min) / step - Math.round((x - min) / step)) < 1e-6,
-          ),
-      )
-    ) {
-      this.emit("error", "validate", {
-        code: "INPUT",
-        path: "input",
-        message: "请检查标识、模式与参数范围",
-      });
+    const problem = this.inputProblem(v, p, mode, frame);
+    if (problem) {
+      this.emit("error", "validate", problem);
       return false;
     }
     const old = this.params;
     this.params = { ...p };
-    if (frame >= (count ?? this.count)) {
+    const total = count ?? this.count;
+    if (frame >= total) {
       this.params = old;
-      this.emit("error", "validate", {
-        code: "RANGE",
-        path: "state.frame",
-        message: "帧超出范围",
-      });
+      this.emit(
+        "error",
+        "validate",
+        rangeError("state.frame", `超出范围，应在 0–${total - 1}`, {
+          expected: { min: 0, max: total - 1 },
+          received: frame,
+        }),
+      );
       return false;
     }
     if (mode !== this.mode || !v.state) this.pause();
@@ -154,6 +141,39 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
     this.frame = frame;
     if (this.playing) this.schedule(count ?? this.count);
     return true;
+  }
+  /** 定位第一个具体问题，返回结构化错误；用于让调用方据此自行修正。 */
+  private inputProblem(v: Input, p: unknown, mode: unknown, frame: unknown) {
+    if (!v || v.version !== 1)
+      return rangeError("version", "必须为 1", { expected: 1, received: v?.version }, "INPUT");
+    if (!v.id) return rangeError("id", "不能为空", { received: v.id, hint: "提供非空 id" }, "INPUT");
+    if (v.kind !== this.localName)
+      return rangeError("kind", `应为 ${this.localName}`, { expected: this.localName, received: v.kind }, "KIND");
+    if (!this.modes.includes(mode as Mode))
+      return rangeError("config.mode", `只能取 ${this.modes.join(" / ")}`, { expected: { oneOf: this.modes }, received: mode }, "INPUT");
+    if (!Number.isInteger(frame) || (frame as number) < 0)
+      return rangeError("state.frame", "必须是非负整数", { expected: { min: 0, type: "int" }, received: frame }, "INPUT");
+    if (!p || typeof p !== "object")
+      return rangeError("data", "必须是对象", { expected: { type: "object" }, received: p }, "INPUT");
+    const base = v.state ? "state.params" : "data";
+    for (const [k, x] of Object.entries(p)) {
+      const f = this.fields.find(([key]) => key === k);
+      if (!f)
+        return rangeError(`${base}.${k}`, "是未声明字段", {
+          expected: { oneOf: this.fields.map(([key]) => key) },
+          received: x,
+          hint: `删除 ${base}.${k}；可用字段：${this.fields.map(([key]) => key).join(", ")}`,
+        }, "INPUT");
+      const [, , min, max, step] = f;
+      const onStep = Math.abs((Number(x) - min) / step - Math.round((Number(x) - min) / step)) < 1e-6;
+      if (!Number.isFinite(x) || (x as number) < min || (x as number) > max || !onStep)
+        return rangeError(`${base}.${k}`, `应在 ${min}–${max} 且步长为 ${step}`, {
+          expected: { min, max, step },
+          received: x,
+          hint: `把 ${base}.${k} 设为 ${min}–${max} 之间、步长 ${step} 的数值`,
+        }, "INPUT");
+    }
+    return null;
   }
   protected changeParameter(key: string, value: number) {
     this.apply("parameter", {
@@ -236,15 +256,15 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
     this.emit("ready", "init", this.snapshot());
   }
   static styles = css`
+    ${eduThemeVars}
     :host {
-      display: block;
-      font: 15px/1.5 var(--edu-font, system-ui);
-      color: var(--edu-text, #172e39);
-      --ink: var(--edu-accent, #006b60);
-      --line: color-mix(in srgb, currentColor 16%, transparent);
-      background: var(--edu-surface, #fff);
-      border-radius: var(--edu-radius, 20px);
-      box-shadow: 0 10px 30px #1232;
+      line-height: 1.5;
+      --ink: var(--_edu-accent-bright);
+      --line: var(--_edu-border);
+      background: linear-gradient(180deg, var(--_edu-surface) 0%, var(--_edu-surface-alt) 100%);
+      border: 1px solid var(--_edu-border);
+      border-radius: var(--_edu-radius);
+      box-shadow: var(--_edu-shadow);
       padding: clamp(14px, 3vw, 32px);
     }
     header,
@@ -263,7 +283,7 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
       font-size: 22px;
     }
     button {
-      background: transparent;
+      background: var(--_edu-control-bg);
       color: inherit;
       border: 1px solid var(--line);
       border-radius: 10px;
@@ -276,7 +296,9 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
     button[aria-pressed="true"],
     .primary {
       background: var(--ink);
-      color: var(--edu-on-accent, white);
+      color: var(--_edu-on-accent);
+      border-color: var(--ink);
+      font-weight: 700;
     }
     button:disabled {
       opacity: 0.48;
@@ -308,8 +330,9 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
     }
     .stage,
     pre {
-      background: var(--edu-stage, #102736);
-      color: var(--edu-trace, #6be3c7);
+      background: var(--_edu-stage);
+      color: var(--edu-trace, var(--_edu-accent-text));
+      border: 1px solid var(--_edu-border);
       border-radius: 14px;
       margin: 0;
       overflow: hidden;
@@ -328,9 +351,7 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
     }
     pre {
       padding: 16px 0;
-      font:
-        clamp(14px, 2vw, 19px)/1.85 Consolas,
-        monospace;
+      font: clamp(14px, 2vw, 19px) / 1.85 var(--_edu-mono);
       overflow: auto;
     }
     pre div {
@@ -338,7 +359,7 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
       border-left: 4px solid transparent;
     }
     .active {
-      background: #ffffff20;
+      background: var(--_edu-accent-soft);
       border-color: currentColor;
     }
     article {
@@ -363,9 +384,7 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
     }
     output {
       display: block;
-      font:
-        bold 19px/1.7 Consolas,
-        monospace;
+      font: bold 19px / 1.7 var(--_edu-mono);
       color: var(--ink);
     }
     @media (max-width: 620px) {
@@ -380,7 +399,8 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
       gap: 2px;
       padding: 4px;
       border-radius: 14px;
-      background: var(--edu-surface-alt, color-mix(in srgb, var(--ink) 9%, transparent));
+      background: var(--_edu-control-bg);
+      border: 1px solid var(--_edu-border);
     }
     header .row button { min-height: 40px; border-color: transparent; }
     .sample-current {
@@ -402,7 +422,6 @@ export abstract class Panel<D = Record<string, number>> extends LitElement {
       :host([data-classroom]) aside p { margin: 4px 0; }
       :host([data-classroom]) .stage svg { max-height: 38vh; }
     }
-    ${interactionStyles}
   `;
   render() {
     return html`<header>

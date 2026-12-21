@@ -34,3 +34,10 @@ description: "Select and integrate @cleverfengliang/math interactive junior/seni
 
 - **主题与课堂模式**：支持默认深色科技蓝绿、`theme="light"`、`theme="projector"` 高对比投影，以及 `data-classroom` 投影大字号与 44px 按钮；遵守 `prefers-reduced-motion`。
 - **离线单文件交付**：参考 [examples/math-lessons.html](../../../examples/math-lessons.html) 与 [examples/math-lessons.ts](../../../examples/math-lessons.ts)，可通过 `pnpm build:math-demos` 生成断网双击可运行的 `dist/demos/math-lessons.html`。
+
+## 机器可读清单与错误自修正（AI 集成必读）
+
+- **直接读取清单**：使用 `packages/math/manifest.json` 获取全部组件的 `tag`、严格 JSON `schema` 与已校验的最小可用 `example`，优先基于 `example` 修改参数而非手写字段。
+- **结构化报错与自检**：校验失败时，组件会在 Shadow DOM 顶部渲染可见错误卡 `[role="alert"][data-edu-error]`，同时派发 `edu:error`（含 `code / path / message / expected / received / hint`）并输出 `console.warn`。集成后若发现该节点或警告，按 `hint` 修正后重试。
+- **零配置主题**：仅支持 `theme="dark" | "light" | "projector"` 三档枚举，默认即可直接嵌入课件；不要在宿主侧覆写内部样式。
+- **扩展规范**：新增组件须遵循 `docs/component-standard.md` 并通过 `tests/standard.mjs` 自动检查。

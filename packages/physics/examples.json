@@ -1,0 +1,23 @@
+{
+  "edu-phy-kinematics": {
+    "version": 1,
+    "id": "edu-phy-kinematics-example",
+    "kind": "edu-phy-kinematics",
+    "config": { "mode": "interactive" },
+    "data": { "v0": 8, "a": -2, "duration": 10, "t": 4 }
+  },
+  "edu-phy-circuit": {
+    "version": 1,
+    "id": "edu-phy-circuit-example",
+    "kind": "edu-phy-circuit",
+    "config": { "mode": "demo" },
+    "data": { "topology": "closed", "emf": 12, "internalR": 4, "r1": 4, "r2": 10 }
+  },
+  "edu-phy-optics": {
+    "version": 1,
+    "id": "edu-phy-optics-example",
+    "kind": "edu-phy-optics",
+    "config": { "mode": "interactive" },
+    "data": { "focalLength": 10, "objectDistance": 20, "objectHeight": 4, "occludedHalf": false }
+  }
+}

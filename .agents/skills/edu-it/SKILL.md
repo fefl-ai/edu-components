@@ -177,3 +177,10 @@ document.body.append(el);
 
 - 已通过 `37` 项内核/契约测试、Edge 浏览器 26 入口全链路回归、`pnpm pack:it` 与干净临时宿主 `pnpm test:host` 安装验证。
 - `QA02`（物理触控屏多点手势与核显长时性能压测）已按发布决策豁免，当前发布基线为常规桌面浏览器。
+
+## 机器可读清单与错误自修正（AI 集成必读）
+
+- **直接读取清单**：使用 `packages/it/manifest.json`（已随包导出为 `@cleverfengliang/it/manifest.json`） 获取全部组件的 `tag`、严格 JSON `schema` 与已校验的最小可用 `example`，优先基于 `example` 修改参数而非手写字段。
+- **结构化报错与自检**：校验失败时，组件会在 Shadow DOM 顶部渲染可见错误卡 `[role="alert"][data-edu-error]`，同时派发 `edu:error`（含 `code / path / message / expected / received / hint`）并输出 `console.warn`。集成后若发现该节点或警告，按 `hint` 修正后重试。
+- **零配置主题**：仅支持 `theme="dark" | "light" | "projector"` 三档枚举，默认即可直接嵌入课件；不要在宿主侧覆写内部样式。
+- **扩展规范**：新增组件须遵循 `docs/component-standard.md` 并通过 `tests/standard.mjs` 自动检查。

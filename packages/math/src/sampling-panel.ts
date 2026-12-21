@@ -1,3 +1,5 @@
+import { PlaybackController } from "./core-playback.ts";
+import { withErrorCard } from "./core-error-card.ts";
 import { LitElement, html, svg } from "lit";
 import { mathTokensStyles, registerMathElement } from "./tokens.ts";
 import {
@@ -20,7 +22,7 @@ export interface MathSamplingState {
 
 export type MathSamplingInput = MathComponentInput<"edu-math-sampling">;
 
-export class MathSamplingPanel extends LitElement {
+export class MathSamplingPanel extends withErrorCard(LitElement) {
   static styles = [mathTokensStyles];
 
   static properties = {
@@ -31,7 +33,6 @@ export class MathSamplingPanel extends LitElement {
     seed: { state: true },
     policy: { state: true },
     frame: { state: true },
-    playing: { state: true },
   };
 
   declare mode: "interactive" | "demo";
@@ -41,11 +42,16 @@ export class MathSamplingPanel extends LitElement {
   declare seed: number;
   declare policy: SamplingPolicy;
   declare frame: number;
-  declare playing: boolean;
 
   private source: MathSamplingInput | null = null;
   private seq = 0;
-  private timer: number | undefined;
+  private playback = new PlaybackController(this, {
+    tick: () => {
+      if (this.frame >= this.sampleSize - 1) return false;
+      this.seek(this.frame + 1);
+      return true;
+    }, interval: 90,
+  });
 
   constructor() {
     super();
@@ -56,7 +62,6 @@ export class MathSamplingPanel extends LitElement {
     this.seed = 42;
     this.policy = "uniform";
     this.frame = 119;
-    this.playing = false;
   }
 
   private get controlled() {
@@ -160,28 +165,18 @@ export class MathSamplingPanel extends LitElement {
     this.commit("seek", { ...this.snapshot(), frame });
   }
 
+  get playing() {
+    return this.playback.playing;
+  }
+
   play() {
-    if (this.playing || !this.isConnected) return;
-    this.playing = true;
-    if (this.frame >= this.sampleSize - 1) {
-      this.seek(0);
-    }
-    this.timer = window.setInterval(() => {
-      if (!this.playing) return;
-      if (this.frame >= this.sampleSize - 1) {
-        this.pause();
-        return;
-      }
-      this.seek(this.frame + 1);
-    }, 90);
+    if (this.playback.playing || !this.isConnected) return;
+    if (this.frame >= this.sampleSize - 1) this.seek(0);
+    this.playback.play();
   }
 
   pause() {
-    this.playing = false;
-    if (this.timer !== undefined) {
-      clearInterval(this.timer);
-      this.timer = undefined;
-    }
+    this.playback.pause();
   }
 
   reset() {

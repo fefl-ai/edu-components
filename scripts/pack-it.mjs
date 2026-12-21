@@ -51,10 +51,14 @@ for (const [name, file] of Object.entries(pkg.exports)) {
   };
 }
 pkg.exports["./schemas/*"] = "./schemas/*";
+pkg.exports["./manifest.json"] = "./manifest.json";
 writeFileSync(resolve(dir, "package.json"), JSON.stringify(pkg, null, 2));
 mkdirSync(resolve(dir, "schemas"));
-// Export schemas in the stage directory without shipping test tooling.
+// Export schemas and manifest in the stage directory without shipping test tooling.
 const { schemas } = await import("../packages/it/src/contracts.ts");
+const { buildManifest } = await import("./build-manifest.mjs");
+const manifest = await buildManifest("it", "validateInput");
+writeFileSync(resolve(dir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 
 for (const [name, schema] of Object.entries(schemas)) {
   const json = JSON.stringify(schema.toJSONSchema(), null, 2);

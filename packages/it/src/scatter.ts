@@ -1,3 +1,4 @@
+import { withErrorCard } from "./core-error-card.ts";
 import { interactionStyles } from "./tokens";
 import { LitElement, css, html, svg } from "lit";
 import {
@@ -74,7 +75,7 @@ const demoFrames = (records: LinkedRecord[]): ScatterParams[] => {
   ];
 };
 
-export class Scatter extends LitElement {
+export class Scatter extends withErrorCard(LitElement) {
   static properties = {
     mode: { reflect: true },
     frame: { state: true },

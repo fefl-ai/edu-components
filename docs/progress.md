@@ -106,7 +106,19 @@
 - [x] PHY02 实现 3 个物理 Lit Web Components（`edu-phy-kinematics` / `edu-phy-circuit` / `edu-phy-optics`），支持 `interactive` / `demo`、课堂步进、深色/亮色/投影主题与 `data-classroom` 投影放大。
 - [x] PHY03 产出物理离线微课示例（`examples/physics-lessons.*`）、官网多学科接入、Edge 断网回归与独立 `edu-physics` Skill（`.agents/skills/edu-physics/SKILL.md`）。
 
+## 阶段 I：面向 AI 的一致性与扩展标准（UI 审查整改）
+
+阶段目标：以“AI 一次用对、零配置即美观”为准则，消除跨包样式复制、主题不全、报错笼统、缺机器可读清单与播放逻辑各自实现等问题，并以 [组件扩展标准](component-standard.md) + `tests/standard.mjs` 棘轮门禁固化，防止新组件回退。
+
+- [x] UI02 建立 `packages/core` 单一来源（主题令牌、结构化报错、错误卡、播放控制器），由 `scripts/sync-core.mjs` 同步为各包 `src/core-*.ts`；补全 light/projector 主题（舞台、控件底色、主按钮渐变令牌化），`base.ts` Panel 并入统一令牌。
+- [x] UI03 四包校验器输出结构化错误（`code/path/message/expected/received/hint`），全部组件接入可见错误卡并 `console.warn`。
+- [x] UI04 每个组件提供最小可用 `examples`，生成并校验 `packages/*/manifest.json`（tag、JSON Schema、example），随 IT 包发布。
+- [x] UI05 数学/物理/通用技术 8 件组件改用 `PlaybackController`，统一步进节奏。
+- [x] UI06 发布《组件扩展标准》与 `tests/standard.mjs` 棘轮检查（core 同步、硬编码颜色基线、裸计时器基线、examples/manifest/Skill 覆盖），更新 4 份 Skill。
+
 ## 交接历史
+
+- 2026-12-21 · 阶段 I（UI02–UI06）完成。抽出 `packages/core/src/core-{theme,errors,error-card,playback}.ts` 单一来源并由 `scripts/sync-core.mjs` 同步至 4 个学科包；补全 `dark / light / projector` 三套完整令牌与 `.primary` 渐变令牌化，`base.ts` Panel 并入统一令牌；四包校验器统一输出结构化 `EduError`（含 `expected/received/hint`），全库 36 件组件接入可见错误卡（`[role="alert"][data-edu-error]`）与 `console.warn`；新增 `packages/*/examples.json` 与 `scripts/build-manifest.mjs` 生成并校验 `packages/*/manifest.json`（随 IT 包导出 `./manifest.json`）；数学/物理/通用技术 8 件组件迁移至 `PlaybackController`；发布 [组件扩展标准](component-standard.md) 并接入 `tests/standard.mjs` 棘轮检查（core 零漂移、manifest 最新且示例合法、`#hex` 基线 it≤458 / 新包=0、裸计时器基线 it≤21 / 新包=0、全组件接入 `withErrorCard`、Skill 覆盖全部 tag），同步更新 4 份 Skill。限制：存量 `packages/it/src` 内仍有 458 处 `#hex` 与 21 处裸计时器作为棘轮基线，后续逐件迁移且只减不增。
 
 - 2026-12-18 · 88b5bf1 记录五件原型基线。Q 仅运动学示意，E/G/H 为限定示例。首批范围见 [使用卡](pilot.md)，发布门槛见 [验收](acceptance_criteria.md)。
 

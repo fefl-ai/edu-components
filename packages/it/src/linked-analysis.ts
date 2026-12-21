@@ -1,3 +1,4 @@
+import { withErrorCard } from "./core-error-card.ts";
 import { interactionStyles } from "./tokens";
 import { LitElement, css, html } from "lit";
 import {
@@ -79,7 +80,7 @@ const DEMO_STEPS = (records: LinkedRecord[]): { label: string; sel: LinkedSelect
   ];
 };
 
-export class LinkedAnalysis extends LitElement {
+export class LinkedAnalysis extends withErrorCard(LitElement) {
   static properties = {
     mode: { reflect: true },
     frame: { state: true },

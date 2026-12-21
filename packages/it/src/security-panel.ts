@@ -1,3 +1,4 @@
+import { withErrorCard } from "./core-error-card.ts";
 import { interactionStyles } from "./tokens";
 import { LitElement, css, html } from "lit";
 import { register, type Mode } from "./base";
@@ -29,7 +30,7 @@ export interface SecurityInput {
   state?: SecurityState;
 }
 
-export class SecurityPanel extends LitElement {
+export class SecurityPanel extends withErrorCard(LitElement) {
   static properties = {
     mode: { reflect: true },
     frame: { state: true },

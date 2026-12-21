@@ -1,3 +1,5 @@
+import { PlaybackController } from "./core-playback.ts";
+import { withErrorCard } from "./core-error-card.ts";
 import { LitElement, html, svg } from "lit";
 import { physicsTokensStyles, registerPhysicsElement } from "./tokens.ts";
 import { evaluateKinematics } from "./kinematics.ts";
@@ -16,7 +18,7 @@ export interface PhysicsKinematicsState {
 
 export type PhysicsKinematicsInput = PhysicsComponentInput<"edu-phy-kinematics">;
 
-export class PhysicsKinematicsPanel extends LitElement {
+export class PhysicsKinematicsPanel extends withErrorCard(LitElement) {
   static styles = [physicsTokensStyles];
 
   static properties = {
@@ -26,7 +28,6 @@ export class PhysicsKinematicsPanel extends LitElement {
     duration: { state: true },
     t: { state: true },
     frame: { state: true },
-    playing: { state: true },
   };
 
   declare mode: "interactive" | "demo";
@@ -35,11 +36,16 @@ export class PhysicsKinematicsPanel extends LitElement {
   declare duration: number;
   declare t: number;
   declare frame: number;
-  declare playing: boolean;
 
   private source: PhysicsKinematicsInput | null = null;
   private seq = 0;
-  private timer: number | undefined;
+  private playback = new PlaybackController(this, {
+    tick: () => {
+      if (this.frame >= 20) return false;
+      this.seek(this.frame + 1);
+      return true;
+    }, interval: 180,
+  });
 
   constructor() {
     super();
@@ -49,7 +55,6 @@ export class PhysicsKinematicsPanel extends LitElement {
     this.duration = 10;
     this.t = 4;
     this.frame = 8;
-    this.playing = false;
   }
 
   private get controlled() {
@@ -149,26 +154,18 @@ export class PhysicsKinematicsPanel extends LitElement {
     });
   }
 
+  get playing() {
+    return this.playback.playing;
+  }
+
   play() {
-    if (this.playing || !this.isConnected) return;
-    this.playing = true;
+    if (this.playback.playing || !this.isConnected) return;
     if (this.frame >= 20) this.seek(0);
-    this.timer = window.setInterval(() => {
-      if (!this.playing) return;
-      if (this.frame >= 20) {
-        this.pause();
-        return;
-      }
-      this.seek(this.frame + 1);
-    }, 180);
+    this.playback.play();
   }
 
   pause() {
-    this.playing = false;
-    if (this.timer !== undefined) {
-      clearInterval(this.timer);
-      this.timer = undefined;
-    }
+    this.playback.pause();
   }
 
   reset() {

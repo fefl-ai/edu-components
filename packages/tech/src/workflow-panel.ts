@@ -1,3 +1,5 @@
+import { PlaybackController } from "./core-playback.ts";
+import { withErrorCard } from "./core-error-card.ts";
 import { LitElement, html } from "lit";
 import { techTokensStyles, registerTechElement } from "./tokens.ts";
 import { evaluateWorkflow, type WorkflowTaskInput } from "./workflow.ts";
@@ -34,31 +36,34 @@ const SERIAL_TASKS: WorkflowTaskInput[] = [
   { id: "T4", label: "总装调试", duration: 5, deps: ["T3"] },
 ];
 
-export class TechWorkflowPanel extends LitElement {
+export class TechWorkflowPanel extends withErrorCard(LitElement) {
   static styles = [techTokensStyles];
 
   static properties = {
     mode: { type: String },
     tasks: { state: true },
     frame: { state: true },
-    playing: { state: true },
   };
 
   declare mode: "interactive" | "demo";
   declare tasks: WorkflowTaskInput[];
   declare frame: number;
-  declare playing: boolean;
 
   private source: TechWorkflowInput | null = null;
   private seq = 0;
-  private timer: number | undefined;
+  private playback = new PlaybackController(this, {
+    tick: () => {
+      if (this.frame >= 2) return false;
+      this.seek(this.frame + 1);
+      return true;
+    },
+  });
 
   constructor() {
     super();
     this.mode = "interactive";
     this.tasks = structuredClone(PARALLEL_TASKS);
     this.frame = 0;
-    this.playing = false;
   }
 
   private get controlled() {
@@ -150,26 +155,18 @@ export class TechWorkflowPanel extends LitElement {
     this.commit("seek", { ...this.snapshot(), frame, params: { tasks } });
   }
 
+  get playing() {
+    return this.playback.playing;
+  }
+
   play() {
-    if (this.playing || !this.isConnected) return;
-    this.playing = true;
+    if (this.playback.playing || !this.isConnected) return;
     if (this.frame >= 2) this.seek(0);
-    this.timer = window.setInterval(() => {
-      if (!this.playing) return;
-      if (this.frame >= 2) {
-        this.pause();
-        return;
-      }
-      this.seek(this.frame + 1);
-    }, 650);
+    this.playback.play();
   }
 
   pause() {
-    this.playing = false;
-    if (this.timer !== undefined) {
-      clearInterval(this.timer);
-      this.timer = undefined;
-    }
+    this.playback.pause();
   }
 
   reset() {

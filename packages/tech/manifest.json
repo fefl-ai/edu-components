@@ -1,0 +1,350 @@
+{
+  "manifestVersion": 1,
+  "package": "@cleverfengliang/tech",
+  "version": "0.1.0",
+  "components": [
+    {
+      "tag": "edu-tech-structure",
+      "example": {
+        "version": 1,
+        "id": "edu-tech-structure-example",
+        "kind": "edu-tech-structure",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "frameType": "quad",
+          "lateralForce": 30,
+          "baseWidth": 50,
+          "cgHeight": 40,
+          "tiltDeg": 10
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-tech-structure"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "frameType": {
+                "type": "string",
+                "enum": [
+                  "quad",
+                  "truss"
+                ]
+              },
+              "lateralForce": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "baseWidth": {
+                "type": "number",
+                "minimum": 20,
+                "maximum": 120
+              },
+              "cgHeight": {
+                "type": "number",
+                "minimum": 10,
+                "maximum": 120
+              },
+              "tiltDeg": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 45
+              }
+            },
+            "required": [
+              "frameType",
+              "lateralForce",
+              "baseWidth",
+              "cgHeight",
+              "tiltDeg"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "frameType": {
+                    "type": "string",
+                    "enum": [
+                      "quad",
+                      "truss"
+                    ]
+                  },
+                  "lateralForce": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "baseWidth": {
+                    "type": "number",
+                    "minimum": 20,
+                    "maximum": 120
+                  },
+                  "cgHeight": {
+                    "type": "number",
+                    "minimum": 10,
+                    "maximum": 120
+                  },
+                  "tiltDeg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 45
+                  }
+                },
+                "required": [
+                  "frameType",
+                  "lateralForce",
+                  "baseWidth",
+                  "cgHeight",
+                  "tiltDeg"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "tag": "edu-tech-workflow",
+      "example": {
+        "version": 1,
+        "id": "edu-tech-workflow-example",
+        "kind": "edu-tech-workflow",
+        "config": {
+          "mode": "demo"
+        },
+        "data": {
+          "tasks": [
+            {
+              "id": "T1",
+              "label": "备料",
+              "duration": 4,
+              "deps": []
+            },
+            {
+              "id": "T2",
+              "label": "组装",
+              "duration": 6,
+              "deps": [
+                "T1"
+              ]
+            }
+          ]
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-tech-workflow"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "tasks": {
+                "minItems": 2,
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "label": {
+                      "type": "string",
+                      "pattern": "\\S"
+                    },
+                    "duration": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 60
+                    },
+                    "deps": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "\\S"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "duration",
+                    "deps"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "tasks"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "tasks": {
+                    "minItems": 2,
+                    "maxItems": 10,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "label": {
+                          "type": "string",
+                          "pattern": "\\S"
+                        },
+                        "duration": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 60
+                        },
+                        "deps": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "pattern": "\\S"
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "label",
+                        "duration",
+                        "deps"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "tasks"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

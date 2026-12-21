@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { describeIssue, kindError, type EduError } from "./core-errors.ts";
 const integer = (low: number, high: number) =>
   z.int().min(low).max(high).optional();
 const number = z.number();
@@ -513,14 +514,14 @@ export type Kind = keyof typeof schemas;
 export type ComponentInput<K extends Kind = Kind> = z.input<
   (typeof schemas)[K]
 >;
-export function validateInput(input: unknown, expected?: string) {
+export function validateInput(input: unknown, expected?: string): EduError | null {
   const kind = (input as { kind?: unknown })?.kind;
   if (
     typeof kind !== "string" ||
     !Object.hasOwn(schemas, kind) ||
     (expected && kind !== expected)
   )
-    return { code: "KIND", path: "kind", message: "组件类型不匹配" };
+    return kindError(kind, expected);
   const parsed = schemas[kind as Kind].safeParse(input);
   if (parsed.success) return null;
   const issue = parsed.error.issues[0];
@@ -528,12 +529,9 @@ export function validateInput(input: unknown, expected?: string) {
     ...issue.path,
     ...(issue.code === "unrecognized_keys" ? [issue.keys[0]] : []),
   ].join(".");
-  return {
-    code:
-      kind === "edu-waveform" && path.startsWith("data.samples")
-        ? "SERIES"
-        : "SCHEMA",
-    path: path || "input",
-    message: issue.message,
-  };
+  const code =
+    kind === "edu-waveform" && path.startsWith("data.samples")
+      ? "SERIES"
+      : "SCHEMA";
+  return describeIssue(issue, input, code);
 }

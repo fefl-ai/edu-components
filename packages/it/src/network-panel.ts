@@ -1,3 +1,4 @@
+import { withErrorCard } from "./core-error-card.ts";
 import { LitElement, css, html, svg } from "lit";
 import { register, type Mode } from "./base";
 import { validateInput } from "./contracts";
@@ -36,7 +37,7 @@ const NODE_LAYOUT = [
   { id: "SRV", title: "目标服务器", sub: "203.0.113.10", x: 562, y: 82 },
 ];
 
-export class NetworkPanel extends LitElement {
+export class NetworkPanel extends withErrorCard(LitElement) {
   static properties = {
     mode: { reflect: true },
     frame: { state: true },

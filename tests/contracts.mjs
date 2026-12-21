@@ -402,24 +402,49 @@ test("QA01 every component has a strict input envelope", () => {
 });
 
 test("QA01 rejects malformed roots and wrong component kinds", () => {
-  assert.deepEqual(validateInput(null), {
-    code: "KIND",
-    path: "kind",
-    message: "组件类型不匹配",
-  });
-  assert.equal(
-    validateInput(
-      {
-        version: 1,
-        id: "demo",
-        kind: "edu-signal",
-        config: {},
-        data: {},
-      },
-      "edu-loop",
-    )?.code,
-    "KIND",
+  const rootErr = validateInput(null);
+  assert.equal(rootErr?.code, "KIND");
+  assert.equal(rootErr?.path, "kind");
+  assert.ok(rootErr?.message && rootErr?.hint);
+  const wrongKind = validateInput(
+    {
+      version: 1,
+      id: "demo",
+      kind: "edu-signal",
+      config: {},
+      data: {},
+    },
+    "edu-loop",
   );
+  assert.equal(wrongKind?.code, "KIND");
+  assert.equal(wrongKind?.expected?.[0], "edu-loop");
+  assert.equal(wrongKind?.received, "edu-signal");
+  assert.ok(wrongKind?.hint?.includes("edu-loop"));
+});
+
+test("UI03 structured error payload includes expected/received/hint", () => {
+  const badRange = validateInput({
+    version: 1,
+    id: "station",
+    kind: "edu-sorter",
+    config: {},
+    data: { speed: 99 },
+  });
+  assert.equal(badRange?.code, "SCHEMA");
+  assert.equal(badRange?.path, "data.speed");
+  assert.equal(badRange?.received, 99);
+  assert.ok(badRange?.expected && typeof badRange.expected === "object");
+  assert.ok(badRange?.hint && badRange.hint.includes("data.speed"));
+
+  const unknownKey = validateInput({
+    version: 1,
+    id: "demo",
+    kind: "edu-signal",
+    config: { badKey: 1 },
+    data: {},
+  });
+  assert.equal(unknownKey?.path, "config.badKey");
+  assert.ok(unknownKey?.hint?.includes("config.badKey"));
 });
 
 test("QA01 range and material validation", () => {

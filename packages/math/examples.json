@@ -1,0 +1,34 @@
+{
+  "edu-math-sampling": {
+    "version": 1,
+    "id": "edu-math-sampling-example",
+    "kind": "edu-math-sampling",
+    "config": { "mode": "interactive" },
+    "data": {
+      "populationMean": 60,
+      "biasStrength": 12,
+      "sampleSize": 100,
+      "seed": 42,
+      "policy": "biased"
+    }
+  },
+  "edu-math-simpson": {
+    "version": 1,
+    "id": "edu-math-simpson-example",
+    "kind": "edu-math-simpson",
+    "config": { "mode": "demo" },
+    "data": {
+      "groups": [
+        { "label": "甲班", "aSuccess": 8, "aTotal": 10, "bSuccess": 75, "bTotal": 100 },
+        { "label": "乙班", "aSuccess": 40, "aTotal": 100, "bSuccess": 3, "bTotal": 10 }
+      ]
+    }
+  },
+  "edu-math-function": {
+    "version": 1,
+    "id": "edu-math-function-example",
+    "kind": "edu-math-function",
+    "config": { "mode": "interactive" },
+    "data": { "kind": "quadratic", "a": 1, "b": -2, "c": 1, "x0": 1 }
+  }
+}

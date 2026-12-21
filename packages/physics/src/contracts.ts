@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { describeIssue, kindError, type EduError } from "./core-errors.ts";
 
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();
@@ -56,25 +57,16 @@ export type PhysicsComponentInput<K extends PhysicsKind = PhysicsKind> = z.input
   (typeof schemas)[K]
 >;
 
-export function validatePhysicsInput(input: unknown, expected?: string) {
+export function validatePhysicsInput(input: unknown, expected?: string): EduError | null {
   const kind = (input as { kind?: unknown })?.kind;
   if (
     typeof kind !== "string" ||
     !Object.hasOwn(schemas, kind) ||
     (expected && kind !== expected)
   ) {
-    return { code: "KIND", path: "kind", message: "物理组件类型不匹配" };
+    return kindError(kind, expected);
   }
   const parsed = schemas[kind as PhysicsKind].safeParse(input);
   if (parsed.success) return null;
-  const issue = parsed.error.issues[0];
-  const path = [
-    ...issue.path,
-    ...(issue.code === "unrecognized_keys" ? [issue.keys[0]] : []),
-  ].join(".");
-  return {
-    code: "SCHEMA",
-    path: path || "input",
-    message: issue.message,
-  };
+  return describeIssue(parsed.error.issues[0], input);
 }

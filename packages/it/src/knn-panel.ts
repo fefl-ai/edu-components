@@ -1,3 +1,4 @@
+import { withErrorCard } from "./core-error-card.ts";
 import { interactionStyles } from "./tokens";
 import { LitElement, css, html, svg } from "lit";
 import { createAxisScale } from "./analysis";
@@ -75,7 +76,7 @@ const DEMO_STEPS = (baseSamples: KnnSample[], baseQuery: { x: number; y: number 
   },
 ];
 
-export class KnnPanel extends LitElement {
+export class KnnPanel extends withErrorCard(LitElement) {
   static properties = {
     mode: { reflect: true },
     frame: { state: true },

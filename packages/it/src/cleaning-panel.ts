@@ -1,3 +1,4 @@
+import { withErrorCard } from "./core-error-card.ts";
 import { interactionStyles } from "./tokens";
 import { LitElement, css, html } from "lit";
 import type { LinkedRecord } from "./analysis";
@@ -49,7 +50,7 @@ const DEMO_STEPS: { label: string; opts: CleanOptions }[] = [
   },
 ];
 
-export class CleaningPanel extends LitElement {
+export class CleaningPanel extends withErrorCard(LitElement) {
   static properties = {
     mode: { reflect: true },
     frame: { state: true },

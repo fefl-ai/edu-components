@@ -1,3 +1,4 @@
+import { withErrorCard } from "./core-error-card.ts";
 import { LitElement, css, html } from "lit";
 import { register, type Mode } from "./base";
 import { validateInput } from "./contracts";
@@ -40,7 +41,7 @@ const ALGOS: { id: SortSearchAlgo; name: string }[] = [
   { id: "binary", name: "二分查找" },
 ];
 
-export class SortSearchPanel extends LitElement {
+export class SortSearchPanel extends withErrorCard(LitElement) {
   static properties = {
     mode: { reflect: true },
     frame: { state: true },

@@ -1,3 +1,4 @@
+import { withErrorCard } from "./core-error-card.ts";
 import { interactionStyles } from "./tokens";
 import { LitElement, css, html } from "lit";
 import { register, type Mode } from "./base";
@@ -31,7 +32,7 @@ const DEMO_QUERIES = [
   { query: "空调能用来烤面包吗", counterexample: false },
 ];
 
-export class QaRulesPanel extends LitElement {
+export class QaRulesPanel extends withErrorCard(LitElement) {
   static properties = {
     mode: { reflect: true },
     frame: { state: true },

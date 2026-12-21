@@ -1,3 +1,5 @@
+import { PlaybackController } from "./core-playback.ts";
+import { withErrorCard } from "./core-error-card.ts";
 import { LitElement, html } from "lit";
 import { mathTokensStyles, registerMathElement } from "./tokens.ts";
 import { evaluateSimpson, type SimpsonGroupInput } from "./simpson.ts";
@@ -23,31 +25,34 @@ const BALANCED_GROUPS: [SimpsonGroupInput, SimpsonGroupInput] = [
   { label: "乙组（均衡）", aSuccess: 25, aTotal: 50, bSuccess: 15, bTotal: 50 },
 ];
 
-export class MathSimpsonPanel extends LitElement {
+export class MathSimpsonPanel extends withErrorCard(LitElement) {
   static styles = [mathTokensStyles];
 
   static properties = {
     mode: { type: String },
     groups: { state: true },
     frame: { state: true },
-    playing: { state: true },
   };
 
   declare mode: "interactive" | "demo";
   declare groups: [SimpsonGroupInput, SimpsonGroupInput];
   declare frame: number;
-  declare playing: boolean;
 
   private source: MathSimpsonInput | null = null;
   private seq = 0;
-  private timer: number | undefined;
+  private playback = new PlaybackController(this, {
+    tick: () => {
+      if (this.frame >= 2) return false;
+      this.seek(this.frame + 1);
+      return true;
+    },
+  });
 
   constructor() {
     super();
     this.mode = "interactive";
     this.groups = structuredClone(PARADOX_GROUPS);
     this.frame = 0;
-    this.playing = false;
   }
 
   private get controlled() {
@@ -137,26 +142,18 @@ export class MathSimpsonPanel extends LitElement {
     this.commit("seek", { ...this.snapshot(), frame, params: { groups } });
   }
 
+  get playing() {
+    return this.playback.playing;
+  }
+
   play() {
-    if (this.playing || !this.isConnected) return;
-    this.playing = true;
+    if (this.playback.playing || !this.isConnected) return;
     if (this.frame >= 2) this.seek(0);
-    this.timer = window.setInterval(() => {
-      if (!this.playing) return;
-      if (this.frame >= 2) {
-        this.pause();
-        return;
-      }
-      this.seek(this.frame + 1);
-    }, 650);
+    this.playback.play();
   }
 
   pause() {
-    this.playing = false;
-    if (this.timer !== undefined) {
-      clearInterval(this.timer);
-      this.timer = undefined;
-    }
+    this.playback.pause();
   }
 
   reset() {

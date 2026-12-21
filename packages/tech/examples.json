@@ -1,0 +1,27 @@
+{
+  "edu-tech-structure": {
+    "version": 1,
+    "id": "edu-tech-structure-example",
+    "kind": "edu-tech-structure",
+    "config": { "mode": "interactive" },
+    "data": {
+      "frameType": "quad",
+      "lateralForce": 30,
+      "baseWidth": 50,
+      "cgHeight": 40,
+      "tiltDeg": 10
+    }
+  },
+  "edu-tech-workflow": {
+    "version": 1,
+    "id": "edu-tech-workflow-example",
+    "kind": "edu-tech-workflow",
+    "config": { "mode": "demo" },
+    "data": {
+      "tasks": [
+        { "id": "T1", "label": "备料", "duration": 4, "deps": [] },
+        { "id": "T2", "label": "组装", "duration": 6, "deps": ["T1"] }
+      ]
+    }
+  }
+}

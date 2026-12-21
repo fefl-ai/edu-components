@@ -1,0 +1,431 @@
+{
+  "edu-signal": {
+    "version": 1,
+    "id": "edu-signal-example",
+    "kind": "edu-signal",
+    "config": {},
+    "data": {}
+  },
+  "edu-expression": {
+    "version": 1,
+    "id": "edu-expression-example",
+    "kind": "edu-expression",
+    "config": {},
+    "data": {}
+  },
+  "edu-loop": {
+    "version": 1,
+    "id": "edu-loop-example",
+    "kind": "edu-loop",
+    "config": {},
+    "data": {}
+  },
+  "edu-branch": {
+    "version": 1,
+    "id": "edu-branch-example",
+    "kind": "edu-branch",
+    "config": {},
+    "data": {}
+  },
+  "edu-sorter": {
+    "version": 1,
+    "id": "edu-sorter-example",
+    "kind": "edu-sorter",
+    "config": {},
+    "data": {
+      "speed": 0.55
+    }
+  },
+  "edu-parameter": {
+    "version": 1,
+    "id": "edu-parameter-example",
+    "kind": "edu-parameter",
+    "config": {
+      "label": "增益",
+      "min": 0,
+      "max": 2,
+      "step": 0.1
+    },
+    "data": {
+      "value": 1
+    }
+  },
+  "edu-playback": {
+    "version": 1,
+    "id": "edu-playback-example",
+    "kind": "edu-playback",
+    "config": {},
+    "data": {
+      "frames": 12
+    }
+  },
+  "edu-waveform": {
+    "version": 1,
+    "id": "edu-waveform-example",
+    "kind": "edu-waveform",
+    "config": {},
+    "data": {
+      "samples": [
+        0,
+        1
+      ],
+      "rate": 2
+    }
+  },
+  "edu-scatter": {
+    "version": 1,
+    "id": "edu-scatter-example",
+    "kind": "edu-scatter",
+    "config": {},
+    "data": {
+      "records": [
+        {
+          "id": "r1",
+          "category": "甲",
+          "x": 10,
+          "y": 20,
+          "label": "A"
+        },
+        {
+          "id": "r2",
+          "category": "乙",
+          "x": 30,
+          "y": 40,
+          "label": "B"
+        }
+      ]
+    }
+  },
+  "edu-record-table": {
+    "version": 1,
+    "id": "edu-record-table-example",
+    "kind": "edu-record-table",
+    "config": {},
+    "data": {
+      "records": [
+        {
+          "id": "r1",
+          "category": "甲",
+          "x": 10,
+          "y": 20,
+          "label": "A"
+        }
+      ]
+    }
+  },
+  "edu-linked-analysis": {
+    "version": 1,
+    "id": "edu-linked-analysis-example",
+    "kind": "edu-linked-analysis",
+    "config": {},
+    "data": {
+      "records": [
+        {
+          "id": "r1",
+          "category": "甲",
+          "x": 10,
+          "y": 20,
+          "label": "A"
+        },
+        {
+          "id": "r2",
+          "category": "乙",
+          "x": 30,
+          "y": 40,
+          "label": "B"
+        }
+      ]
+    }
+  },
+  "edu-clustering": {
+    "version": 1,
+    "id": "edu-clustering-example",
+    "kind": "edu-clustering",
+    "config": {},
+    "data": {
+      "points": [
+        {
+          "id": "p1",
+          "x": 0,
+          "y": 0
+        },
+        {
+          "id": "p2",
+          "x": 4,
+          "y": 0
+        }
+      ],
+      "centers": [
+        {
+          "id": "c1",
+          "x": 10,
+          "y": 0
+        }
+      ]
+    }
+  },
+  "edu-association": {
+    "version": 1,
+    "id": "edu-association-example",
+    "kind": "edu-association",
+    "config": {},
+    "data": {
+      "records": [
+        {
+          "id": "t1",
+          "items": [
+            "甲",
+            "乙"
+          ]
+        },
+        {
+          "id": "t2",
+          "items": [
+            "甲"
+          ]
+        }
+      ]
+    }
+  },
+  "edu-knn": {
+    "version": 1,
+    "id": "edu-knn-example",
+    "kind": "edu-knn",
+    "config": {},
+    "data": {
+      "samples": [
+        {
+          "id": "s1",
+          "x": 10,
+          "y": 20,
+          "label": "甲"
+        },
+        {
+          "id": "s2",
+          "x": 80,
+          "y": 80,
+          "label": "乙"
+        }
+      ],
+      "query": {
+        "x": 40,
+        "y": 40
+      },
+      "k": 1
+    }
+  },
+  "edu-cleaning": {
+    "version": 1,
+    "id": "edu-cleaning-example",
+    "kind": "edu-cleaning",
+    "config": {},
+    "data": {
+      "records": [
+        {
+          "id": "s1",
+          "code": "0042",
+          "name": "张敏",
+          "phone": "13800138001",
+          "score": null
+        }
+      ]
+    }
+  },
+  "edu-stream-sampling": {
+    "version": 1,
+    "id": "edu-stream-sampling-example",
+    "kind": "edu-stream-sampling",
+    "config": {},
+    "data": {
+      "events": [
+        {
+          "id": "e1",
+          "group": "A",
+          "value": 90
+        },
+        {
+          "id": "e2",
+          "group": "B",
+          "value": 20
+        }
+      ],
+      "rate": 2,
+      "capacity": 1,
+      "policy": "uniform"
+    }
+  },
+  "edu-pathfinding": {
+    "version": 1,
+    "id": "edu-pathfinding-example",
+    "kind": "edu-pathfinding",
+    "config": {},
+    "data": {
+      "nodes": [
+        {
+          "id": "A",
+          "label": "起点",
+          "x": 50,
+          "y": 100
+        },
+        {
+          "id": "C",
+          "label": "终点",
+          "x": 200,
+          "y": 100
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "from": "A",
+          "to": "C",
+          "weight": 9
+        }
+      ],
+      "startId": "A",
+      "goalId": "C"
+    }
+  },
+  "edu-sequence": {
+    "version": 1,
+    "id": "edu-sequence-example",
+    "kind": "edu-sequence",
+    "config": {},
+    "data": {
+      "first": "12",
+      "second": "3",
+      "convertInt": false
+    }
+  },
+  "edu-flowchart": {
+    "version": 1,
+    "id": "edu-flowchart-example",
+    "kind": "edu-flowchart",
+    "config": {},
+    "data": {
+      "limit": 3,
+      "budget": 16,
+      "missingFalseBranch": false
+    }
+  },
+  "edu-encoding": {
+    "version": 1,
+    "id": "edu-encoding-example",
+    "kind": "edu-encoding",
+    "config": {},
+    "data": {
+      "adapter": "utf8",
+      "text": "中",
+      "width": 4,
+      "height": 4,
+      "bitDepth": 1
+    }
+  },
+  "edu-binary": {
+    "version": 1,
+    "id": "edu-binary-example",
+    "kind": "edu-binary",
+    "config": {},
+    "data": {
+      "bits": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "flipped": []
+    }
+  },
+  "edu-sort-search": {
+    "version": 1,
+    "id": "edu-sort-search-example",
+    "kind": "edu-sort-search",
+    "config": {},
+    "data": {
+      "algo": "bubble",
+      "array": [
+        5,
+        2,
+        8,
+        1
+      ],
+      "target": 8
+    }
+  },
+  "edu-structures": {
+    "version": 1,
+    "id": "edu-structures-example",
+    "kind": "edu-structures",
+    "config": {},
+    "data": {
+      "kind": "stack",
+      "items": [
+        "A",
+        "B"
+      ],
+      "wrongOrder": false,
+      "treeOrder": "preorder"
+    }
+  },
+  "edu-network": {
+    "version": 1,
+    "id": "edu-network-example",
+    "kind": "edu-network",
+    "config": {},
+    "data": {
+      "dataBytes": 1500,
+      "mtu": 600,
+      "ttl": 4,
+      "linkBroken": false
+    }
+  },
+  "edu-control-loop": {
+    "version": 1,
+    "id": "edu-control-loop-example",
+    "kind": "edu-control-loop",
+    "config": {},
+    "data": {
+      "controlMode": "closed",
+      "target": 25,
+      "hysteresis": 0
+    }
+  },
+  "edu-security": {
+    "version": 1,
+    "id": "edu-security-example",
+    "kind": "edu-security",
+    "config": {},
+    "data": {
+      "plaintext": "Hello",
+      "shift": 3,
+      "tampered": false,
+      "password": "Abc@2026"
+    }
+  },
+  "edu-qa-rules": {
+    "version": 1,
+    "id": "edu-qa-rules-example",
+    "kind": "edu-qa-rules",
+    "config": {},
+    "data": {
+      "query": "空调不制冷且指示灯闪烁",
+      "counterexample": false
+    }
+  },
+  "edu-logic-cpu": {
+    "version": 1,
+    "id": "edu-logic-cpu-example",
+    "kind": "edu-logic-cpu",
+    "config": {},
+    "data": {
+      "tab": "gates",
+      "gate": "HALF_ADDER",
+      "a": 1,
+      "b": 1
+    }
+  }
+}
