@@ -105,13 +105,13 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-21T08:33:13.927Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-21T08:52:51.516Z）</div>
     </header>
 
     <div class="summary-grid">
       <div class="stat-card">
         <div class="stat-num">99%</div>
-        <div class="stat-label">总体完成率（71 / 72）</div>
+        <div class="stat-label">总体完成率（72 / 73）</div>
         <div class="bar-track"><div class="bar-fill"></div></div>
       </div>
       <div class="stat-card">
@@ -132,7 +132,7 @@
       <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- packages/math/src/simpson-panel.ts packages/physics/src/kinematics-panel.ts packages/tech/src/workflow-panel.ts main.ts examples/math-lessons.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- packages/math/src/simpson-3d.ts packages/math/src/simpson-panel.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
@@ -142,10 +142,10 @@
 </div>
 
     <div class="controls">
-      <button class="filter-btn is-active" data-filter="all">全部 (72)</button>
+      <button class="filter-btn is-active" data-filter="all">全部 (73)</button>
       <button class="filter-btn" data-filter="active">进行中 (0)</button>
       <button class="filter-btn" data-filter="todo">待办 (0)</button>
-      <button class="filter-btn" data-filter="done">已完成 (71)</button>
+      <button class="filter-btn" data-filter="done">已完成 (72)</button>
       <button class="filter-btn" data-filter="blocked">阻塞 (1)</button>
       <input class="search-input" id="searchInput" type="search" placeholder="搜索编号、组件或知识点..." />
     </div>
@@ -675,7 +675,7 @@
 <section class="cluster">
   <div class="cluster-head">
     <h2>阶段 I：面向 AI 的一致性与扩展标准（UI 审查整改）</h2>
-    <span class="cluster-stat">6 / 6 完成</span>
+    <span class="cluster-stat">7 / 7 完成</span>
   </div>
   <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="ui02 建立 `packages/core` 单一来源（主题令牌、结构化报错、错误卡、播放控制器），由 `scripts/sync-core.mjs` 同步为各包 `src/core-*.ts`；补全 light/projector 主题（舞台、控件底色、主按钮渐变令牌化），`base.ts` panel 并入统一令牌。 阶段 i：面向 ai 的一致性与扩展标准（ui 审查整改）">
   <div class="task-head">
@@ -718,6 +718,13 @@
     <span class="badge badge-done">已完成</span>
   </div>
   <p class="task-text">重做 `edu-math-simpson` 可读性界面（真实医疗场景、按钮 `aria-pressed` 选中态、样本权重占比条、反转徽章、补齐 4 个滑块），同步修复 `kinematics-panel.ts` 与 `workflow-panel.ts` 预设按钮选中态与场景导读（P0 清零），清单见 [readability-audit.md](readability-audit.md)。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="ux02 为 `edu-math-simpson` 接入 three.js 3d 玻璃量筒与球体倾倒汇合动画（`packages/math/src/simpson-3d.ts`），支持拖拽旋转、滚轮缩放、倾倒动画播放/进度拖动与无 webgl 优雅降级；`packages/math` 增加可选 `three` peerdependency。 阶段 i：面向 ai 的一致性与扩展标准（ui 审查整改）">
+  <div class="task-head">
+    <span class="task-id">UX02</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">为 `edu-math-simpson` 接入 Three.js 3D 玻璃量筒与球体倾倒汇合动画（`packages/math/src/simpson-3d.ts`），支持拖拽旋转、滚轮缩放、倾倒动画播放/进度拖动与无 WebGL 优雅降级；`packages/math` 增加可选 `three` peerDependency。</p>
 </article></div>
 </section>
 
@@ -782,7 +789,8 @@
 <li>2026-12-18 · A01 已完成。新增三种波形、基频折叠、量化误差与周期重建。7 项内核测试、Edge 五件回归和 file:// 预览通过。[验证记录](verification.md) 会在下一次验证时覆盖。已核默认截图。下一项 A02，先从 Signal.buildPlot 分离数据和 SVG，复用 Panel.seek，注意受控意图与触控取消。尚未做真机验收。</li>
 <li>2026-12-18 · 88b5bf1 记录五件原型基线。Q 仅运动学示意，E/G/H 为限定示例。首批范围见 [使用卡](pilot.md)，发布门槛见 [验收](acceptance_criteria.md)。</li>
 <li>2026-12-21 · 阶段 I（UI02–UI06）完成。抽出 `packages/core/src/core-{theme,errors,error-card,playback}.ts` 单一来源并由 `scripts/sync-core.mjs` 同步至 4 个学科包；补全 `dark / light / projector` 三套完整令牌与 `.primary` 渐变令牌化，`base.ts` Panel 并入统一令牌；四包校验器统一输出结构化 `EduError`（含 `expected/received/hint`），全库 36 件组件接入可见错误卡（`[role=&quot;alert&quot;][data-edu-error]`）与 `console.warn`；新增 `packages/*/examples.json` 与 `scripts/build-manifest.mjs` 生成并校验 `packages/*/manifest.json`（随 IT 包导出 `./manifest.json`）；数学/物理/通用技术 8 件组件迁移至 `PlaybackController`；发布 [组件扩展标准](component-standard.md) 并接入 `tests/standard.mjs` 棘轮检查（core 零漂移、manifest 最新且示例合法、`#hex` 基线 it≤458 / 新包=0、裸计时器基线 it≤21 / 新包=0、全组件接入 `withErrorCard`、Skill 覆盖全部 tag），同步更新 4 份 Skill。限制：存量 `packages/it/src` 内仍有 458 处 `#hex` 与 21 处裸计时器作为棘轮基线，后续逐件迁移且只减不增。</li>
-<li>2026-12-21 · UX01 完成。重做 `edu-math-simpson`（[simpson-panel.ts](../packages/math/src/simpson-panel.ts)）为医院轻症/重症治愈率场景：新增场景导读条、预设按钮 `aria-pressed` 高亮、每组样本量占比对比条、合并卡反转警示徽章、补齐 4 个滑块，同步更新 [main.ts](../main.ts) 与 [math-lessons.ts](../examples/math-lessons.ts)；完成全库 36 件静态可读性排查并输出 [readability-audit.md](readability-audit.md)（标记 `kinematics-panel.ts`、`workflow-panel.ts` 预设按钮缺选中态）。</li></ul>
+<li>2026-12-21 · UX01 完成。重做 `edu-math-simpson`（[simpson-panel.ts](../packages/math/src/simpson-panel.ts)）为医院轻症/重症治愈率场景：新增场景导读条、预设按钮 `aria-pressed` 高亮、每组样本量占比对比条、合并卡反转警示徽章、补齐 4 个滑块，同步更新 [main.ts](../main.ts) 与 [math-lessons.ts](../examples/math-lessons.ts)；完成全库 36 件静态可读性排查并输出 [readability-audit.md](readability-audit.md)（标记 `kinematics-panel.ts`、`workflow-panel.ts` 预设按钮缺选中态）。</li>
+<li>2026-12-21 · UX02 完成。为 `edu-math-simpson` 新增 Three.js 3D 舞台 [simpson-3d.ts](../packages/math/src/simpson-3d.ts)（`packages/math` 新增可选 `three` 0.180.0 peerDependency）：后排 4 个玻璃量筒按样本量成比例高度排列，前排 2 个合并大缸支持 `倾倒合并动画`（0→100% 抛物线球体倾倒、进度拖动、拖拽旋转与滚轮缩放），合并后未治愈排底层/治愈排顶层并伴随反转红环脉冲；高清中文标注由 2D overlay canvas 同步投影渲染，并经实拍修复标签遮挡与图例位置。无 WebGL 环境下自动降级为 2D 卡片视图。</li></ul>
     </section>
   </div>
 

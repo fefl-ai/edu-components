@@ -1,9 +1,10 @@
 import { PlaybackController } from "./core-playback.ts";
 import { withErrorCard } from "./core-error-card.ts";
-import { LitElement, html } from "lit";
+import { LitElement, css, html } from "lit";
 import { mathTokensStyles, registerMathElement } from "./tokens.ts";
 import { evaluateSimpson, type SimpsonGroupInput } from "./simpson.ts";
 import { validateMathInput, type MathComponentInput } from "./contracts.ts";
+import { Simpson3DStage, type SimpsonTheme } from "./simpson-3d.ts";
 
 export interface MathSimpsonState {
   mode: "interactive" | "demo";
@@ -39,20 +40,61 @@ function sameGroups(
 }
 
 export class MathSimpsonPanel extends withErrorCard(LitElement) {
-  static styles = [mathTokensStyles];
+  static styles = [
+    mathTokensStyles,
+    css`
+      .stage-3d {
+        position: relative;
+        height: clamp(300px, 40vw, 420px);
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid var(--_edu-border);
+        background: var(--_edu-stage);
+      }
+      :host([data-classroom]) .panel {
+        padding: 10px 12px;
+        gap: 6px;
+      }
+      :host([data-classroom]) .stage-3d {
+        height: 280px;
+      }
+      :host([data-classroom]) .simpson-scene-bar,
+      :host([data-classroom]) .simpson-sliders,
+      :host([data-classroom]) .simpson-formula,
+      :host([data-classroom]) .metrics:not(.fallback) {
+        display: none;
+      }
+      :host([data-classroom]) .metric {
+        padding: 6px 8px;
+        gap: 4px;
+      }
+      :host([data-classroom]) .simpson-weight {
+        display: none;
+      }
+    `,
+  ];
 
   static properties = {
     mode: { type: String },
     groups: { state: true },
     frame: { state: true },
+    pourProgress: { state: true },
+    pouring: { state: true },
+    webglFailed: { state: true },
   };
 
   declare mode: "interactive" | "demo";
   declare groups: [SimpsonGroupInput, SimpsonGroupInput];
   declare frame: number;
+  declare pourProgress: number;
+  declare pouring: boolean;
+  declare webglFailed: boolean;
 
   private source: MathSimpsonInput | null = null;
   private seq = 0;
+  private stage3d?: Simpson3DStage;
+  private pourRaf = 0;
+  private themeObserver?: MutationObserver;
   private playback = new PlaybackController(this, {
     tick: () => {
       if (this.frame >= 2) return false;
@@ -66,6 +108,100 @@ export class MathSimpsonPanel extends withErrorCard(LitElement) {
     this.mode = "interactive";
     this.groups = structuredClone(PARADOX_GROUPS);
     this.frame = 0;
+    this.pourProgress = 0;
+    this.pouring = false;
+    this.webglFailed = false;
+  }
+
+  private get currentTheme(): SimpsonTheme {
+    const t = this.getAttribute("theme");
+    return t === "light" || t === "projector" ? t : "dark";
+  }
+
+  protected firstUpdated() {
+    this.mount3D();
+    this.themeObserver = new MutationObserver(() => {
+      this.stage3d?.setTheme(this.currentTheme);
+    });
+    this.themeObserver.observe(this, {
+      attributes: true,
+      attributeFilter: ["theme"],
+    });
+  }
+
+  protected updated(changed: Map<PropertyKey, unknown>) {
+    if (changed.has("groups") && this.stage3d) {
+      this.stage3d.setData(evaluateSimpson({ groups: this.groups }));
+    }
+    if (changed.has("pourProgress") && this.stage3d) {
+      this.stage3d.setProgress(this.pourProgress);
+    }
+  }
+
+  private mount3D() {
+    const host = this.renderRoot.querySelector("[data-simpson-3d]") as HTMLElement | null;
+    if (!host || this.stage3d) return;
+    try {
+      this.stage3d = new Simpson3DStage(host, this.currentTheme);
+      this.stage3d.setData(evaluateSimpson({ groups: this.groups }));
+      this.stage3d.setProgress(this.pourProgress);
+    } catch {
+      this.webglFailed = true;
+    }
+  }
+
+  private stopPour() {
+    if (this.pourRaf) {
+      cancelAnimationFrame(this.pourRaf);
+      this.pourRaf = 0;
+    }
+    this.pouring = false;
+  }
+
+  startPour() {
+    this.stopPour();
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      this.pourProgress = 1;
+      return;
+    }
+    const startFrom = this.pourProgress >= 0.99 ? 0 : this.pourProgress;
+    this.pourProgress = startFrom;
+    this.pouring = true;
+    const duration = 2600 * (1 - startFrom);
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const p = Math.min(1, startFrom + (now - t0) / Math.max(120, duration));
+      this.pourProgress = p;
+      if (p < 1 && this.pouring) {
+        this.pourRaf = requestAnimationFrame(step);
+      } else {
+        this.pourRaf = 0;
+        this.pouring = false;
+      }
+    };
+    this.pourRaf = requestAnimationFrame(step);
+  }
+
+  resetPour() {
+    this.stopPour();
+    this.pourProgress = 0;
+  }
+
+  dispose() {
+    this.stopPour();
+    this.playback.pause();
+    this.themeObserver?.disconnect();
+    this.themeObserver = undefined;
+    this.stage3d?.dispose();
+    this.stage3d = undefined;
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.dispose();
   }
 
   private get controlled() {
@@ -182,15 +318,6 @@ export class MathSimpsonPanel extends withErrorCard(LitElement) {
     });
   }
 
-  dispose() {
-    this.pause();
-  }
-
-  disconnectedCallback() {
-    super.disconnectedCallback();
-    this.dispose();
-  }
-
   private updateGroup(
     idx: 0 | 1,
     patch: Partial<Pick<SimpsonGroupInput, "aSuccess" | "aTotal" | "bSuccess" | "bTotal">>,
@@ -238,22 +365,22 @@ export class MathSimpsonPanel extends withErrorCard(LitElement) {
         </div>
         <div style="display:grid;gap:8px;font-size:13px">
           <div>
-            <div style="display:flex;justify-content:space-between;gap:6px">
-              <span>方案 A 治愈率：<strong>${aPct.toFixed(1)}%</strong>（${aSuccess}/${aTotal}）</span>
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 8px">
+              <span>方案 A：<strong>${aPct.toFixed(1)}%</strong> (${aSuccess}/${aTotal})</span>
               ${opts.isCombined
                 ? ""
-                : html`<small style="color:var(--_edu-muted)">占 A 总人数 ${aShare}%</small>`}
+                : html`<small style="color:var(--_edu-muted)">占A ${aShare}%</small>`}
             </div>
             <div style="height:10px;border-radius:999px;background:var(--_edu-stage);overflow:hidden;margin-top:3px">
               <div style="height:100%;width:${aPct.toFixed(1)}%;background:var(--_edu-accent-bright)"></div>
             </div>
           </div>
           <div>
-            <div style="display:flex;justify-content:space-between;gap:6px">
-              <span>方案 B 治愈率：<strong>${bPct.toFixed(1)}%</strong>（${bSuccess}/${bTotal}）</span>
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 8px">
+              <span>方案 B：<strong>${bPct.toFixed(1)}%</strong> (${bSuccess}/${bTotal})</span>
               ${opts.isCombined
                 ? ""
-                : html`<small style="color:var(--_edu-muted)">占 B 总人数 ${bShare}%</small>`}
+                : html`<small style="color:var(--_edu-muted)">占B ${bShare}%</small>`}
             </div>
             <div style="height:10px;border-radius:999px;background:var(--_edu-stage);overflow:hidden;margin-top:3px">
               <div style="height:100%;width:${bPct.toFixed(1)}%;background:var(--_edu-warn)"></div>
@@ -261,11 +388,11 @@ export class MathSimpsonPanel extends withErrorCard(LitElement) {
           </div>
         </div>
         ${opts.isCombined
-          ? html`<small style="color:var(--_edu-muted);line-height:1.4">
+          ? html`<small class="simpson-formula" style="color:var(--_edu-muted);line-height:1.4">
               总成功率 = (轻症治愈 + 重症治愈) ÷ 总人数。人数多的一组拉动更大。
             </small>`
           : html`
-              <div style="display:grid;gap:4px;padding-top:6px;border-top:1px dashed var(--_edu-border)">
+              <div class="simpson-weight" style="display:grid;gap:4px;padding-top:6px;border-top:1px dashed var(--_edu-border)">
                 <small style="color:var(--_edu-muted)">样本量对比（条越长权重越大）</small>
                 <div style="display:flex;align-items:center;gap:6px;font-size:12px">
                   <span style="min-width:52px">A ${aTotal} 人</span>
@@ -301,6 +428,7 @@ export class MathSimpsonPanel extends withErrorCard(LitElement) {
     return html`
       <div class="panel">
         <div
+          class="simpson-scene-bar"
           style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--_edu-control-bg);border:1px solid var(--_edu-border);font-size:13px"
         >
           <span>
@@ -318,29 +446,109 @@ export class MathSimpsonPanel extends withErrorCard(LitElement) {
             <button
               data-simpson-preset="paradox"
               aria-pressed=${isParadoxPreset}
-              @click=${() =>
+              @click=${() => {
+                this.resetPour();
                 this.commit("preset", {
                   ...this.snapshot(),
                   params: { groups: structuredClone(PARADOX_GROUPS) },
-                })}
+                });
+              }}
             >
               经典悖论反例（人数失衡）
             </button>
             <button
               data-simpson-preset="balanced"
               aria-pressed=${isBalancedPreset}
-              @click=${() =>
+              @click=${() => {
+                this.resetPour();
                 this.commit("preset", {
                   ...this.snapshot(),
                   params: { groups: structuredClone(BALANCED_GROUPS) },
-                })}
+                });
+              }}
             >
               均衡权重对照（人数相同）
             </button>
           </div>
+          <div class="group">
+            <button
+              class="primary"
+              data-simpson-pour
+              @click=${() => (this.pouring ? this.stopPour() : this.startPour())}
+            >
+              ${this.pouring
+                ? "暂停倾倒"
+                : this.pourProgress >= 0.99
+                  ? "重播倾倒"
+                  : this.pourProgress > 0
+                    ? "继续倾倒"
+                    : "倾倒合并动画"}
+            </button>
+            <button
+              @click=${() => {
+                this.resetPour();
+                this.stage3d?.resetCamera();
+              }}
+            >
+              复位
+            </button>
+          </div>
         </div>
 
-        <div class="metrics">
+        ${this.webglFailed
+          ? ""
+          : html`
+              <div class="stage-3d">
+                <div
+                  data-simpson-3d
+                  role="img"
+                  aria-label="辛普森悖论 3D 玻璃量筒与球体倾倒动画"
+                  style="width:100%;height:100%"
+                ></div>
+                <div
+                  style="position:absolute;left:12px;top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:5px 10px;border-radius:999px;background:var(--_edu-control-bg);border:1px solid var(--_edu-border);font-size:12px;pointer-events:none"
+                >
+                  <span style="display:inline-flex;align-items:center;gap:4px">
+                    <span style="width:9px;height:9px;border-radius:50%;background:var(--_edu-accent-bright)"></span>
+                    A 治愈
+                  </span>
+                  <span style="display:inline-flex;align-items:center;gap:4px">
+                    <span style="width:9px;height:9px;border-radius:50%;background:var(--_edu-warn)"></span>
+                    B 治愈
+                  </span>
+                  <span style="display:inline-flex;align-items:center;gap:4px">
+                    <span style="width:9px;height:9px;border-radius:50%;background:var(--_edu-muted)"></span>
+                    未治愈
+                  </span>
+                  <span style="color:var(--_edu-muted)">· 拖拽旋转 · 滚轮缩放</span>
+                </div>
+              </div>
+
+              <label
+                class="slider"
+                style="display:flex;align-items:center;gap:12px;justify-content:space-between"
+              >
+                <span style="white-space:nowrap">合并进度</span>
+                <input
+                  style="flex:1;min-width:0;margin:0"
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="1"
+                  .value=${String(Math.round(this.pourProgress * 100))}
+                  @input=${(e: Event) => {
+                    this.stopPour();
+                    this.pourProgress =
+                      Number((e.target as HTMLInputElement).value) / 100;
+                  }}
+                />
+                <output style="min-width:44px;text-align:right">
+                  ${Math.round(this.pourProgress * 100)}%
+                </output>
+              </label>
+            `}
+
+        <div class=${this.webglFailed ? "metrics fallback" : "metrics"} style="grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))">
           ${this.renderBarRow(
             res.groups[0].label,
             res.groups[0].aSuccess,
@@ -376,15 +584,16 @@ export class MathSimpsonPanel extends withErrorCard(LitElement) {
           )}
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px">
+        <div class="simpson-sliders" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px">
           ${[0, 1].map((idx) => {
             const g = this.groups[idx];
             return html`
-              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--_edu-control-bg);border:1px solid var(--_edu-border)">
-                <strong style="font-size:13px;min-width:48px">${g.label}</strong>
-                <label class="slider" style="flex:1;min-width:140px;justify-content:space-between">
-                  <span>A 治愈 ${g.aSuccess}/${g.aTotal}</span>
+              <div style="display:grid;gap:8px;padding:10px 12px;border-radius:10px;background:var(--_edu-control-bg);border:1px solid var(--_edu-border)">
+                <strong style="font-size:13px">${g.label}（调整治愈人数）</strong>
+                <label class="slider" style="display:flex;align-items:center;gap:10px;min-width:0;justify-content:space-between">
+                  <span style="white-space:nowrap;min-width:80px">A 治愈 ${g.aSuccess}/${g.aTotal}</span>
                   <input
+                    style="flex:1;min-width:0;margin:0"
                     type="range"
                     min="0"
                     max=${String(g.aTotal)}
@@ -395,9 +604,10 @@ export class MathSimpsonPanel extends withErrorCard(LitElement) {
                       })}
                   />
                 </label>
-                <label class="slider" style="flex:1;min-width:140px;justify-content:space-between">
-                  <span>B 治愈 ${g.bSuccess}/${g.bTotal}</span>
+                <label class="slider" style="display:flex;align-items:center;gap:10px;min-width:0;justify-content:space-between">
+                  <span style="white-space:nowrap;min-width:80px">B 治愈 ${g.bSuccess}/${g.bTotal}</span>
                   <input
+                    style="flex:1;min-width:0;margin:0"
                     type="range"
                     min="0"
                     max=${String(g.bTotal)}
