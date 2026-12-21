@@ -117,8 +117,12 @@
 - [x] UI06 发布《组件扩展标准》与 `tests/standard.mjs` 棘轮检查（core 同步、硬编码颜色基线、裸计时器基线、examples/manifest/Skill 覆盖），更新 4 份 Skill。
 - [x] UX01 重做 `edu-math-simpson` 可读性界面（真实医疗场景、按钮 `aria-pressed` 选中态、样本权重占比条、反转徽章、补齐 4 个滑块），同步修复 `kinematics-panel.ts` 与 `workflow-panel.ts` 预设按钮选中态与场景导读（P0 清零），清单见 [readability-audit.md](readability-audit.md)。
 - [x] UX02 为 `edu-math-simpson` 接入 Three.js 3D 玻璃量筒与球体倾倒汇合动画（`packages/math/src/simpson-3d.ts`），支持拖拽旋转、滚轮缩放、倾倒动画播放/进度拖动与无 WebGL 优雅降级；`packages/math` 增加可选 `three` peerDependency。
+- [x] UX03 共享 3D 舞台底座与数学/物理/通用技术 100% 3D 化：新增 `packages/core/src/core-3d.ts`（`Edu3DStage`），同步至 4 个包；完成 `sampling-3d`、`function-3d`、`kinematics-3d`、`circuit-3d`、`optics-3d`、`structure-3d`、`workflow-3d` 共 7 个 3D 舞台与 2D/3D 一键切换。
+- [ ] UX04 信息科技包（`packages/it`）剩余 25 件 2D 组件 3D 化（分批推进：4A 信号/编码/分支循环、4B 数据分析与机器学习、4C 算法与数据结构、4D 网络/控制/安全/逻辑门）。
 
 ## 交接历史
+
+- 2026-12-21 · UX03 完成。抽出共享 Three.js 底座 `packages/core/src/core-3d.ts`（`Edu3DStage`：OrbitControls 阻尼、三主题、高清 2D overlay 投影中文标注、ResizeObserver 与 `dispose()` 清理，并修复构造函数同步 `loop()` 导致的派生类 `super()` 时序问题），同步至 4 个学科包；完成数学/物理/通用技术共 7 个 3D 舞台（`sampling-3d`、`function-3d`、`kinematics-3d`、`circuit-3d`、`optics-3d`、`structure-3d`、`workflow-3d`），加上既有 `simpson-3d`，**三大新学科包 8/8 组件全部实现 3D 交互与 2D/3D 一键切换**。`pnpm verify`（含 375px 窄屏与 1280×720 课堂高度回归、离线包、打包与宿主验证）全部通过。下一批：`UX04`（信息科技包 25 件 2D 组件 3D 化，按 4A–4D 分批推进）。
 
 - 2026-12-21 · UX02 完成。为 `edu-math-simpson` 新增 Three.js 3D 舞台 [simpson-3d.ts](../packages/math/src/simpson-3d.ts)（`packages/math` 新增可选 `three` 0.180.0 peerDependency）：后排 4 个玻璃量筒按样本量成比例高度排列，前排 2 个合并大缸支持 `倾倒合并动画`（0→100% 抛物线球体倾倒、进度拖动、拖拽旋转与滚轮缩放），合并后未治愈排底层/治愈排顶层并伴随反转红环脉冲；高清中文标注由 2D overlay canvas 同步投影渲染，并经实拍修复标签遮挡与图例位置。无 WebGL 环境下自动降级为 2D 卡片视图。
 

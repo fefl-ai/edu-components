@@ -1,6 +1,8 @@
+import { Optics3DStage } from "./optics-3d.ts";
+import { themeFromHost } from "./core-3d.ts";
 import { PlaybackController } from "./core-playback.ts";
 import { withErrorCard } from "./core-error-card.ts";
-import { LitElement, html, svg } from "lit";
+import { LitElement, css, html, svg } from "lit";
 import { physicsTokensStyles, registerPhysicsElement } from "./tokens.ts";
 import { evaluateOptics } from "./optics.ts";
 import { validatePhysicsInput, type PhysicsComponentInput } from "./contracts.ts";
@@ -19,9 +21,19 @@ export interface PhysicsOpticsState {
 export type PhysicsOpticsInput = PhysicsComponentInput<"edu-phy-optics">;
 
 export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
-  static styles = [physicsTokensStyles];
+  static styles = [physicsTokensStyles, css`
+    .stage-3d { position: relative; height: clamp(230px, 32vw, 300px); border-radius: 12px; overflow: hidden; border: 1px solid var(--_edu-border); background: var(--_edu-stage); }
+    .stage-3d-hint { position: absolute; left: 10px; top: 8px; padding: 3px 9px; border-radius: 999px; background: var(--_edu-control-bg); border: 1px solid var(--_edu-border); font-size: 11px; color: var(--_edu-muted); pointer-events: none; }
+    .stage-3d-toggle { display: inline-flex; gap: 4px; align-items: center; }
+    .stage-3d-toggle button { min-height: 28px; padding: 2px 9px; font-size: 12px; }
+    :host([data-classroom]) .stage-3d { height: 220px; }
+    :host([data-classroom]) .panel { padding: 10px 12px; gap: 6px; }
+    :host([data-classroom]) .metrics { display: none; }
+  `];
 
   static properties = {
+    view3d: { state: true },
+    webglFailed: { state: true },
     mode: { type: String },
     focalLength: { state: true },
     objectDistance: { state: true },
@@ -39,6 +51,11 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
 
   private source: PhysicsOpticsInput | null = null;
   private seq = 0;
+  private stage3d?: Optics3DStage;
+  private themeObs?: MutationObserver;
+  private lastRes?: ReturnType<typeof evaluateOptics>;
+  declare view3d: boolean;
+  declare webglFailed: boolean;
   private playback = new PlaybackController(this, {
     tick: () => {
       if (this.frame >= 2) return false;
@@ -55,6 +72,8 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
     this.objectHeight = 4;
     this.occludedHalf = false;
     this.frame = 0;
+    this.view3d = true;
+    this.webglFailed = false;
   }
 
   private get controlled() {
@@ -187,8 +206,43 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
     });
   }
 
+  private sync3D() {
+    if (!this.view3d || this.webglFailed) {
+      this.stage3d?.dispose();
+      this.stage3d = undefined;
+      return;
+    }
+    const host = this.renderRoot.querySelector("[data-edu-3d]") as HTMLElement | null;
+    if (!host) return;
+    if (!this.stage3d) {
+      try {
+        this.stage3d = new Optics3DStage(host, themeFromHost(this));
+      } catch {
+        this.webglFailed = true;
+        return;
+      }
+    }
+    if (this.lastRes) {
+      this.stage3d.setData(this.lastRes, this.focalLength, this.objectDistance, this.objectHeight, this.occludedHalf);
+    }
+  }
+
+  protected firstUpdated() {
+    this.themeObs = new MutationObserver(() => this.stage3d?.setTheme(themeFromHost(this)));
+    this.themeObs.observe(this, { attributes: true, attributeFilter: ["theme"] });
+    this.sync3D();
+  }
+
+  protected updated() {
+    this.sync3D();
+  }
+
   dispose() {
     this.pause();
+    this.themeObs?.disconnect();
+    this.themeObs = undefined;
+    this.stage3d?.dispose();
+    this.stage3d = undefined;
   }
 
   disconnectedCallback() {
@@ -197,7 +251,7 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
   }
 
   render() {
-    const res = evaluateOptics({
+    const res = this.lastRes = evaluateOptics({
       focalLength: this.focalLength,
       objectDistance: this.objectDistance,
       objectHeight: this.objectHeight,
@@ -300,7 +354,17 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
           </label>
         </div>
 
-        <div class="stage">
+        ${this.webglFailed ? "" : html`
+          <div class="bar" style="justify-content:flex-end;gap:6px">
+            <div class="stage-3d-toggle">
+              <button aria-pressed=${this.view3d} @click=${() => { this.view3d = true; }}>3D 视图</button>
+              <button aria-pressed=${!this.view3d} @click=${() => { this.view3d = false; }}>2D 视图</button>
+              ${this.view3d ? html`<button @click=${() => this.stage3d?.resetCamera()}>复位视角</button>` : ""}
+            </div>
+          </div>
+          ${this.view3d ? html`<div class="stage-3d"><div data-edu-3d style="width:100%;height:100%"></div><span class="stage-3d-hint">3D 交互 · 拖拽旋转 · 滚轮缩放</span></div>` : ""}
+        `}
+        <div class="stage" style=${this.view3d && !this.webglFailed ? "display:none" : ""}>
           <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="薄凸透镜成像光路图">
             ${svg`
               <line x1="16" y1=${cy} x2=${w - 16} y2=${cy} stroke="var(--_edu-stage-grid)" stroke-width="1.5" />
