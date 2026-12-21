@@ -200,11 +200,29 @@ export class TechWorkflowPanel extends withErrorCard(LitElement) {
 
   render() {
     const res = evaluateWorkflow({ tasks: this.tasks });
+    const sameTasks = (target: WorkflowTaskInput[]) =>
+      this.tasks.length === target.length &&
+      this.tasks.every(
+        (t, i) =>
+          t.id === target[i].id &&
+          t.duration === target[i].duration &&
+          t.deps.join(",") === target[i].deps.join(","),
+      );
+    const isParallel = sameTasks(PARALLEL_TASKS);
+    const isShortNonCritical = sameTasks(SHORT_NON_CRITICAL_TASKS);
+    const isSerial = sameTasks(SERIAL_TASKS);
     return html`
       <div class="panel">
+        <div
+          style="padding:8px 12px;border-radius:10px;background:var(--_edu-control-bg);border:1px solid var(--_edu-border);font-size:13px"
+        >
+          <strong>场景：项目排期甘特图（当前总工期 ${res.totalDuration} 分钟）。</strong>
+          <span style="color:var(--_edu-muted)">红色为关键工序（时差为 0，任一延误都会拖慢总工期）；青色为有缓冲余量的非关键工序。</span>
+        </div>
         <div class="bar">
           <div class="group">
             <button
+              aria-pressed=${isParallel}
               @click=${() =>
                 this.commit("preset", {
                   ...this.snapshot(),
@@ -214,6 +232,7 @@ export class TechWorkflowPanel extends withErrorCard(LitElement) {
               并行优化 (19分)
             </button>
             <button
+              aria-pressed=${isShortNonCritical}
               @click=${() =>
                 this.commit("preset", {
                   ...this.snapshot(),
@@ -223,6 +242,7 @@ export class TechWorkflowPanel extends withErrorCard(LitElement) {
               缩短非关键工序反例 (仍19分)
             </button>
             <button
+              aria-pressed=${isSerial}
               @click=${() =>
                 this.commit("preset", {
                   ...this.snapshot(),

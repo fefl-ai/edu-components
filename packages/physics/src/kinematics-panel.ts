@@ -224,11 +224,21 @@ export class PhysicsKinematicsPanel extends withErrorCard(LitElement) {
       .map((p) => `${vPlot.toX(p.t).toFixed(1)},${vPlot.toY(p.v).toFixed(1)}`)
       .join(" ");
 
+    const isTurnaround = this.v0 === 8 && this.a === -2 && this.duration === 10 && this.t === 4;
+    const isReturnOrigin = this.v0 === 8 && this.a === -2 && this.duration === 10 && this.t === 8;
+
     return html`
       <div class="panel">
+        <div
+          style="padding:8px 12px;border-radius:10px;background:var(--_edu-control-bg);border:1px solid var(--_edu-border);font-size:13px"
+        >
+          <strong>场景：物体做匀变速直线运动（如带初速度刹车后反向滑行）。</strong>
+          <span style="color:var(--_edu-muted)">对比左图「位置 x-t」与右图「速度 v-t」，找准折返瞬间与总路程。</span>
+        </div>
         <div class="bar">
           <div class="group">
             <button
+              aria-pressed=${isTurnaround}
               @click=${() =>
                 this.commit("preset", {
                   ...this.snapshot(),
@@ -239,6 +249,7 @@ export class PhysicsKinematicsPanel extends withErrorCard(LitElement) {
               折返点反例 (t=4s)
             </button>
             <button
+              aria-pressed=${isReturnOrigin}
               @click=${() =>
                 this.commit("preset", {
                   ...this.snapshot(),
@@ -250,7 +261,7 @@ export class PhysicsKinematicsPanel extends withErrorCard(LitElement) {
             </button>
           </div>
           <div class="group">
-            <button @click=${() => (this.playing ? this.pause() : this.play())}>
+            <button class="primary" @click=${() => (this.playing ? this.pause() : this.play())}>
               ${this.playing ? "暂停" : "播放"}
             </button>
           </div>

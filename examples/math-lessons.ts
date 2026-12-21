@@ -77,7 +77,7 @@ const LESSONS: MathLesson[] = [
     source: "高中统计案例 / 概率与统计决策",
     kind: "edu-math-simpson",
     guide:
-      "经典悖论中甲组和乙组都是方案 A 胜出，但因两组样本权重悬殊，加权合并后却变成方案 B 领先；点击「均衡权重对照」对比无反转情形。",
+      "用医院轻症/重症两组对比：每一组都是方案 A 治愈率更高，但因人数（权重）差 10 倍，合起来算总治愈率却是方案 B 反超。点击「均衡权重对照」观察人数相同时的变化。",
     presets: [
       {
         label: "经典悖论反例",
@@ -88,8 +88,8 @@ const LESSONS: MathLesson[] = [
           config: { mode: "interactive" },
           data: {
             groups: [
-              { label: "甲组（轻量）", aSuccess: 8, aTotal: 10, bSuccess: 75, bTotal: 100 },
-              { label: "乙组（轻量反）", aSuccess: 40, aTotal: 100, bSuccess: 3, bTotal: 10 },
+              { label: "轻症组", aSuccess: 8, aTotal: 10, bSuccess: 75, bTotal: 100 },
+              { label: "重症组", aSuccess: 40, aTotal: 100, bSuccess: 3, bTotal: 10 },
             ],
           },
         },
@@ -103,8 +103,8 @@ const LESSONS: MathLesson[] = [
           config: { mode: "interactive" },
           data: {
             groups: [
-              { label: "甲组（均衡）", aSuccess: 40, aTotal: 50, bSuccess: 35, bTotal: 50 },
-              { label: "乙组（均衡）", aSuccess: 25, aTotal: 50, bSuccess: 15, bTotal: 50 },
+              { label: "轻症组", aSuccess: 40, aTotal: 50, bSuccess: 35, bTotal: 50 },
+              { label: "重症组", aSuccess: 25, aTotal: 50, bSuccess: 15, bTotal: 50 },
             ],
           },
         },

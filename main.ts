@@ -243,7 +243,7 @@ const entries = [
     "math-simpson",
     "辛普森悖论",
     "两组均胜出却在合并后发生方向反转。",
-    "对比甲组、乙组与加权合并结果，切换「均衡权重对照」找出反转根因。",
+    "用医院轻症/重症两组治疗案例，直观看到分组都赢、合并却反超的权重陷阱。",
     "#fff1e6",
     "#c2560a",
   ],
@@ -746,8 +746,8 @@ async function route() {
                                                   : it.name === "math-simpson"
                                                     ? {
                                                         groups: [
-                                                          { label: "甲组（轻量）", aSuccess: 8, aTotal: 10, bSuccess: 75, bTotal: 100 },
-                                                          { label: "乙组（轻量反）", aSuccess: 40, aTotal: 100, bSuccess: 3, bTotal: 10 },
+                                                          { label: "轻症组", aSuccess: 8, aTotal: 10, bSuccess: 75, bTotal: 100 },
+                                                          { label: "重症组", aSuccess: 40, aTotal: 100, bSuccess: 3, bTotal: 10 },
                                                         ],
                                                       }
                                                     : it.name === "math-function"

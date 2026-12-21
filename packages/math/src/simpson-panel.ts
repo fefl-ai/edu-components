@@ -16,14 +16,27 @@ export interface MathSimpsonState {
 export type MathSimpsonInput = MathComponentInput<"edu-math-simpson">;
 
 const PARADOX_GROUPS: [SimpsonGroupInput, SimpsonGroupInput] = [
-  { label: "甲组（轻量）", aSuccess: 8, aTotal: 10, bSuccess: 75, bTotal: 100 },
-  { label: "乙组（轻量反）", aSuccess: 40, aTotal: 100, bSuccess: 3, bTotal: 10 },
+  { label: "轻症组", aSuccess: 8, aTotal: 10, bSuccess: 75, bTotal: 100 },
+  { label: "重症组", aSuccess: 40, aTotal: 100, bSuccess: 3, bTotal: 10 },
 ];
 
 const BALANCED_GROUPS: [SimpsonGroupInput, SimpsonGroupInput] = [
-  { label: "甲组（均衡）", aSuccess: 40, aTotal: 50, bSuccess: 35, bTotal: 50 },
-  { label: "乙组（均衡）", aSuccess: 25, aTotal: 50, bSuccess: 15, bTotal: 50 },
+  { label: "轻症组", aSuccess: 40, aTotal: 50, bSuccess: 35, bTotal: 50 },
+  { label: "重症组", aSuccess: 25, aTotal: 50, bSuccess: 15, bTotal: 50 },
 ];
+
+function sameGroups(
+  a: [SimpsonGroupInput, SimpsonGroupInput],
+  b: [SimpsonGroupInput, SimpsonGroupInput],
+) {
+  return a.every(
+    (g, i) =>
+      g.aSuccess === b[i].aSuccess &&
+      g.aTotal === b[i].aTotal &&
+      g.bSuccess === b[i].bSuccess &&
+      g.bTotal === b[i].bTotal,
+  );
+}
 
 export class MathSimpsonPanel extends withErrorCard(LitElement) {
   static styles = [mathTokensStyles];
@@ -197,96 +210,134 @@ export class MathSimpsonPanel extends withErrorCard(LitElement) {
     bSuccess: number,
     bTotal: number,
     winner: "A" | "B" | "tie",
+    opts: { maxTotal: number; aAllTotal: number; bAllTotal: number; isCombined?: boolean; paradoxFrom?: "A" | "B" | "tie" },
   ) {
     const aPct = (aSuccess / aTotal) * 100;
     const bPct = (bSuccess / bTotal) * 100;
+    const aShare = Math.round((aTotal / opts.aAllTotal) * 100);
+    const bShare = Math.round((bTotal / opts.bAllTotal) * 100);
+    const aWeightW = Math.max(4, (aTotal / opts.maxTotal) * 100);
+    const bWeightW = Math.max(4, (bTotal / opts.maxTotal) * 100);
+    const reversed = opts.isCombined && opts.paradoxFrom && opts.paradoxFrom !== winner;
     return html`
-      <div class="metric" style="gap:6px">
-        <div class="bar" style="justify-content:space-between">
+      <div
+        class="metric"
+        style=${reversed
+          ? "gap:8px;border-color:var(--_edu-err);background:var(--_edu-err-soft)"
+          : "gap:8px"}
+      >
+        <div class="bar" style="justify-content:space-between;gap:6px">
           <strong>${title}</strong>
-          <output>胜出：${winner === "tie" ? "平局" : `方案 ${winner}`}</output>
+          <output
+            style=${reversed ? "color:var(--_edu-err)" : "color:var(--_edu-accent-text)"}
+          >
+            ${reversed
+              ? `反转！${opts.paradoxFrom} 胜 → ${winner} 反超`
+              : `胜出：${winner === "tie" ? "平局" : `方案 ${winner}`}`}
+          </output>
         </div>
-        <div style="display:grid;gap:4px;font-size:13px">
+        <div style="display:grid;gap:8px;font-size:13px">
           <div>
-            方案 A（${aSuccess}/${aTotal} = ${aPct.toFixed(1)}%）
-            <div style="height:10px;border-radius:999px;background:var(--_edu-stage);overflow:hidden;margin-top:2px">
+            <div style="display:flex;justify-content:space-between;gap:6px">
+              <span>方案 A 治愈率：<strong>${aPct.toFixed(1)}%</strong>（${aSuccess}/${aTotal}）</span>
+              ${opts.isCombined
+                ? ""
+                : html`<small style="color:var(--_edu-muted)">占 A 总人数 ${aShare}%</small>`}
+            </div>
+            <div style="height:10px;border-radius:999px;background:var(--_edu-stage);overflow:hidden;margin-top:3px">
               <div style="height:100%;width:${aPct.toFixed(1)}%;background:var(--_edu-accent-bright)"></div>
             </div>
           </div>
           <div>
-            方案 B（${bSuccess}/${bTotal} = ${bPct.toFixed(1)}%）
-            <div style="height:10px;border-radius:999px;background:var(--_edu-stage);overflow:hidden;margin-top:2px">
+            <div style="display:flex;justify-content:space-between;gap:6px">
+              <span>方案 B 治愈率：<strong>${bPct.toFixed(1)}%</strong>（${bSuccess}/${bTotal}）</span>
+              ${opts.isCombined
+                ? ""
+                : html`<small style="color:var(--_edu-muted)">占 B 总人数 ${bShare}%</small>`}
+            </div>
+            <div style="height:10px;border-radius:999px;background:var(--_edu-stage);overflow:hidden;margin-top:3px">
               <div style="height:100%;width:${bPct.toFixed(1)}%;background:var(--_edu-warn)"></div>
             </div>
           </div>
         </div>
+        ${opts.isCombined
+          ? html`<small style="color:var(--_edu-muted);line-height:1.4">
+              总成功率 = (轻症治愈 + 重症治愈) ÷ 总人数。人数多的一组拉动更大。
+            </small>`
+          : html`
+              <div style="display:grid;gap:4px;padding-top:6px;border-top:1px dashed var(--_edu-border)">
+                <small style="color:var(--_edu-muted)">样本量对比（条越长权重越大）</small>
+                <div style="display:flex;align-items:center;gap:6px;font-size:12px">
+                  <span style="min-width:52px">A ${aTotal} 人</span>
+                  <div style="flex:1;height:6px;border-radius:999px;background:var(--_edu-stage);overflow:hidden">
+                    <div style="height:100%;width:${aWeightW.toFixed(1)}%;background:var(--_edu-accent-bright);opacity:0.7"></div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;font-size:12px">
+                  <span style="min-width:52px">B ${bTotal} 人</span>
+                  <div style="flex:1;height:6px;border-radius:999px;background:var(--_edu-stage);overflow:hidden">
+                    <div style="height:100%;width:${bWeightW.toFixed(1)}%;background:var(--_edu-warn);opacity:0.7"></div>
+                  </div>
+                </div>
+              </div>
+            `}
       </div>
     `;
   }
 
   render() {
     const res = evaluateSimpson({ groups: this.groups });
+    const isParadoxPreset = sameGroups(this.groups, PARADOX_GROUPS);
+    const isBalancedPreset = sameGroups(this.groups, BALANCED_GROUPS);
+    const maxTotal = Math.max(
+      res.groups[0].aTotal,
+      res.groups[0].bTotal,
+      res.groups[1].aTotal,
+      res.groups[1].bTotal,
+      1,
+    );
+    const aAllTotal = res.combined.aTotal;
+    const bAllTotal = res.combined.bTotal;
     return html`
       <div class="panel">
+        <div
+          style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;background:var(--_edu-control-bg);border:1px solid var(--_edu-border);font-size:13px"
+        >
+          <span>
+            <strong>场景：医院比较两种治疗方案 A 与 B 的治愈率。</strong>
+            <span style="color:var(--_edu-muted)">
+              ${res.paradox
+                ? " 注意看下方「样本量对比」——人数差 10 倍，导致合并结果被拉反！"
+                : " 当前两组人数均衡，合并结果与分组结论一致。"}
+            </span>
+          </span>
+        </div>
+
         <div class="bar">
           <div class="group">
             <button
               data-simpson-preset="paradox"
+              aria-pressed=${isParadoxPreset}
               @click=${() =>
                 this.commit("preset", {
                   ...this.snapshot(),
                   params: { groups: structuredClone(PARADOX_GROUPS) },
                 })}
             >
-              经典悖论反例
+              经典悖论反例（人数失衡）
             </button>
             <button
               data-simpson-preset="balanced"
+              aria-pressed=${isBalancedPreset}
               @click=${() =>
                 this.commit("preset", {
                   ...this.snapshot(),
                   params: { groups: structuredClone(BALANCED_GROUPS) },
                 })}
             >
-              均衡权重对照
+              均衡权重对照（人数相同）
             </button>
           </div>
-        </div>
-
-        <div class="bar">
-          <label class="slider">
-            <span>甲组 A 成功 (${this.groups[0].aSuccess}/${this.groups[0].aTotal})</span>
-            <input
-              type="range"
-              min="0"
-              max=${String(this.groups[0].aTotal)}
-              .value=${String(this.groups[0].aSuccess)}
-              @input=${(e: Event) =>
-                this.updateGroup(0, { aSuccess: Number((e.target as HTMLInputElement).value) })}
-            />
-          </label>
-          <label class="slider">
-            <span>甲组 B 成功 (${this.groups[0].bSuccess}/${this.groups[0].bTotal})</span>
-            <input
-              type="range"
-              min="0"
-              max=${String(this.groups[0].bTotal)}
-              .value=${String(this.groups[0].bSuccess)}
-              @input=${(e: Event) =>
-                this.updateGroup(0, { bSuccess: Number((e.target as HTMLInputElement).value) })}
-            />
-          </label>
-          <label class="slider">
-            <span>乙组 A 成功 (${this.groups[1].aSuccess}/${this.groups[1].aTotal})</span>
-            <input
-              type="range"
-              min="0"
-              max=${String(this.groups[1].aTotal)}
-              .value=${String(this.groups[1].aSuccess)}
-              @input=${(e: Event) =>
-                this.updateGroup(1, { aSuccess: Number((e.target as HTMLInputElement).value) })}
-            />
-          </label>
         </div>
 
         <div class="metrics">
@@ -297,6 +348,7 @@ export class MathSimpsonPanel extends withErrorCard(LitElement) {
             res.groups[0].bSuccess,
             res.groups[0].bTotal,
             res.groups[0].winner,
+            { maxTotal, aAllTotal, bAllTotal },
           )}
           ${this.renderBarRow(
             res.groups[1].label,
@@ -305,6 +357,7 @@ export class MathSimpsonPanel extends withErrorCard(LitElement) {
             res.groups[1].bSuccess,
             res.groups[1].bTotal,
             res.groups[1].winner,
+            { maxTotal, aAllTotal, bAllTotal },
           )}
           ${this.renderBarRow(
             "合并总计（加权）",
@@ -313,7 +366,51 @@ export class MathSimpsonPanel extends withErrorCard(LitElement) {
             res.combined.bSuccess,
             res.combined.bTotal,
             res.combined.winner,
+            {
+              maxTotal,
+              aAllTotal,
+              bAllTotal,
+              isCombined: true,
+              paradoxFrom: res.paradox ? res.groups[0].winner : undefined,
+            },
           )}
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px">
+          ${[0, 1].map((idx) => {
+            const g = this.groups[idx];
+            return html`
+              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--_edu-control-bg);border:1px solid var(--_edu-border)">
+                <strong style="font-size:13px;min-width:48px">${g.label}</strong>
+                <label class="slider" style="flex:1;min-width:140px;justify-content:space-between">
+                  <span>A 治愈 ${g.aSuccess}/${g.aTotal}</span>
+                  <input
+                    type="range"
+                    min="0"
+                    max=${String(g.aTotal)}
+                    .value=${String(g.aSuccess)}
+                    @input=${(e: Event) =>
+                      this.updateGroup(idx as 0 | 1, {
+                        aSuccess: Number((e.target as HTMLInputElement).value),
+                      })}
+                  />
+                </label>
+                <label class="slider" style="flex:1;min-width:140px;justify-content:space-between">
+                  <span>B 治愈 ${g.bSuccess}/${g.bTotal}</span>
+                  <input
+                    type="range"
+                    min="0"
+                    max=${String(g.bTotal)}
+                    .value=${String(g.bSuccess)}
+                    @input=${(e: Event) =>
+                      this.updateGroup(idx as 0 | 1, {
+                        bSuccess: Number((e.target as HTMLInputElement).value),
+                      })}
+                  />
+                </label>
+              </div>
+            `;
+          })}
         </div>
 
         <div class=${res.paradox ? "err" : "status"} data-simpson-status>

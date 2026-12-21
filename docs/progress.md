@@ -115,8 +115,11 @@
 - [x] UI04 每个组件提供最小可用 `examples`，生成并校验 `packages/*/manifest.json`（tag、JSON Schema、example），随 IT 包发布。
 - [x] UI05 数学/物理/通用技术 8 件组件改用 `PlaybackController`，统一步进节奏。
 - [x] UI06 发布《组件扩展标准》与 `tests/standard.mjs` 棘轮检查（core 同步、硬编码颜色基线、裸计时器基线、examples/manifest/Skill 覆盖），更新 4 份 Skill。
+- [x] UX01 重做 `edu-math-simpson` 可读性界面（真实医疗场景、按钮 `aria-pressed` 选中态、样本权重占比条、反转徽章、补齐 4 个滑块），同步修复 `kinematics-panel.ts` 与 `workflow-panel.ts` 预设按钮选中态与场景导读（P0 清零），清单见 [readability-audit.md](readability-audit.md)。
 
 ## 交接历史
+
+- 2026-12-21 · UX01 完成。重做 `edu-math-simpson`（[simpson-panel.ts](../packages/math/src/simpson-panel.ts)）为医院轻症/重症治愈率场景：新增场景导读条、预设按钮 `aria-pressed` 高亮、每组样本量占比对比条、合并卡反转警示徽章、补齐 4 个滑块，同步更新 [main.ts](../main.ts) 与 [math-lessons.ts](../examples/math-lessons.ts)；完成全库 36 件静态可读性排查并输出 [readability-audit.md](readability-audit.md)（标记 `kinematics-panel.ts`、`workflow-panel.ts` 预设按钮缺选中态）。
 
 - 2026-12-21 · 阶段 I（UI02–UI06）完成。抽出 `packages/core/src/core-{theme,errors,error-card,playback}.ts` 单一来源并由 `scripts/sync-core.mjs` 同步至 4 个学科包；补全 `dark / light / projector` 三套完整令牌与 `.primary` 渐变令牌化，`base.ts` Panel 并入统一令牌；四包校验器统一输出结构化 `EduError`（含 `expected/received/hint`），全库 36 件组件接入可见错误卡（`[role="alert"][data-edu-error]`）与 `console.warn`；新增 `packages/*/examples.json` 与 `scripts/build-manifest.mjs` 生成并校验 `packages/*/manifest.json`（随 IT 包导出 `./manifest.json`）；数学/物理/通用技术 8 件组件迁移至 `PlaybackController`；发布 [组件扩展标准](component-standard.md) 并接入 `tests/standard.mjs` 棘轮检查（core 零漂移、manifest 最新且示例合法、`#hex` 基线 it≤458 / 新包=0、裸计时器基线 it≤21 / 新包=0、全组件接入 `withErrorCard`、Skill 覆盖全部 tag），同步更新 4 份 Skill。限制：存量 `packages/it/src` 内仍有 458 处 `#hex` 与 21 处裸计时器作为棘轮基线，后续逐件迁移且只减不增。
 
