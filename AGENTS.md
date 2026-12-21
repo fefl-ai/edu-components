@@ -7,3 +7,11 @@
 3. **切片实现与文档同步（强制）**：每个任务先写反例或断言，再实现并遵循 `docs/contract.md`、`docs/fidelity.md`、`docs/acceptance_criteria.md`。**凡改动代码，必须同步更新对应文档**（`docs/progress.md`、`docs/pilot.md`、`docs/textbooks/README.md` 等），并在本地维护好交互与演示模式（3D 可选漫游）。
 4. **门禁与验证**：运行 `pnpm verify -- 文件1 文件2`（只列本轮改动的 JS/TS 文件）。脚本会**前置执行文档同步门禁**（无文档同步直接拦截），随后对传入文件执行 ESLint、构建、内核与浏览器测试、本地包打包及宿主验证，并更新 `docs/verification.md` 与 `docs/progress.html`。不得运行全量 lint。
 5. **收尾与提交门禁**：验证通过后将切片改为 `[x]`，在 `docs/progress.md` 追加日期、变更、验收证据与限制，运行 `pnpm resume` 与 `pnpm gate` 确认看板与文档全部同步。仓库已配置 `.githooks/pre-commit`（执行 `pnpm gate --staged`），未同步文档或进度页面将拦截提交。未经要求不推送远程。
+
+## 发布与本机环境备注
+
+- 本机 `~/.npmrc` 默认 `registry` 指向 `https://registry.npmmirror.com/`，而发布 token 仅绑定在 `https://registry.npmjs.org/`（切勿打印或读取 token 内容）。
+- 检查登录与发布 npm 时**必须**显式带上 `--registry=https://registry.npmjs.org/`：
+  - `npm whoami --registry=https://registry.npmjs.org/`
+  - `npm publish ./dist/<pkg>.tgz --access public --registry=https://registry.npmjs.org/`
+- npm 11 下相对路径**必须以 `./` 开头**（否则会被误解析为 GitHub `owner/repo` 简写导致报错）。
