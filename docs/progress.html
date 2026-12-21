@@ -105,7 +105,7 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（D2-ALL · 2026-12-18T11:02:44.127Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（D4 · 2026-12-21T01:51:10.846Z）</div>
     </header>
 
     <div class="summary-grid">
@@ -132,7 +132,7 @@
       <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- main.ts packages/it/src/association-panel.ts packages/it/src/base.ts packages/it/src/binary-panel.ts packages/it/src/cleaning-panel.ts packages/it/src/clustering-panel.ts packages/it/src/control-loop-panel.ts packages/it/src/encoding-panel.ts packages/it/src/flowchart-panel.ts packages/it/src/graph-view.ts packages/it/src/index.ts packages/it/src/knn-panel.ts packages/it/src/linked-analysis.ts packages/it/src/logic-cpu-panel.ts packages/it/src/network-panel.ts packages/it/src/network.ts packages/it/src/pathfinding-panel.ts packages/it/src/qa-rules-panel.ts packages/it/src/record-table.ts packages/it/src/scatter.ts packages/it/src/security-panel.ts packages/it/src/sequence-panel.ts packages/it/src/sort-search-panel.ts packages/it/src/stream-panel.ts packages/it/src/structures-panel.ts packages/it/src/tokens.ts packages/it/src/waveform.ts scripts/progress-page.mjs scripts/work.mjs tests/browser.mjs tests/kernel.mjs lesson.ts pilot.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- main.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
@@ -411,7 +411,10 @@
 
     <section class="history-card">
       <div class="next-label">交接与里程碑历史（最新在先）</div>
-      <ul><li>2026-12-18 · DEPLOY01 完成。GitHub Pages 主站根路径改为 Vite 生产构建的 3D 无尽组件长廊，支持拖拽、滚轮、键盘、展品点击与目录抽屉；文档门户和进度看板迁至 `/docs/`。新增 Pages 构建脚本与 GitHub Actions 自动部署工作流，本地按 `/edu-components/` 子路径验证 3D Canvas 实际渲染、文档入口与移动端布局，无页面错误或横向溢出。</li>
+      <ul><li>2026-12-21 · D4 展示能力补齐：在 [index.html](../index.html) 与 [main.ts](../main.ts) 新增「全学段 / 小学 / 初中 / 高中」教材学段筛选及详情页「复制 PPT 链接」一键分享按钮。待用户授权后将包版本升至 `0.2.0` 并执行正式发布。</li>
+<li>2026-12-21 · D3 课堂模式核验完成。在 [lesson.ts](../lesson.ts) 补齐全部 26 个实验的教材来源标注（对齐 [教材调研总览](textbooks/README.md)）并在课堂顶栏呈现，全库 26 项关键步暂停提问、翻页笔快捷键、全屏与 720p 投影高度回归通过。转入 `D4` 获客展示与 `0.2.0` 准备。</li>
+<li>2026-12-21 · D2-ALL 完成。将 [index.ts](../packages/it/src/index.ts) 中 `Signal` 的离散波形选择由 0/1/2 滑块替换为「正弦波 / 三角波 / 方波」分段按钮并同步更新 [browser.mjs](../tests/browser.mjs)，完成 `D2-ALL` 收尾并转入 `D3` 课堂模式按知识事件细化暂停点与教材来源核验。</li>
+<li>2026-12-18 · DEPLOY01 完成。GitHub Pages 主站根路径改为 Vite 生产构建的 3D 无尽组件长廊，支持拖拽、滚轮、键盘、展品点击与目录抽屉；文档门户和进度看板迁至 `/docs/`。新增 Pages 构建脚本与 GitHub Actions 自动部署工作流，本地按 `/edu-components/` 子路径验证 3D Canvas 实际渲染、文档入口与移动端布局，无页面错误或横向溢出。</li>
 <li>2026-12-18 · 将组件展示主站（[index.html](../index.html)、[main.ts](../main.ts)）全面升级为**暗色科幻蓝绿交互实验室**：新增粒子连线背景画布（遵守 `prefers-reduced-motion`）、首屏即时微实验 HUD（排序脉冲 / 逻辑门开关 / 网络分片）、卡片鼠标追踪聚光灯，并修正页脚组件计数。</li>
 <li>2026-12-18 · 按用户决策将 [tokens.ts](../packages/it/src/tokens.ts) 默认视觉基调切换为**深色科技风 · 蓝绿色调**（保留 `theme=&quot;light&quot;` 与 `theme=&quot;projector&quot;` 高对比切换），同步调整排序高度条与逻辑门真值表对比度。</li>
 <li>2026-12-18 · 完成 `D1` 与 3 个视觉/动效标杆试点（`D2-P1` `edu-sort-search`、`D2-P2` `edu-network`、`D2-P3` `edu-logic-cpu`）。新增 [tokens.ts](../packages/it/src/tokens.ts) 统一 `--edu-*` 设计令牌与分组工具栏/滑块/图例/降级动效规范，重做排序高度条弧线交换、网络分片飞行与节点适配、逻辑门电路与 CPU 总线框图；进入用户评审阶段。</li>
@@ -420,13 +423,13 @@
 <li>2026-12-18 · QLESSON 26 个实验可载入自拟例题，Edge 逐项验证第二步提问、前后步进与退出，五例题额外验证自动暂停和三档投影尺寸，网络实验验证原生全屏进出。首测 720p 有六个提问画面需纵向滚动。修正分支代码行多余换行、舞台高度和面板间距后，26 个第二步画面均通过 720p 高度断言。</li>
 <li>2026-12-18 · D2-ALL 阶段验证通过，26 个入口接入公共焦点、按钮反馈与减少动效规则。补充位翻转和传输错误标识、波形落点、最短路和流程图光点、近邻虚线，页脚数量从画廊读取。完整视觉逐项评审待做。最近验证见 verification.md。</li>
 <li>2026-12-18 · QFIVE 标杆组件增加课堂进度、实时数据、揭晓、终局与回看。排序逐轮标记就位项，CPU 分离操作数和写回路径，网络按路由器标 TTL，KNN 标出近邻，波形显示相邻采样窗口。补测排序终局即时柱高与目的主机 TTL。pnpm verify 通过，Edge 抽查揭晓与终局截图，五个默认例题共 87 帧在 1280×720、1366×768、1920×1080 三档逐帧测量课堂外层滚动范围，261 次无溢出。未覆盖全部自定义参数和真实课堂。</li>
-<li>[ ] D4 获客展示与 `0.2.0` 发布：首页精彩片段轮播、卡片悬停预览、按学段/教材筛选、嵌入代码/PPT 分享链接生成与 `0.2.0` 发布。</li>
-<li>[ ] D3 课堂模式后续验收（画廊全库已接入，仍需按知识事件细化暂停点与核验教材来源）：一键全屏、大字号投影适配、翻页笔快捷键（空格/方向键）、步骤讲解提词卡、关键步提问暂停点与教材例题一键预设。</li>
+<li>[~] D4 获客展示与 `0.2.0` 发布：首页精彩片段轮播、卡片悬停预览、按学段/教材筛选、嵌入代码/PPT 分享链接生成与 `0.2.0` 发布。</li>
+<li>[x] D3 课堂模式后续验收（画廊全库已接入，仍需按知识事件细化暂停点与核验教材来源）：一键全屏、大字号投影适配、翻页笔快捷键（空格/方向键）、步骤讲解提词卡、关键步提问暂停点与教材例题一键预设。</li>
 <li>[x] QLESSON 其余 21 个画廊实验逐项补齐引导问题、例题与快捷键回归。</li>
 <li>[x] QAUDIT 全库小屏及投影回归，核对契约说明；课堂试用与真实投影另记。</li>
 <li>[x] QCLASS 五个标杆课堂实验（排序、网络、CPU、KNN、波形），验证快捷键、暂停提问、退出清理。</li>
 <li>[x] QFIVE 五个标杆按计算轨迹设置预测、揭晓、复盘，核验关键步骤和最终结果。</li>
-<li>[~] D2-ALL 动效推广与展示站细节修复：按自主提质计划先解决窄屏溢出与五个标杆课堂体验，再将设计系统与过程动效推广至其余 23 个组件（含二进制 3D 翻转/高亮、路径光点松弛、波形采样落点等），并修复首页页脚计数与离散波形分段按钮。</li>
+<li>[x] D2-ALL 动效推广与展示站细节修复：按自主提质计划先解决窄屏溢出与五个标杆课堂体验，再将设计系统与过程动效推广至其余 23 个组件（含二进制 3D 翻转/高亮、路径光点松弛、波形采样落点等），并修复首页页脚计数与离散波形分段按钮。</li>
 <li>[x] DEPLOY01 GitHub Pages 发布：主站根路径部署 Vite 3D 组件长廊，`/docs/` 部署文档中心与研发进度看板；GitHub Actions 在 `main` 更新后自动构建并发布。</li>
 <li>[x] D2-P3 试点重做 `edu-logic-cpu`：补齐 AND/OR/NOT/XOR/半加器门电路符号与电平导线流动动画，以及取指-译码-执行 CPU 部件框图与总线数据流动画。</li>
 <li>[x] D2-P2 试点重做 `edu-network`：修复节点文字溢出与画布上下留白，统一滑块与链路命名，增加分片数据包沿链路飞行与丢包动效、图例。</li>

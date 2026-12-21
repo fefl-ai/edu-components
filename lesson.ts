@@ -1,5 +1,34 @@
 import { pilotStep } from "./pilot";
 
+const sources: Record<string, string> = {
+  signal: "粤教必修1 1.2",
+  sorter: "粤教必修1 6.2",
+  expression: "粤教必修1 4.1",
+  branch: "粤教必修1 4.3",
+  loop: "粤教必修1 4.4",
+  "linked-analysis": "粤教必修1 5.4",
+  clustering: "粤教必修1 5.3",
+  association: "高中选修3",
+  cleaning: "粤教必修1 5.2",
+  "stream-sampling": "粤教必修1 5.1",
+  pathfinding: "粤教必修1 3.1",
+  sequence: "粤教必修1 4.2",
+  flowchart: "粤教必修1 3.2",
+  encoding: "初中7 数据与编码",
+  binary: "小学4 / 初中7",
+  structures: "高中选修1",
+  "control-loop": "小学5–6 / 初中8",
+  security: "高中必修2 第3章",
+  "qa-rules": "粤教必修1 6.1",
+  parameter: "课标通用基础件",
+  playback: "课标通用基础件",
+  "sort-search": "高中选修1 第3章",
+  network: "高中必修2 第3章",
+  "logic-cpu": "高中必修2 第2章",
+  knn: "粤教必修1 5.3",
+  waveform: "课标通用基础件",
+};
+
 const examples: Record<string, [string, string, string]> = {
   signal: [
     "先分清连续波形、采样点和量化阶梯。",
@@ -262,7 +291,9 @@ export function bindLesson(
       room.classList.add("active");
       player.toggleAttribute("data-classroom", true);
       lesson.hidden = false;
-      get("lesson-title").textContent = title;
+      get("lesson-title").textContent = sources[name]
+        ? `${title} · ${sources[name]}`
+        : title;
       full.hidden = !document.fullscreenEnabled;
       update();
       room.focus();

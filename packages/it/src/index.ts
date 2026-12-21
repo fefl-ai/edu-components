@@ -71,8 +71,19 @@ export class Signal extends WavePanel {
     ["shape", "波形 · 0 正弦 / 1 三角 / 2 方波", 0, 2, 1, 0],
     ["bits", "量化位数 · bit", 1, 8, 1, 3],
   ];
+  get parameterFields() {
+    return this.fields.filter(([k]) => k !== "shape");
+  }
   get count() {
     return this.data.rate;
+  }
+  private chooseShape(shape: number) {
+    if (this.mode !== "interactive") return;
+    this.apply("parameter", {
+      params: { ...this.data, shape },
+      frame: 0,
+      mode: this.mode,
+    });
   }
   private buildPlot({ rate, bits, hz, shape }: Record<string, number>) {
     const pts = sample(rate, bits, hz, shape);
@@ -131,6 +142,18 @@ export class Signal extends WavePanel {
           >基频折叠 ${folded(hz, rate)} Hz　·　量化均方根误差
           ${rms.toFixed(4)}</small
         >
+      </div>
+      <div class="row" role="group" aria-label="波形类型">
+        ${["正弦波", "三角波", "方波"].map(
+          (name, i) =>
+            html`<button
+              aria-pressed=${shape === i}
+              ?disabled=${this.mode !== "interactive"}
+              @click=${() => this.chooseShape(i)}
+            >
+              ${name}
+            </button>`,
+        )}
       </div>
       <small
         >${rate === hz * 2 ? "临界采样，正弦零相位样点可能全为零。" : rate < hz * 2 ? "欠采样，基频出现混叠。" : "基频低于采样率的一半。"}${shape ? "非正弦波的高次谐波仍可能混叠。" : ""}重建按

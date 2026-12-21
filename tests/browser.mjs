@@ -160,7 +160,7 @@ try {
         }, value);
       await set(0, 10);
       await set(1, 8);
-      await set(2, 2);
+      await click("方波");
       await panel.getByText(/方波与采样点/).waitFor();
       await panel.getByText(/基频折叠 2 Hz/).waitFor();
       assert.equal(await panel.locator("polyline").count(), 2);

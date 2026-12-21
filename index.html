@@ -332,21 +332,26 @@
         justify-content: space-between;
         gap: 10px;
       }
-      .filters {
+      .filters,
+      .grade-filters {
+        display: flex;
+        align-items: center;
         gap: 4px;
         padding: 4px;
         border-radius: 12px;
         background: rgba(11, 19, 36, 0.85);
         border: 1px solid var(--line);
       }
-      .filters button {
+      .filters button,
+      .grade-filters button {
         min-height: 32px;
         padding: 4px 10px;
         border-radius: 8px;
         font-size: 13px;
         color: var(--muted);
       }
-      .filters button[aria-pressed="true"] {
+      .filters button[aria-pressed="true"],
+      .grade-filters button[aria-pressed="true"] {
         background: linear-gradient(135deg, #2dd4bf 0%, #0ea5e9 100%);
         color: #042f2e;
         font-weight: 700;
@@ -714,6 +719,12 @@
             <button aria-pressed="true">全部</button><button>学科组件</button
             ><button>通用组件</button><button>3D</button>
           </div>
+          <div class="grade-filters" role="group" aria-label="学段筛选">
+            <button data-grade="" aria-pressed="true">全学段</button>
+            <button data-grade="primary">小学</button>
+            <button data-grade="junior">初中</button>
+            <button data-grade="senior">高中</button>
+          </div>
           <label class="search"
             ><svg
               width="18"
@@ -740,7 +751,7 @@
         <div class="actions">
           <a href="#gallery">← <span>返回组件库</span></a
           ><button id="teach" hidden>课堂模式</button><button id="theme" class="outline">切换主题</button
-          ><a id="next">下一个 →</a>
+          ><button id="share-link" class="outline">复制 PPT 链接</button><a id="next">下一个 →</a>
         </div>
         <code id="tag"></code>
         <h1 id="title"></h1>

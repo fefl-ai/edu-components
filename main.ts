@@ -379,16 +379,50 @@ document.getElementById("cards")?.addEventListener("pointermove", (e) => {
   card.style.setProperty("--mx", `${e.clientX - r.left}px`);
   card.style.setProperty("--my", `${e.clientY - r.top}px`);
 });
+const GRADE_MAP: Record<string, string[]> = {
+  signal: ["primary", "junior", "senior"],
+  sorter: ["primary", "junior", "senior"],
+  expression: ["primary", "junior", "senior"],
+  branch: ["primary", "junior", "senior"],
+  loop: ["junior", "senior"],
+  "linked-analysis": ["primary", "junior", "senior"],
+  clustering: ["junior", "senior"],
+  association: ["senior"],
+  knn: ["primary", "junior", "senior"],
+  cleaning: ["junior", "senior"],
+  "stream-sampling": ["senior"],
+  pathfinding: ["primary", "junior", "senior"],
+  sequence: ["primary", "junior", "senior"],
+  flowchart: ["primary", "junior", "senior"],
+  encoding: ["primary", "junior", "senior"],
+  binary: ["primary", "junior", "senior"],
+  "sort-search": ["primary", "junior", "senior"],
+  structures: ["senior"],
+  network: ["primary", "junior", "senior"],
+  "control-loop": ["primary", "junior"],
+  security: ["primary", "junior", "senior"],
+  "qa-rules": ["primary", "junior", "senior"],
+  "logic-cpu": ["primary", "junior", "senior"],
+  waveform: ["primary", "junior", "senior"],
+  parameter: ["primary", "junior", "senior"],
+  playback: ["primary", "junior", "senior"],
+};
+
 const search = document.querySelector<HTMLInputElement>('input[type="search"]')!;
 const filters = Array.from(
   document.querySelectorAll<HTMLButtonElement>(".filters button"),
 );
+const gradeFilters = Array.from(
+  document.querySelectorAll<HTMLButtonElement>(".grade-filters button"),
+);
 let group = 0;
+let grade = "";
 function list() {
   const q = search.value.trim().toLowerCase();
   const items = entries.filter(
     (it) =>
       (!group || it.group === group || (group === 3 && it.name === "sorter")) &&
+      (!grade || (GRADE_MAP[it.name]?.includes(grade) ?? false)) &&
       [it.title, it.desc, it.tag, it.name === "sorter" ? "3d" : "2d"]
         .join(" ")
         .toLowerCase()
@@ -409,9 +443,18 @@ filters.forEach((btn, i) =>
     list();
   }),
 );
+gradeFilters.forEach((btn) =>
+  btn.addEventListener("click", () => {
+    grade = btn.dataset.grade ?? "";
+    gradeFilters.forEach((b) => b.setAttribute("aria-pressed", String(btn === b)));
+    list();
+  }),
+);
 search.oninput = list;
 el("empty").querySelector("button")!.onclick = () => {
   search.value = "";
+  grade = "";
+  gradeFilters.forEach((b, idx) => b.setAttribute("aria-pressed", String(idx === 0)));
   filters[0].click();
 };
 list();
@@ -442,6 +485,14 @@ el("copy").onclick = async () => {
     el("copy").textContent = "请手动复制";
   }
 };
+el("share-link").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(location.href);
+    el("share-link").textContent = "已复制链接";
+  } catch {
+    el("share-link").textContent = "请复制地址栏";
+  }
+};
 let disposeLesson: (() => void) | undefined;
 let revision = 0;
 let scroll = 0;
@@ -469,6 +520,7 @@ async function route() {
   el("next").textContent = next.title + " →";
   el("next").setAttribute("href", "#" + next.name);
   el("copy").textContent = "复制代码";
+  el("share-link").textContent = "复制 PPT 链接";
   document.querySelector("details")!.open = false;
   const is3D = it.name === "sorter";
   const [path, register] = is3D
