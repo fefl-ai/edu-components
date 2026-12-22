@@ -24,14 +24,17 @@
     "test:physics": "node --experimental-strip-types --test tests/physics-kernel.mjs"
   },
   "devDependencies": {
-    "vite": "^7.2.0",
-    "typescript": "~5.9.3",
-    "playwright": "1.58.2",
-    "eslint": "^9.39.1",
-    "typescript-eslint": "^8.50.0",
     "@types/three": "0.180.0",
-    "three": "0.180.0",
+    "eslint": "^9.39.1",
     "lit": "^3.3.1",
-    "prettier": "^3.7.4"
+    "playwright": "1.58.2",
+    "prettier": "^3.7.4",
+    "three": "0.180.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.50.0",
+    "vite": "^7.2.0"
+  },
+  "dependencies": {
+    "three-bvh-csg": "^0.0.19"
   }
 }

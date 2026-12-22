@@ -896,8 +896,8 @@ ${JSON.stringify(input, null, 2)}`;
       '<strong style="color:#5eead4">3D 实时舞台 · 拖拽旋转 · 滚轮缩放</strong>';
     const stageBox = document.createElement("div");
     stageBox.className = "it-3d-stage";
-    stageBox.style.cssText = "position:relative;height:340px;width:100%;";
-    wrap.append(bar, stageBox);
+    stageBox.style.cssText = "position:relative;height:clamp(300px,38vw,420px);width:100%;border-radius:16px;overflow:hidden;";
+    wrap.append(stageBox);
 
     grid.append(component, wrap);
     preview.replaceChildren(layoutBar, grid);

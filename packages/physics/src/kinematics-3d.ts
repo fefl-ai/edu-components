@@ -9,13 +9,19 @@ import type { KinematicsResult } from "./kinematics.ts";
  * - 后方竖立 x-t 立体曲线墙，实时同步折返点（v=0 但 a≠0）。
  */
 export class Kinematics3DStage extends Edu3DStage {
-  constructor(container: HTMLElement, theme: Edu3DTheme = "dark") {
+  constructor(container: HTMLElement, theme: Edu3DTheme = "dark", on2D?: () => void) {
     super(container, {
       theme,
+      on2D,
       cameraPos: [0, 4.6, 9.6],
       target: [0, 1.2, 0],
       gridSize: 18,
       floorRadius: 10,
+      hint: "拖拽旋转 · 滚轮缩放",
+      views: [
+        { label: "正视", pos: [0, 1.5, 9.2], target: [0, 1.0, 0] },
+        { label: "俯视", pos: [0, 8.2, 1.0], target: [0, 0.5, 0] },
+      ],
     });
   }
 

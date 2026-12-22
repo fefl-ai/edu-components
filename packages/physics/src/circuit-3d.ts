@@ -1,26 +1,182 @@
 import * as T from "three";
+import { Brush, Evaluator, SUBTRACTION } from "three-bvh-csg";
 import { Edu3DStage, type Edu3DTheme } from "./core-3d.ts";
 import type { CircuitResult } from "./circuit.ts";
 
+function applyMicroSurface(mat: T.MeshStandardMaterial | T.MeshPhysicalMaterial, scale = 22, strength = 0.14) {
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vWorldPos;")
+      .replace(
+        "#include <worldpos_vertex>",
+        "#include <worldpos_vertex>\nvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;",
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        varying vec3 vWorldPos;
+        float hash31(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
+        float noise3(vec3 x){
+          vec3 i = floor(x); vec3 f = fract(x); f = f*f*(3.0-2.0*f);
+          return mix(mix(mix(hash31(i), hash31(i+vec3(1,0,0)), f.x),
+                         mix(hash31(i+vec3(0,1,0)), hash31(i+vec3(1,1,0)), f.x), f.y),
+                     mix(mix(hash31(i+vec3(0,0,1)), hash31(i+vec3(1,0,1)), f.x),
+                         mix(hash31(i+vec3(0,1,1)), hash31(i+vec3(1,1,1)), f.x), f.y), f.z);
+        }`,
+      )
+      .replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+        float microN = noise3(vWorldPos * ${scale.toFixed(1)}) * 0.65 + noise3(vWorldPos * ${(scale * 3.1).toFixed(1)}) * 0.35;
+        roughnessFactor = clamp(roughnessFactor + (microN - 0.5) * ${strength.toFixed(2)}, 0.04, 1.0);`,
+      );
+  };
+  return mat;
+}
+
 /**
- * 闭合电路动态分析 3D 舞台：
- * - 3D 面包板底座上布置电源电池、两个发光电阻 R1/R2（亮度随发热功率变化）；
- * - 发光电子珠沿导线循环流动，流速直观反映电流大小 I。
+ * 闭合电路动态分析 3D 舞台 v2（CSG 布尔建模 + GPU 程序化微表面 PBR）：
+ * - CSG 开槽实验台底座 + 电池卡槽 + 滑动变阻器滑轨；
+ * - 圆角铜管导线 + 发光电子流（流速 ∝ 电流 I）；
+ * - LatheGeometry 玻璃灯泡（亮度 ∝ 输出功率 P）。
  */
 export class Circuit3DStage extends Edu3DStage {
+  private built = false;
+  private csg = new Evaluator();
   private electrons: T.Mesh[] = [];
-  private loopCurve?: T.CatmullRomCurve3;
+  private loopCurve!: T.CatmullRomCurve3;
   private speed = 0.25;
+  private filament!: T.Mesh;
+  private bulbLight!: T.PointLight;
+  private sliderKnob!: T.Mesh;
 
-  constructor(container: HTMLElement, theme: Edu3DTheme = "dark") {
+  constructor(container: HTMLElement, theme: Edu3DTheme = "dark", on2D?: () => void) {
     super(container, {
       theme,
-      cameraPos: [0, 5.4, 8.6],
+      on2D,
+      cameraPos: [0, 5.2, 8.2],
       target: [0, 0.7, 0],
       gridSize: 16,
       floorRadius: 9,
+      hint: "拖拽旋转 · 观察电子流速与灯泡亮度",
+      views: [
+        { label: "俯视", pos: [0, 8.4, 1.0], target: [0, 0.4, 0] },
+        { label: "特写", pos: [1.8, 2.4, 4.2], target: [0.6, 0.7, 0.4] },
+      ],
       onTick: (sec) => this.animateElectrons(sec),
     });
+  }
+
+  private buildScene() {
+    if (this.built) return;
+    this.built = true;
+    const p = this.palette;
+    const metal = applyMicroSurface(
+      new T.MeshPhysicalMaterial({ color: p.structure, roughness: 0.34, metalness: 0.84, anisotropy: 0.7 }),
+      24,
+      0.15,
+    );
+    const copper = applyMicroSurface(
+      new T.MeshPhysicalMaterial({ color: 0xc87d55, roughness: 0.26, metalness: 0.88, anisotropy: 0.65 }),
+      28,
+      0.12,
+    );
+    const boardMat = applyMicroSurface(
+      new T.MeshPhysicalMaterial({ color: p.floor, roughness: 0.78, metalness: 0.08, clearcoat: 0.12 }),
+      14,
+      0.16,
+    );
+
+    // 1. CSG 开槽实验台底座
+    const boardBase = new Brush(new T.BoxGeometry(7.2, 0.18, 4.4), boardMat);
+    boardBase.position.y = 0.09;
+    boardBase.updateMatrixWorld();
+    const grooveOuter = new Brush(new T.BoxGeometry(5.5, 0.08, 2.9), boardMat);
+    grooveOuter.position.y = 0.17;
+    grooveOuter.updateMatrixWorld();
+    const grooveInner = new Brush(new T.BoxGeometry(4.9, 0.1, 2.3), boardMat);
+    grooveInner.position.y = 0.17;
+    grooveInner.updateMatrixWorld();
+    const ringCut = this.csg.evaluate(grooveOuter, grooveInner, SUBTRACTION);
+    const board = this.csg.evaluate(boardBase, ringCut, SUBTRACTION);
+    this.world.add(board);
+
+    // 2. 圆角铜管导线回路
+    const loopPts = [
+      new T.Vector3(-2.6, 0.36, 1.3),
+      new T.Vector3(-2.6, 0.36, -1.3),
+      new T.Vector3(2.6, 0.36, -1.3),
+      new T.Vector3(2.6, 0.36, 1.3),
+    ];
+    this.loopCurve = new T.CatmullRomCurve3(loopPts, true, "catmullrom", 0.12);
+    const wire = new T.Mesh(new T.TubeGeometry(this.loopCurve, 72, 0.06, 14, true), copper);
+    this.world.add(wire);
+
+    // 3. CSG 电池卡座 + 金属电池
+    const cradleBase = new Brush(new T.BoxGeometry(0.86, 0.24, 1.4), metal);
+    cradleBase.position.set(-2.6, 0.26, 0);
+    cradleBase.updateMatrixWorld();
+    const cradleCut = new Brush(new T.CylinderGeometry(0.34, 0.34, 1.22, 24), metal);
+    cradleCut.rotation.x = Math.PI / 2;
+    cradleCut.position.set(-2.6, 0.56, 0);
+    cradleCut.updateMatrixWorld();
+    this.world.add(this.csg.evaluate(cradleBase, cradleCut, SUBTRACTION));
+
+    const batBody = new T.Mesh(new T.CylinderGeometry(0.31, 0.31, 1.14, 24), metal);
+    batBody.rotation.x = Math.PI / 2;
+    batBody.position.set(-2.6, 0.56, 0);
+    const batCap = new T.Mesh(new T.CylinderGeometry(0.14, 0.14, 0.14, 18), copper);
+    batCap.rotation.x = Math.PI / 2;
+    batCap.position.set(-2.6, 0.56, -0.63);
+    this.world.add(batBody, batCap);
+
+    // 4. 玻璃灯泡 R1（上臂）
+    const socket = new T.Mesh(new T.CylinderGeometry(0.24, 0.28, 0.24, 24), copper);
+    socket.position.set(0, 0.32, -1.3);
+    const glassPts = [
+      new T.Vector2(0.18, 0),
+      new T.Vector2(0.34, 0.25),
+      new T.Vector2(0.32, 0.52),
+      new T.Vector2(0.16, 0.72),
+      new T.Vector2(0, 0.76),
+    ];
+    const bulb = new T.Mesh(new T.LatheGeometry(glassPts, 28), this.matGlass(0xffffff, 0.9));
+    bulb.position.set(0, 0.42, -1.3);
+    this.filament = new T.Mesh(new T.TorusGeometry(0.1, 0.025, 10, 20), this.matSignal(p.focus));
+    this.filament.position.set(0, 0.78, -1.3);
+    this.bulbLight = new T.PointLight(0xfbbf24, 0.9, 3.8, 2);
+    this.bulbLight.position.set(0, 0.85, -1.3);
+    this.world.add(socket, bulb, this.filament, this.bulbLight);
+
+    // 5. 滑动变阻器 R2（下臂，CSG 滑块）
+    const coil = new T.Mesh(
+      new T.CylinderGeometry(0.24, 0.24, 1.8, 24),
+      applyMicroSurface(new T.MeshPhysicalMaterial({ color: p.object, roughness: 0.55 }), 36, 0.18),
+    );
+    coil.rotation.z = Math.PI / 2;
+    coil.position.set(0, 0.48, 1.3);
+    const slideBar = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 2.0, 12), metal);
+    slideBar.rotation.z = Math.PI / 2;
+    slideBar.position.set(0, 0.82, 1.3);
+
+    const knobOuter = new Brush(new T.BoxGeometry(0.26, 0.24, 0.36), this.matSignal(p.focus));
+    const knobHole = new Brush(new T.CylinderGeometry(0.04, 0.04, 0.32, 12), metal);
+    knobHole.rotation.z = Math.PI / 2;
+    knobHole.updateMatrixWorld();
+    this.sliderKnob = this.csg.evaluate(knobOuter, knobHole, SUBTRACTION);
+    this.sliderKnob.position.set(0, 0.82, 1.3);
+    this.world.add(coil, slideBar, this.sliderKnob);
+
+    // 6. 发光电子珠
+    const eGeo = new T.SphereGeometry(0.065, 12, 10);
+    const eMat = this.matSignal(p.signal);
+    for (let i = 0; i < 16; i++) {
+      const e = new T.Mesh(eGeo, eMat);
+      e.userData.noShadow = true;
+      this.world.add(e);
+      this.electrons.push(e);
+    }
   }
 
   private animateElectrons(sec: number) {
@@ -33,109 +189,36 @@ export class Circuit3DStage extends Edu3DStage {
   }
 
   setData(res: CircuitResult, emf: number, r1: number, r2: number, internalR: number) {
-    this.clearWorld();
-    this.electrons = [];
+    this.buildScene();
     const p = this.palette;
 
-    // 电路板底座
-    const board = new T.Mesh(
-      new T.BoxGeometry(7.2, 0.18, 4.4),
-      new T.MeshStandardMaterial({ color: p.floor, roughness: 0.75, metalness: 0.2 }),
-    );
-    board.position.y = 0.09;
-    this.world.add(board);
+    this.speed = Math.min(1.1, Math.max(0.06, res.current * 0.22));
+    const powerRatio = Math.min(1.4, Math.max(0.15, res.outputPower / 6));
+    this.ease(this.filament, "scale", [powerRatio, powerRatio, powerRatio]);
+    this.bulbLight.intensity = 0.35 + powerRatio * 0.9;
 
-    // 铜导线回路
-    const loopPts = [
-      new T.Vector3(-2.6, 0.38, 1.3),
-      new T.Vector3(-2.6, 0.38, -1.3),
-      new T.Vector3(2.6, 0.38, -1.3),
-      new T.Vector3(2.6, 0.38, 1.3),
-    ];
-    this.loopCurve = new T.CatmullRomCurve3(loopPts, true, "catmullrom", 0.08);
-    const wire = new T.Mesh(
-      new T.TubeGeometry(this.loopCurve, 64, 0.065, 10, true),
-      new T.MeshStandardMaterial({ color: p.muted, roughness: 0.35, metalness: 0.7 }),
-    );
-    this.world.add(wire);
-
-    // 左侧电池组
-    const battery = new T.Mesh(
-      new T.CylinderGeometry(0.45, 0.45, 1.1, 20),
-      new T.MeshStandardMaterial({
-        color: p.accent2,
-        emissive: p.accent2,
-        emissiveIntensity: 0.25,
-        roughness: 0.3,
-        metalness: 0.4,
-      }),
-    );
-    battery.rotation.x = Math.PI / 2;
-    battery.position.set(-2.6, 0.56, 0);
-    this.world.add(battery);
-
-    // 电阻发热辉光比例
-    const internalPower = res.current * res.current * internalR;
-    const maxP = Math.max(0.5, res.outputPower + internalPower);
-    const glow = Math.min(1, res.outputPower / maxP);
-
-    const res1 = new T.Mesh(
-      new T.BoxGeometry(1.3, 0.48, 0.62),
-      new T.MeshStandardMaterial({
-        color: p.warn,
-        emissive: p.warn,
-        emissiveIntensity: 0.15 + glow * 0.85,
-        roughness: 0.25,
-      }),
-    );
-    res1.position.set(-0.6, 0.48, -1.3);
-    this.world.add(res1);
-
-    const res2 = new T.Mesh(
-      new T.BoxGeometry(1.3, 0.48, 0.62),
-      new T.MeshStandardMaterial({
-        color: res.atMaxPower ? p.done : p.accent,
-        emissive: res.atMaxPower ? p.done : p.accent,
-        emissiveIntensity: res.atMaxPower ? 0.9 : 0.25,
-        roughness: 0.25,
-      }),
-    );
-    res2.position.set(1.3, 0.48, -1.3);
-    this.world.add(res2);
-
-    // 流动电子粒子（速度与总电流 I 成正比）
-    this.speed = Math.min(0.65, Math.max(0.06, res.current * 0.14));
-    const eGeo = new T.SphereGeometry(0.11, 12, 10);
-    const eMat = new T.MeshStandardMaterial({
-      color: p.accent,
-      emissive: p.accent,
-      emissiveIntensity: 0.85,
-    });
-    for (let i = 0; i < 14; i++) {
-      const m = new T.Mesh(eGeo, eMat);
-      this.world.add(m);
-      this.electrons.push(m);
-    }
+    const r2Norm = Math.max(0, Math.min(1, r2 / 20));
+    this.ease(this.sliderKnob, "position", [-0.75 + r2Norm * 1.5, 0.82, 1.3]);
 
     this.labels = [
       {
-        pos: new T.Vector3(-2.6, 1.35, 1.45),
-        title: `电源 E=${emf}V`,
-        sub: `内阻 r=${internalR}Ω`,
-        accent: p.accentCss,
+        pos: new T.Vector3(-2.6, 1.2, 0),
+        title: `电源 E = ${emf} V`,
+        sub: `内阻 r = ${internalR} Ω`,
+        accent: p.signalCss,
       },
       {
-        pos: new T.Vector3(-0.9, 1.45, -1.3),
-        title: res.atMaxPower ? `R₁=${r1}Ω · 最大功率!` : `R₁=${r1}Ω`,
-        sub: `输出 ${res.outputPower.toFixed(2)}W`,
-        accent: res.atMaxPower ? p.doneCss : p.warnCss,
-        alert: res.atMaxPower,
+        pos: new T.Vector3(0, 1.45, -1.3),
+        title: `负载 R₁ = ${r1} Ω`,
+        sub: `P = ${res.outputPower.toFixed(2)} W`,
+        accent: res.atMaxPower ? p.doneCss : p.focusCss,
+        level: "primary",
       },
       {
-        pos: new T.Vector3(1.85, 1.45, -1.3),
-        title: `R₂=${r2}Ω`,
-        sub: `总电流 I=${res.current.toFixed(2)}A`,
-        accent: p.accentCss,
+        pos: new T.Vector3(0, 1.15, 1.3),
+        title: `变阻器 R₂ = ${r2} Ω`,
+        sub: `I = ${res.current.toFixed(2)} A`,
+        accent: p.focusCss,
       },
     ];
   }
