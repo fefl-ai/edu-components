@@ -20,12 +20,13 @@ function box(
 ) {
   const m = new T.Mesh(
     new T.BoxGeometry(w, h, d),
-    new T.MeshStandardMaterial({
+    new T.MeshPhysicalMaterial({
       color,
       emissive: color,
-      emissiveIntensity,
-      roughness: 0.28,
-      metalness: 0.22,
+      emissiveIntensity: emissiveIntensity * 0.35,
+      roughness: 0.35,
+      metalness: 0.15,
+      clearcoat: 0.25,
       transparent: opacity < 1,
       opacity,
     }),
@@ -46,12 +47,13 @@ function ball(
 ) {
   const m = new T.Mesh(
     new T.SphereGeometry(r, 18, 14),
-    new T.MeshStandardMaterial({
+    new T.MeshPhysicalMaterial({
       color,
       emissive: color,
-      emissiveIntensity,
-      roughness: 0.2,
-      metalness: 0.15,
+      emissiveIntensity: emissiveIntensity * 0.35,
+      roughness: 0.25,
+      metalness: 0.12,
+      clearcoat: 0.3,
     }),
   );
   m.position.set(x, y, z);
@@ -529,6 +531,10 @@ export function mountIt3DStage(
     theme,
     cameraPos: [0, 5.2, 11.8],
     target: [0, 1.2, 0],
+    views: [
+      { label: "俯视", pos: [0, 10.5, 1.2], target: [0, 0.5, 0] },
+      { label: "正视", pos: [0, 2.0, 11.2], target: [0, 1.2, 0] },
+    ],
     onTick: (sec) => tickBox.fn?.(sec),
   });
   const fn = builder(stage);

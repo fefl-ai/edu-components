@@ -9,13 +9,19 @@ import type { FunctionResult } from "./function.ts";
  * - 极值点以绿环标记。
  */
 export class Function3DStage extends Edu3DStage {
-  constructor(container: HTMLElement, theme: Edu3DTheme = "dark") {
+  constructor(container: HTMLElement, theme: Edu3DTheme = "dark", on2D?: () => void) {
     super(container, {
       theme,
+      on2D,
       cameraPos: [0, 4.2, 8.8],
       target: [0, 1.35, 0],
       gridSize: 16,
       floorRadius: 9,
+      hint: "拖拽旋转 · 切线随参数平滑过渡",
+      views: [
+        { label: "正视", pos: [0, 1.8, 9.5], target: [0, 1.2, 0] },
+        { label: "俯视", pos: [0, 8.5, 1.0], target: [0, 0.5, 0] },
+      ],
     });
   }
 

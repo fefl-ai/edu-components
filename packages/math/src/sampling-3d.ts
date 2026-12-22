@@ -9,13 +9,19 @@ import type { SamplingResult } from "./sampling.ts";
  * - 偏置抽样时，样本柱塔整体向高值偏移并与真实均值明显拉开距离。
  */
 export class Sampling3DStage extends Edu3DStage {
-  constructor(container: HTMLElement, theme: Edu3DTheme = "dark") {
+  constructor(container: HTMLElement, theme: Edu3DTheme = "dark", on2D?: () => void) {
     super(container, {
       theme,
+      on2D,
       cameraPos: [0, 4.9, 9.2],
       target: [0, 1.3, 0],
       gridSize: 16,
       floorRadius: 9,
+      hint: "拖拽旋转 · 观察采样分布收敛",
+      views: [
+        { label: "俯视", pos: [0, 8.5, 1.0], target: [0, 0.5, 0] },
+        { label: "正视", pos: [0, 2.0, 9.2], target: [0, 1.0, 0] },
+      ],
     });
   }
 

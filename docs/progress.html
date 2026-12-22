@@ -105,13 +105,13 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-21T10:26:49.427Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-22T03:36:44.544Z）</div>
     </header>
 
     <div class="summary-grid">
       <div class="stat-card">
         <div class="stat-num">100%</div>
-        <div class="stat-label">总体完成率（75 / 75）</div>
+        <div class="stat-label">总体完成率（84 / 84）</div>
         <div class="bar-track"><div class="bar-fill"></div></div>
       </div>
       <div class="stat-card">
@@ -132,17 +132,17 @@
       <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- main.ts museum-3d.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- packages/core/src/core-3d.ts packages/physics/src/optics-3d.ts packages/physics/src/optics-panel.ts packages/physics/src/circuit-3d.ts packages/tech/src/workflow-3d.ts packages/it/src/scenes-3d.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
     
 
     <div class="controls">
-      <button class="filter-btn is-active" data-filter="all">全部 (75)</button>
+      <button class="filter-btn is-active" data-filter="all">全部 (84)</button>
       <button class="filter-btn" data-filter="active">进行中 (0)</button>
       <button class="filter-btn" data-filter="todo">待办 (0)</button>
-      <button class="filter-btn" data-filter="done">已完成 (75)</button>
+      <button class="filter-btn" data-filter="done">已完成 (84)</button>
       <button class="filter-btn" data-filter="blocked">阻塞 (0)</button>
       <input class="search-input" id="searchInput" type="search" placeholder="搜索编号、组件或知识点..." />
     </div>
@@ -309,7 +309,7 @@
 <section class="cluster">
   <div class="cluster-head">
     <h2>阶段二 · 程序执行与编码族</h2>
-    <span class="cluster-stat">12 / 12 完成</span>
+    <span class="cluster-stat">21 / 21 完成</span>
   </div>
   <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="c01 实现 c 路径搜索台。验收：直达 9、经停 3+4 时选 7，断路明确不可达；非负权校验、边权编辑、松弛步骤和最短路径回溯一致，禁止负权输入；沉淀可编辑节点-边图画布候选视图。 阶段二 · 程序执行与编码族">
   <div class="task-head">
@@ -394,6 +394,69 @@
     <span class="badge badge-done">已完成</span>
   </div>
   <p class="task-text">获客展示与 `0.2.0` 发布（已按品牌竞调调整为轻量浏览站定位）：首页精彩片段轮播/卡片悬停预览、按学段筛选（已完成），移除手动 PPT 链接/嵌入代码拼装，收尾转入阶段 E。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="r1 底座渲染：新色板、环境贴图、阴影、shader 地面、bloom 加自动降级、按需渲染。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">R1</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">底座渲染：新色板、环境贴图、阴影、shader 地面、Bloom 加自动降级、按需渲染。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="r2 弹簧 tween、视角飞行与入场、reduced-motion。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">R2</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">弹簧 tween、视角飞行与入场、reduced-motion。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="r3 dom 标签 v2（引线、避让、级别）和舞台浮层控件。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">R3</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">DOM 标签 v2（引线、避让、级别）和舞台浮层控件。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="r4 交互层：悬停高亮、约束拖拽回写、键盘。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">R4</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">交互层：悬停高亮、约束拖拽回写、键盘。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="r6a optics 标杆场景按设计稿重做（build once + update）。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">R6a</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">optics 标杆场景按设计稿重做（build once + update）。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="r5 其余面板去掉旧的 3d 工具条，改接浮层控件和 2d 切换。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">R5</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">其余面板去掉旧的 3D 工具条，改接浮层控件和 2D 切换。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="r6b circuit、workflow 按设计稿重做。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">R6b</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">circuit、workflow 按设计稿重做。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="r6c kinematics / function / sampling / structure / simpson 迁移。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">R6c</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">kinematics / function / sampling / structure / simpson 迁移。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="r6d it 25 个 builder 改用新工具集。 阶段二 · 程序执行与编码族">
+  <div class="task-head">
+    <span class="task-id">R6d</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">IT 25 个 builder 改用新工具集。</p>
 </article></div>
 </section>
 <section class="cluster">

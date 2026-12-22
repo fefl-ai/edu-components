@@ -22,8 +22,7 @@ export type PhysicsOpticsInput = PhysicsComponentInput<"edu-phy-optics">;
 
 export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
   static styles = [physicsTokensStyles, css`
-    .stage-3d { position: relative; height: clamp(230px, 32vw, 300px); border-radius: 12px; overflow: hidden; border: 1px solid var(--_edu-border); background: var(--_edu-stage); }
-    .stage-3d-hint { position: absolute; left: 10px; top: 8px; padding: 3px 9px; border-radius: 999px; background: var(--_edu-control-bg); border: 1px solid var(--_edu-border); font-size: 11px; color: var(--_edu-muted); pointer-events: none; }
+    .stage-3d { position: relative; height: clamp(280px, 42vw, 440px); border-radius: 16px; overflow: hidden; border: 1px solid var(--_edu-border); background: var(--_edu-stage); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
     .stage-3d-toggle { display: inline-flex; gap: 4px; align-items: center; }
     .stage-3d-toggle button { min-height: 28px; padding: 2px 9px; font-size: 12px; }
     :host([data-classroom]) .stage-3d { height: 220px; }
@@ -216,7 +215,24 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
     if (!host) return;
     if (!this.stage3d) {
       try {
-        this.stage3d = new Optics3DStage(host, themeFromHost(this));
+        this.stage3d = new Optics3DStage(host, themeFromHost(this), {
+          on2D: () => {
+            this.view3d = false;
+          },
+          onObjectDistanceDrag: (cm, final) => {
+            this.dispatchEvent(
+              new CustomEvent("edu-3d-change", {
+                bubbles: true,
+                composed: true,
+                detail: { param: "objectDistance", value: cm, final },
+              }),
+            );
+            this.commit("u", {
+              ...this.snapshot(),
+              params: { ...this.snapshot().params, objectDistance: cm },
+            });
+          },
+        });
       } catch {
         this.webglFailed = true;
         return;
@@ -355,14 +371,9 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
         </div>
 
         ${this.webglFailed ? "" : html`
-          <div class="bar" style="justify-content:flex-end;gap:6px">
-            <div class="stage-3d-toggle">
-              <button aria-pressed=${this.view3d} @click=${() => { this.view3d = true; }}>3D 视图</button>
-              <button aria-pressed=${!this.view3d} @click=${() => { this.view3d = false; }}>2D 视图</button>
-              ${this.view3d ? html`<button @click=${() => this.stage3d?.resetCamera()}>复位视角</button>` : ""}
-            </div>
-          </div>
-          ${this.view3d ? html`<div class="stage-3d"><div data-edu-3d style="width:100%;height:100%"></div><span class="stage-3d-hint">3D 交互 · 拖拽旋转 · 滚轮缩放</span></div>` : ""}
+          ${this.view3d
+            ? html`<div class="stage-3d"><div data-edu-3d style="width:100%;height:100%"></div></div>`
+            : html`<div class="bar" style="justify-content:flex-end;gap:6px"><div class="stage-3d-toggle"><button @click=${() => { this.view3d = true; }}>3D 视图</button></div></div>`}
         `}
         <div class="stage" style=${this.view3d && !this.webglFailed ? "display:none" : ""}>
           <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="薄凸透镜成像光路图">

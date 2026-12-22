@@ -120,6 +120,20 @@
 - [x] UX03 共享 3D 舞台底座与数学/物理/通用技术 100% 3D 化：新增 `packages/core/src/core-3d.ts`（`Edu3DStage`），同步至 4 个包；完成 `sampling-3d`、`function-3d`、`kinematics-3d`、`circuit-3d`、`optics-3d`、`structure-3d`、`workflow-3d` 共 7 个 3D 舞台与 2D/3D 一键切换。
 - [x] UX04 信息科技包（`packages/it`）剩余 25 件 2D 组件 3D 化：新增独立子路径 `packages/it/src/scenes-3d.ts`（`@cleverfengliang/it/scenes-3d`），基于 `Edu3DStage` 为全部 25 件 2D 组件提供专属 3D 动效与交互，在展示站按需动态加载并保持 2D 宿主零 Three.js 依赖。
 
+## 阶段 J：3D 舞台 v2 重构（[设计规格](specs/3d-v2.md)）
+
+阶段目标：把 3D 从“能转的模型”升级为“精密教具”：两套主题（深色默认 / 浅色教科书）、材质分级、环境光与阴影、Bloom、DOM 标签、弹簧 tween、直接操控与视角预设。先做底座和 optics 标杆，确认后再批量迁移。
+
+- [x] R1 底座渲染：新色板、环境贴图、阴影、shader 地面、Bloom 加自动降级、按需渲染。
+- [x] R2 弹簧 tween、视角飞行与入场、reduced-motion。
+- [x] R3 DOM 标签 v2（引线、避让、级别）和舞台浮层控件。
+- [x] R4 交互层：悬停高亮、约束拖拽回写、键盘。
+- [x] R6a optics 标杆场景按设计稿重做（build once + update）。
+- [x] R5 其余面板去掉旧的 3D 工具条，改接浮层控件和 2D 切换。
+- [x] R6b circuit、workflow 按设计稿重做。
+- [x] R6c kinematics / function / sampling / structure / simpson 迁移。
+- [x] R6d IT 25 个 builder 改用新工具集。
+
 ## 交接历史
 
 - 2026-12-21 · 3D 美术馆展台居中交互弹窗与程序化 PBR 贴图完成。点击展台后在屏幕中央弹出大尺寸毛玻璃 `#museum-modal`（移出 `#museum-home` 层叠上下文以高于顶部切换栏），弹窗内直接挂载真实可交互组件（数学/物理/技术 8 件与 `edu-sorter` 为完整组件，其余 IT 展品为大尺寸 `mountIt3DStage` 3D 互动舞台），支持 `关闭 ×` / `Esc` / 遮罩关闭并自动释放 WebGL；同时为 [museum-3d.ts](../museum-3d.ts) 新增 6 套离线程序化 PBR 纹理（拉丝金属、PCB 电路板、玻璃刻度、传送带防滑纹、碳纤维斜纹、大理石展台纹）。已实拍确认零报错渲染。

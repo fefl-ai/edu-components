@@ -8,13 +8,19 @@ import type { StructureResult } from "./structure.ts";
  * - 左侧横向推力 3D 箭头驱动框架倾斜/剪切变形，直观对比两种结构刚度。
  */
 export class Structure3DStage extends Edu3DStage {
-  constructor(container: HTMLElement, theme: Edu3DTheme = "dark") {
+  constructor(container: HTMLElement, theme: Edu3DTheme = "dark", on2D?: () => void) {
     super(container, {
       theme,
+      on2D,
       cameraPos: [0, 3.8, 8.8],
       target: [0, 1.5, 0],
       gridSize: 16,
       floorRadius: 9,
+      hint: "拖拽旋转 · 观察桁架受力形变",
+      views: [
+        { label: "正视", pos: [0, 1.6, 8.8], target: [0, 1.1, 0] },
+        { label: "俯视", pos: [0, 8.0, 1.0], target: [0, 0.5, 0] },
+      ],
     });
   }
 
