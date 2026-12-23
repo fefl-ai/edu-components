@@ -20,6 +20,22 @@ try {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(server.resolvedUrls.local[0]);
+  assert.equal(await page.locator("#mode-sandbox,#mode-corridor,#corridor-canvas").count(),0);
+  const exhibit = page.locator("#museum-canvas canvas");
+  await exhibit.waitFor({timeout:15000});
+  const exhibits = page.locator("[data-exhibit]");
+  assert.equal(await exhibits.count(),13);
+  await page.locator('[data-hall="chemistry"]').click();
+  assert.equal(await exhibits.count(),8);
+  await page.locator("#museum-next").click();
+  const chosen=await page.locator("[data-exhibit][aria-current=true]").getAttribute("data-exhibit");
+  assert.equal(await page.locator("#museum-enter").getAttribute("href"),"#"+chosen);
+  await page.locator("#museum-enter").click();
+  await page.locator("edu-"+chosen).waitFor();
+  await page.locator("#detail a[href='#gallery']").click();
+  await exhibit.waitFor({timeout:15000});
+  assert.equal(await page.locator("#museum-enter").getAttribute("href"),"#"+chosen);
+  await page.locator('[data-hall="all"]').click();
   const open = async (name) => {
     await page.evaluate((id) => (location.hash = id), name);
     await page.locator("edu-" + name).waitFor();
