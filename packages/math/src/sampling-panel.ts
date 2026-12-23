@@ -1,5 +1,3 @@
-import { Sampling3DStage } from "./sampling-3d.ts";
-import { themeFromHost } from "./core-3d.ts";
 import { PlaybackController } from "./core-playback.ts";
 import { withErrorCard } from "./core-error-card.ts";
 import { LitElement, css, html, svg } from "lit";
@@ -26,18 +24,12 @@ export type MathSamplingInput = MathComponentInput<"edu-math-sampling">;
 
 export class MathSamplingPanel extends withErrorCard(LitElement) {
   static styles = [mathTokensStyles, css`
-    .stage-3d { position: relative; height: clamp(280px, 42vw, 440px); border-radius: 16px; overflow: hidden; border: 1px solid var(--_edu-border); background: var(--_edu-stage); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
-    .stage-3d-toggle { display: inline-flex; gap: 4px; align-items: center; }
-    .stage-3d-toggle button { min-height: 28px; padding: 2px 9px; font-size: 12px; }
     label.slider.inactive { opacity: 0.48; }
-    :host([data-classroom]) .stage-3d { height: 220px; }
     :host([data-classroom]) .panel { padding: 10px 12px; gap: 6px; }
     :host([data-classroom]) .metrics { display: none; }
   `];
 
   static properties = {
-    view3d: { state: true },
-    webglFailed: { state: true },
     mode: { type: String },
     populationMean: { state: true },
     biasStrength: { state: true },
@@ -57,11 +49,6 @@ export class MathSamplingPanel extends withErrorCard(LitElement) {
 
   private source: MathSamplingInput | null = null;
   private seq = 0;
-  private stage3d?: Sampling3DStage;
-  private themeObs?: MutationObserver;
-  private lastRes?: ReturnType<typeof simulateSampling>;
-  declare view3d: boolean;
-  declare webglFailed: boolean;
   private playback = new PlaybackController(this, {
     tick: () => {
       if (this.frame >= this.sampleSize - 1) return false;
@@ -215,43 +202,8 @@ export class MathSamplingPanel extends withErrorCard(LitElement) {
     });
   }
 
-  private sync3D() {
-    if (!this.view3d || this.webglFailed) {
-      this.stage3d?.dispose();
-      this.stage3d = undefined;
-      return;
-    }
-    const host = this.renderRoot.querySelector("[data-edu-3d]") as HTMLElement | null;
-    if (!host) return;
-    if (!this.stage3d) {
-      try {
-        this.stage3d = new Sampling3DStage(host, themeFromHost(this), () => { this.view3d = false; });
-      } catch {
-        this.webglFailed = true;
-        return;
-      }
-    }
-    if (this.lastRes) {
-      this.stage3d.setData(this.lastRes, this.policy, this.frame);
-    }
-  }
-
-  protected firstUpdated() {
-    this.themeObs = new MutationObserver(() => this.stage3d?.setTheme(themeFromHost(this)));
-    this.themeObs.observe(this, { attributes: true, attributeFilter: ["theme"] });
-    this.sync3D();
-  }
-
-  protected updated() {
-    this.sync3D();
-  }
-
   dispose() {
     this.pause();
-    this.themeObs?.disconnect();
-    this.themeObs = undefined;
-    this.stage3d?.dispose();
-    this.stage3d = undefined;
   }
 
   disconnectedCallback() {
@@ -260,7 +212,7 @@ export class MathSamplingPanel extends withErrorCard(LitElement) {
   }
 
   render() {
-    const res = this.lastRes = simulateSampling({
+    const res = simulateSampling({
       populationMean: this.populationMean,
       biasStrength: this.biasStrength,
       sampleSize: this.sampleSize,
@@ -400,10 +352,7 @@ export class MathSamplingPanel extends withErrorCard(LitElement) {
           </label>
         </div>
 
-        ${this.webglFailed ? "" : html`
-          ${this.view3d ? html`<div class="stage-3d"><div data-edu-3d style="width:100%;height:100%"></div></div>` : html`<div class="bar" style="justify-content:flex-end;gap:6px"><div class="stage-3d-toggle"><button @click=${() => { this.view3d = true; }}>3D 视图</button></div></div>`}
-        `}
-        <div class="stage" style=${this.view3d && !this.webglFailed ? "display:none" : ""}>
+        <div class="stage">
           <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="样本累计均值收敛图">
             ${svg`
               <rect x=${padL} y=${padT} width=${Math.max(0, smallEnd - padL)} height=${plotH} fill="var(--_edu-warn-soft)" />

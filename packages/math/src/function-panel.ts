@@ -1,5 +1,3 @@
-import { Function3DStage } from "./function-3d.ts";
-import { themeFromHost } from "./core-3d.ts";
 import { PlaybackController } from "./core-playback.ts";
 import { withErrorCard } from "./core-error-card.ts";
 import { LitElement, css, html, svg } from "lit";
@@ -25,17 +23,11 @@ export type MathFunctionInput = MathComponentInput<"edu-math-function">;
 
 export class MathFunctionPanel extends withErrorCard(LitElement) {
   static styles = [mathTokensStyles, css`
-    .stage-3d { position: relative; height: clamp(280px, 42vw, 440px); border-radius: 16px; overflow: hidden; border: 1px solid var(--_edu-border); background: var(--_edu-stage); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
-    .stage-3d-toggle { display: inline-flex; gap: 4px; align-items: center; }
-    .stage-3d-toggle button { min-height: 28px; padding: 2px 9px; font-size: 12px; }
-    :host([data-classroom]) .stage-3d { height: 220px; }
     :host([data-classroom]) .panel { padding: 10px 12px; gap: 6px; }
     :host([data-classroom]) .metrics { display: none; }
   `];
 
   static properties = {
-    view3d: { state: true },
-    webglFailed: { state: true },
     mode: { type: String },
     kind: { state: true },
     a: { state: true },
@@ -59,11 +51,6 @@ export class MathFunctionPanel extends withErrorCard(LitElement) {
 
   private source: MathFunctionInput | null = null;
   private seq = 0;
-  private stage3d?: Function3DStage;
-  private themeObs?: MutationObserver;
-  private lastRes?: ReturnType<typeof evaluateFunction>;
-  declare view3d: boolean;
-  declare webglFailed: boolean;
   private playback = new PlaybackController(this, {
     tick: () => {
       if (this.frame >= 100) return false;
@@ -243,43 +230,8 @@ export class MathFunctionPanel extends withErrorCard(LitElement) {
     });
   }
 
-  private sync3D() {
-    if (!this.view3d || this.webglFailed) {
-      this.stage3d?.dispose();
-      this.stage3d = undefined;
-      return;
-    }
-    const host = this.renderRoot.querySelector("[data-edu-3d]") as HTMLElement | null;
-    if (!host) return;
-    if (!this.stage3d) {
-      try {
-        this.stage3d = new Function3DStage(host, themeFromHost(this), () => { this.view3d = false; });
-      } catch {
-        this.webglFailed = true;
-        return;
-      }
-    }
-    if (this.lastRes) {
-      this.stage3d.setData(this.lastRes);
-    }
-  }
-
-  protected firstUpdated() {
-    this.themeObs = new MutationObserver(() => this.stage3d?.setTheme(themeFromHost(this)));
-    this.themeObs.observe(this, { attributes: true, attributeFilter: ["theme"] });
-    this.sync3D();
-  }
-
-  protected updated() {
-    this.sync3D();
-  }
-
   dispose() {
     this.pause();
-    this.themeObs?.disconnect();
-    this.themeObs = undefined;
-    this.stage3d?.dispose();
-    this.stage3d = undefined;
   }
 
   disconnectedCallback() {
@@ -288,7 +240,7 @@ export class MathFunctionPanel extends withErrorCard(LitElement) {
   }
 
   render() {
-    const res = this.lastRes = evaluateFunction({
+    const res = evaluateFunction({
       kind: this.kind,
       a: this.a,
       b: this.b,
@@ -426,10 +378,7 @@ export class MathFunctionPanel extends withErrorCard(LitElement) {
           </label>
         </div>
 
-        ${this.webglFailed ? "" : html`
-          ${this.view3d ? html`<div class="stage-3d"><div data-edu-3d style="width:100%;height:100%"></div></div>` : html`<div class="bar" style="justify-content:flex-end;gap:6px"><div class="stage-3d-toggle"><button @click=${() => { this.view3d = true; }}>3D 视图</button></div></div>`}
-        `}
-        <div class="stage" style=${this.view3d && !this.webglFailed ? "display:none" : ""}>
+        <div class="stage">
           <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="函数图像与切线">
             ${svg`
               <line x1=${pad} y1=${axisY} x2=${w - pad} y2=${axisY} stroke="var(--_edu-stage-grid)" stroke-width="1.5" />

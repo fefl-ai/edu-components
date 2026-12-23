@@ -185,7 +185,9 @@ document.body.append(el);
 - **零配置主题**：仅支持 `theme="dark" | "light" | "projector"` 三档枚举，默认即可直接嵌入课件；不要在宿主侧覆写内部样式。
 - **扩展规范**：新增组件须遵循 `docs/component-standard.md` 并通过 `tests/standard.mjs` 自动检查。
 
-## 3D 立体演示舞台（可选 Three.js）
+## 3D 范围（2026-12-23 必要性评估后）
 
-- 全部 25 件 2D 教学组件已配套专属 Three.js 3D 动画舞台，位于独立子路径 `@cleverfengliang/it/scenes-3d`（调用 `mountIt3DStage(container, tag, theme)`）。
-- 仅在需要 3D 视图时按需动态 `import` 并安装可选依赖 `three@0.180.0`；纯 2D 宿主不引入该子路径即可保持零 Three.js 依赖。
+- 信息科技包仅 `edu-sorter` 提供 3D（机构运动学必须空间核验）。其余 24 件经评估为平面知识，3D 舞台已移除，仅 2D 交互/演示。
+- 子路径 `@cleverfengliang/it/scenes-3d` 保留但 deprecated：`mountIt3DStage` 返回 null、`IT_3D_TAGS` 为空；`normalizeIt3DSnapshot/normalizeIt3DRecords` 仍可用于跨端快照归一。0.3.0 发布说明将标注该语义变化。
+- 物理包 `edu-phy-optics/edu-phy-circuit/edu-phy-kinematics` 与通用技术包 `edu-tech-structure` 保留组件内置 3D（生活化器材/空间关系承载知识）；判据见项目 docs/3d-necessity.md。
+- 纯 2D 宿主依赖树不含 three；仅 sorter 与上述保留件需要 `three@0.180.0`。

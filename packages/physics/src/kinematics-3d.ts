@@ -122,6 +122,22 @@ export class Kinematics3DStage extends Edu3DStage {
 
     // 后方 x-t 立体轨迹墙
     const dur = Math.max(1e-6, res.series[res.series.length - 1]?.t ?? 1);
+    // 背板网格让轨迹读作图表墙而非悬空曲线（抛体误读反例）。
+    const wall = new T.Mesh(
+      new T.PlaneGeometry(8.4, 3.2),
+      new T.MeshStandardMaterial({
+        map: xtGridTexture(
+          new T.Color(p.bgBottom).getStyle(),
+          new T.Color(p.gridLine).getStyle(),
+        ),
+        roughness: 0.7,
+        metalness: 0.05,
+        envMapIntensity: 0.25,
+      }),
+    );
+    wall.position.set(0, 2.0, -1.75);
+    wall.userData.noShadow = true;
+    this.world.add(wall);
     const pts = res.series.map(
       (s) => new T.Vector3((s.t / dur - 0.5) * 7.8, 0.8 + ((s.x - minX) / spanX) * 2.4, -1.6),
     );
@@ -159,4 +175,40 @@ export class Kinematics3DStage extends Edu3DStage {
       },
     ];
   }
+}
+
+let xtGridTex: T.CanvasTexture | null = null;
+let xtGridKey = "";
+function xtGridTexture(base: string, line: string) {
+  const key = base + "|" + line;
+  if (xtGridTex && xtGridKey === key) return xtGridTex;
+  xtGridKey = key;
+  xtGridTex?.dispose();
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 256;
+  const g = canvas.getContext("2d")!;
+  g.fillStyle = base;
+  g.fillRect(0, 0, 512, 256);
+  g.strokeStyle = line;
+  g.globalAlpha = 0.28;
+  g.lineWidth = 1;
+  for (let i = 1; i < 8; i++) {
+    g.beginPath();
+    g.moveTo((512 / 8) * i, 0);
+    g.lineTo((512 / 8) * i, 256);
+    g.stroke();
+  }
+  for (let i = 1; i < 4; i++) {
+    g.beginPath();
+    g.moveTo(0, (256 / 4) * i);
+    g.lineTo(512, (256 / 4) * i);
+    g.stroke();
+  }
+  g.globalAlpha = 0.5;
+  g.strokeRect(1, 1, 510, 254);
+  g.globalAlpha = 1;
+  xtGridTex = new T.CanvasTexture(canvas);
+  xtGridTex.colorSpace = T.SRGBColorSpace;
+  return xtGridTex;
 }

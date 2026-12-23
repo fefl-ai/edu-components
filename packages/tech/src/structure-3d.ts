@@ -96,13 +96,14 @@ export class Structure3DStage extends Edu3DStage {
     super(container, {
       theme,
       on2D,
-      cameraPos: [0, 5.3, 11.3],
-      target: [0, 2.6, 0],
+      cameraPos: [0, 3.4, 7.6],
+      target: [0, 1.7, 0],
+      fov: 36,
       gridSize: 18,
       floorRadius: 10,
       hint: "拖拽旋转 · 看重心力线、支撑面与剪切变形",
       views: [
-        { label: "正视", pos: [0, 2.8, 11.2], target: [0, 2.4, 0] },
+        { label: "正视", pos: [0, 2.0, 7.4], target: [0, 1.6, 0] },
         { label: "俯视", pos: [0, 9.6, 1.2], target: [0, 1.4, 0] },
       ],
     });

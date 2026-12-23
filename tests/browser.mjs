@@ -1,3 +1,4 @@
+import {checkChemDrag} from './chem-drag.mjs';
 import { chromium } from "playwright";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -24,7 +25,9 @@ try {
     await page.locator("edu-" + name).waitFor();
   };
   await page.locator("#jump-catalog").click();
-  assert.equal(await page.locator("#cards a").count(), 34);
+  assert.equal(await page.locator("#cards a").count(), 42);
+  await page.locator(".subject-filters").getByRole("button", { name: "化学" }).click();
+  assert.equal(await page.locator("#cards a").count(),8);
   await page.locator(".subject-filters").getByRole("button", { name: "数学" }).click();
   assert.equal(await page.locator("#cards a").count(), 3);
   await page.locator(".subject-filters").getByRole("button", { name: "通用技术" }).click();
@@ -32,7 +35,7 @@ try {
   await page.locator(".subject-filters").getByRole("button", { name: "物理" }).click();
   assert.equal(await page.locator("#cards a").count(), 3);
   await page.locator(".subject-filters").getByRole("button", { name: "全学科" }).click();
-  assert.equal(await page.locator("#cards a").count(), 34);
+  assert.equal(await page.locator("#cards a").count(), 42);
   await page.getByRole("searchbox").fill("波形观察");
   assert.equal(await page.locator("#cards a").count(), 1);
   await page.locator("#cards a").click();
@@ -408,17 +411,12 @@ try {
 
   await open("knn");
   const knn = page.locator("edu-knn");
-  const board = page.locator("#preview .it-3d-stage");
-  await board.locator("canvas").waitFor();
   await knn.locator("button[data-k='5']").click();
-  await page.waitForFunction(() =>
-    document.querySelector("#preview .it-3d-stage")?.dataset.knnK === "5",
-  );
+  assert.equal(await knn.locator("button[data-k='5']").getAttribute("aria-pressed"), "true");
   await knn.locator("button[data-k='3']").click();
   assert.equal(await knn.locator("[data-knn-prediction]").textContent(), "预测结果：甲");
   assert.equal(await knn.locator("line[data-neighbor-line]").count(), 3);
   await knn.locator("button[data-bias-btn]").click();
-  assert.equal(await board.getAttribute("data-knn-prediction"), "乙");
   assert.equal(await knn.locator("[data-knn-prediction]").textContent(), "预测结果：乙");
   await knn.locator("button[data-bias-btn]").click();
   assert.equal(await knn.locator("[data-knn-prediction]").textContent(), "预测结果：甲");
@@ -436,7 +434,7 @@ try {
       config: {}, data: { samples, query }, state };
     await el.updateComplete;
   });
-  assert.equal(await board.getAttribute("data-knn-k"), "6");
+  assert.equal(await knn.locator("button[data-k='6']").getAttribute("aria-pressed"), "true");
   console.log("knn entry OK");
 
   await open("cleaning");
@@ -736,7 +734,55 @@ try {
   console.log("O03 linked-analysis OK");
 
   const labs = await page.locator("#cards a").evaluateAll(links => links.map(link => link.hash.slice(1)));
-  assert.equal(new Set(labs).size, 34);
+  assert.equal(new Set(labs).size, 42);
+  for(const name of labs.filter(n=>n.startsWith("chem-"))){
+    await open(name);
+    const lab=page.locator("edu-"+name);
+    await lab.locator("canvas[data-ready]").waitFor({timeout:15000});
+    assert.equal(await lab.locator("[data-edu-error]").count(),0,name);
+    await checkChemDrag(page,lab,name);const initial=await lab.evaluate(e=>e.snapshot());
+    const trials=lab.locator("[data-trial]");
+    assert.ok(await trials.count()>=2,name);
+    await trials.nth(1).click();
+    const changed=await lab.evaluate(e=>e.snapshot());
+    assert.equal(changed.progress,initial.progress,name);
+    assert.notDeepEqual(changed.params,initial.params,name);
+    const readings=lab.locator("[data-readings]");
+    assert.doesNotMatch(await readings.innerText(),/NaN|undefined|Infinity/,name);
+    await lab.locator("[data-restore]").click();
+    assert.deepEqual(await lab.evaluate(e=>e.snapshot()),initial,name);
+    if(name==="chem-water-electrolysis"){
+      const canvas=lab.locator("canvas[data-ready]");
+      await canvas.scrollIntoViewIfNeeded();
+      const box=await canvas.boundingBox();
+      await canvas.click({position:{x:box.width*.5,y:box.height*.185}});
+      assert.equal(await lab.evaluate(e=>e.snapshot().params.polarity),1);
+      await lab.evaluate(el=>{const parent=el.parentElement;el.remove();parent.append(el)});
+      await canvas.waitFor();
+    }
+    const check=await lab.evaluate(async e=>{
+      const get=()=>e.shadowRoot.querySelector('output').textContent;
+      e.seek(0);await e.updateComplete;
+      const start=get();
+      e.seek(2);await e.updateComplete;
+      const end=get();
+      const state=e.snapshot();
+      const input={version:1,id:'demo',kind:e.localName,data:{}};
+      e.input={...input,state};
+      let intent;
+      e.addEventListener('edu:intent',event=>intent=event.detail.payload,{once:true});
+      e.seek(0);
+      const controlled=e.frame===2&&intent.frame===0;
+      e.input={...input,data:{unknown:1}};
+      await e.updateComplete;
+      const error=!!e.shadowRoot.querySelector('[data-edu-error]');
+      e.input=input;
+      return [!!start,!!end,controlled,error];
+    });
+    assert.deepEqual(check,[true,true,true,true],name);
+    await lab.locator("button").getByText("重置",{exact:true}).click();
+    assert.equal(await lab.evaluate(e=>e.mode),"interactive");
+  }
   for (const width of [375, 390, 768, 1280, 1366, 1920]) {
     await page.setViewportSize({ width, height: 720 });
     for (const name of labs) {
