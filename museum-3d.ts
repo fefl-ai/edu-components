@@ -175,7 +175,7 @@ function addBox(g: T.Group, w: number, h: number, d: number, color: number, x: n
 }
 
 function addBall(g: T.Group, r: number, color: number, x: number, y: number, z: number, ei = 0.5) {
-  const m = new T.Mesh(new T.SphereGeometry(r, 14, 12), matStd(color, color, ei, 0.2, 0.15));
+  const m = new T.Mesh(new T.SphereGeometry(r, 14, 12), matStd(color, color, ei, 0.28, 0.15));
   m.position.set(x, y, z);
   g.add(m);
   return m;
@@ -203,11 +203,11 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     pos: [-4.2, -9.5],
     build: (g, c) => {
       const tx = getTex();
-      const c1 = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.38, 24, 1, true), new T.MeshPhysicalMaterial({ color: c, map: tx.graduated, transparent: true, opacity: 0.72, roughness: 0.08, side: T.DoubleSide }));
+      const c1 = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.38, 24, 1, true), new T.MeshPhysicalMaterial({ color: c, map: tx.graduated, transparent: true, opacity: 0.72, roughness: 0.3, specularIntensity: 0.15, depthWrite: false, side: T.DoubleSide }));
       c1.position.set(-0.48, 0.22, -0.15);
-      const c2 = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.95, 24, 1, true), new T.MeshPhysicalMaterial({ color: 0xf59e0b, map: tx.graduated, transparent: true, opacity: 0.72, roughness: 0.08, side: T.DoubleSide }));
+      const c2 = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.95, 24, 1, true), new T.MeshPhysicalMaterial({ color: 0xf59e0b, map: tx.graduated, transparent: true, opacity: 0.72, roughness: 0.3, specularIntensity: 0.15, depthWrite: false, side: T.DoubleSide }));
       c2.position.set(-0.08, 0.5, -0.15);
-      const c3 = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.72, 24, 1, true), new T.MeshPhysicalMaterial({ color: 0xef4444, map: tx.graduated, transparent: true, opacity: 0.68, roughness: 0.08, side: T.DoubleSide }));
+      const c3 = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.72, 24, 1, true), new T.MeshPhysicalMaterial({ color: 0xef4444, map: tx.graduated, transparent: true, opacity: 0.68, roughness: 0.3, specularIntensity: 0.15, depthWrite: false, side: T.DoubleSide }));
       c3.position.set(0.38, 0.38, 0.12);
       g.add(c1, c2, c3);
       const balls: T.Mesh[] = [];
@@ -307,7 +307,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
       const rail = new T.Mesh(new T.BoxGeometry(1.38, 0.08, 0.4), matTex(tx.belt, 0xffffff, 0.45, 0.35));
       rail.position.y = 0.14;
       g.add(rail);
-      const car = new T.Mesh(new T.BoxGeometry(0.3, 0.16, 0.24), matTex(tx.brushedMetal, c, 0.24, 0.72, c, 0.32));
+      const car = new T.Mesh(new T.BoxGeometry(0.3, 0.16, 0.24), matTex(tx.brushedMetal, c, 0.28, 0.72, c, 0.32));
       car.position.set(0, 0.26, 0);
       g.add(car);
       return (sec) => { car.position.x = Math.sin(sec * 1.4) * 0.52; };
@@ -325,7 +325,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     build: (g, c) => {
       const tx = getTex();
       const hub = new T.Vector3(0, 0.45, 0);
-      const router = new T.Mesh(new T.BoxGeometry(0.32, 0.2, 0.32), matTex(tx.brushedMetal, 0x0ea5e9, 0.24, 0.78, 0x0ea5e9, 0.35));
+      const router = new T.Mesh(new T.BoxGeometry(0.32, 0.2, 0.32), matTex(tx.brushedMetal, 0x0ea5e9, 0.28, 0.78, 0x0ea5e9, 0.35));
       router.position.set(0, 0.45, 0);
       g.add(router);
       const nodes = [new T.Vector3(-0.55, 0.42, -0.35), new T.Vector3(0.55, 0.42, -0.35), new T.Vector3(-0.55, 0.42, 0.35), new T.Vector3(0.55, 0.42, 0.35)];
@@ -388,7 +388,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
       const conv = new T.Mesh(new T.BoxGeometry(1.32, 0.12, 0.48), matTex(tx.belt, 0xffffff, 0.5, 0.3));
       conv.position.set(0, 0.2, 0);
       g.add(conv);
-      const arm = new T.Mesh(new T.BoxGeometry(0.24, 0.58, 0.14), matTex(tx.brushedMetal, c, 0.24, 0.75, c, 0.28));
+      const arm = new T.Mesh(new T.BoxGeometry(0.24, 0.58, 0.14), matTex(tx.brushedMetal, c, 0.28, 0.75, c, 0.28));
       arm.position.set(0, 0.46, -0.18);
       g.add(arm);
       const box = new T.Mesh(new T.BoxGeometry(0.24, 0.24, 0.24), matTex(tx.carbon, 0xf59e0b, 0.32, 0.45, 0xf59e0b, 0.32));
@@ -439,7 +439,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
       const lock = new T.Mesh(new T.BoxGeometry(0.48, 0.48, 0.36), matTex(tx.carbon, 0x10b981, 0.3, 0.6, 0x10b981, 0.35));
       lock.position.set(0, 0.36, 0);
       g.add(lock);
-      const shackle = new T.Mesh(new T.TorusGeometry(0.16, 0.045, 10, 24, Math.PI), matTex(tx.brushedMetal, c, 0.2, 0.85, c, 0.35));
+      const shackle = new T.Mesh(new T.TorusGeometry(0.16, 0.045, 10, 24, Math.PI), matTex(tx.brushedMetal, c, 0.3, 0.85, c, 0.35));
       shackle.position.set(0, 0.62, 0);
       g.add(shackle);
     },
@@ -510,6 +510,7 @@ export class ScienceMuseum3D {
   private targetYaw: number | null = null;
   private targetPitch: number | null = null;
   private dragging = false;
+  private dragPointerId: number | null = null;
   private dragMoved = 0;
   private lastX = 0;
   private lastY = 0;
@@ -537,14 +538,23 @@ export class ScienceMuseum3D {
     this.renderer.setSize(width, height);
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.28;
-    this.renderer.domElement.style.cssText = "display:block;width:100%;height:100%;cursor:grab;";
+    this.renderer.domElement.style.cssText = "display:block;width:100%;height:100%;cursor:grab;touch-action:none;";
     container.appendChild(this.renderer.domElement);
 
     // 真实 PBR 金属/玻璃环境反射贴图（无需外部 HDR，100% 离线）
     this.pmrem = new T.PMREMGenerator(this.renderer);
-    this.envRT = this.pmrem.fromScene(new RoomEnvironment(), 0.04);
+    const room = new RoomEnvironment();
+    this.envRT = this.pmrem.fromScene(room, 0.04);
+    room.traverse((obj) => {
+      const mesh = obj as T.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry?.dispose();
+      const mat = mesh.material;
+      if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+      else mat?.dispose();
+    });
     this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = 0.85;
+    this.scene.environmentIntensity = 0.42;
 
     this.overlay = document.createElement("canvas");
     this.overlay.width = Math.round(width * dpr);
@@ -587,7 +597,7 @@ export class ScienceMuseum3D {
     roughCanvas.width = size;
     roughCanvas.height = size;
     const r = roughCanvas.getContext("2d")!;
-    r.fillStyle = "rgb(78,78,78)";
+    r.fillStyle = "rgb(156,156,156)";
     r.fillRect(0, 0, size, size);
 
     // 细腻水磨石矿粒
@@ -600,7 +610,7 @@ export class ScienceMuseum3D {
       c.beginPath();
       c.arc(x, y, rad, 0, Math.PI * 2);
       c.fill();
-      const rv = 55 + (i % 70);
+      const rv = 126 + (i % 68);
       r.fillStyle = `rgb(${rv},${rv},${rv})`;
       r.fillRect(x, y, 2, 2);
     }
@@ -637,14 +647,19 @@ export class ScienceMuseum3D {
 
     // 高级水磨石反射地面
     const { map, roughnessMap } = this.createFloorTextures();
+    const floorMat = new T.MeshStandardMaterial({
+      map,
+      roughnessMap,
+      roughness: 0.76,
+      metalness: 0.18,
+    });
+    floorMat.addEventListener("dispose", () => {
+      map.dispose();
+      roughnessMap.dispose();
+    });
     const floor = new T.Mesh(
       new T.CylinderGeometry(18.2, 18.2, 0.24, 72),
-      new T.MeshStandardMaterial({
-        map,
-        roughnessMap,
-        roughness: 0.36,
-        metalness: 0.58,
-      }),
+      floorMat,
     );
     floor.position.y = -0.12;
     this.scene.add(floor);
@@ -652,8 +667,8 @@ export class ScienceMuseum3D {
     // 地面拉丝黄铜同心导览环与十字动线
     const brassMat = new T.MeshStandardMaterial({
       color: 0xd4b476,
-      roughness: 0.24,
-      metalness: 0.92,
+      roughness: 0.36,
+      metalness: 0.9,
     });
     [3.8, 7.6, 14.8].forEach((radius) => {
       const ring = new T.Mesh(new T.TorusGeometry(radius, 0.032, 10, 96), brassMat);
@@ -711,8 +726,8 @@ export class ScienceMuseum3D {
       new T.MeshStandardMaterial({
         color: 0xe0f2fe,
         emissive: 0x5eead4,
-        emissiveIntensity: 0.85,
-        roughness: 0.15,
+        emissiveIntensity: 0.72,
+        roughness: 0.32,
       }),
     );
     oculus.rotation.x = Math.PI / 2;
@@ -771,18 +786,18 @@ export class ScienceMuseum3D {
   private buildCenterSculpture() {
     const brassMat = new T.MeshStandardMaterial({
       color: 0xd4b476,
-      roughness: 0.22,
-      metalness: 0.94,
+      roughness: 0.36,
+      metalness: 0.9,
     });
     // 三层台阶大理石展座 + 黄铜饰边
     const step1 = new T.Mesh(
       new T.CylinderGeometry(2.1, 2.25, 0.22, 48),
-      new T.MeshStandardMaterial({ color: 0x101827, roughness: 0.22, metalness: 0.6 }),
+      new T.MeshStandardMaterial({ color: 0x101827, roughness: 0.44, metalness: 0.3 }),
     );
     step1.position.y = 0.11;
     const step2 = new T.Mesh(
       new T.CylinderGeometry(1.55, 1.72, 0.42, 48),
-      new T.MeshStandardMaterial({ color: 0x142036, roughness: 0.2, metalness: 0.55 }),
+      new T.MeshStandardMaterial({ color: 0x142036, roughness: 0.42, metalness: 0.26 }),
     );
     step2.position.y = 0.43;
     const brassTrim = new T.Mesh(new T.TorusGeometry(1.58, 0.04, 12, 64), brassMat);
@@ -795,10 +810,10 @@ export class ScienceMuseum3D {
       new T.TorusKnotGeometry(0.66, 0.16, 128, 24, 2, 3),
       new T.MeshPhysicalMaterial({
         color: 0x5eead4,
-        metalness: 0.28,
-        roughness: 0.06,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.05,
+        metalness: 0.2,
+        roughness: 0.3,
+        clearcoat: 0.18,
+        clearcoatRoughness: 0.32,
         emissive: 0x0d9488,
         emissiveIntensity: 0.35,
       }),
@@ -812,7 +827,7 @@ export class ScienceMuseum3D {
         new T.TorusGeometry(1.26 + i * 0.26, 0.026, 12, 80),
         new T.MeshStandardMaterial({
           color: c,
-          roughness: 0.2,
+          roughness: 0.32,
           metalness: 0.9,
           emissive: c,
           emissiveIntensity: 0.25,
@@ -829,8 +844,8 @@ export class ScienceMuseum3D {
   private buildExhibits() {
     const brassMat = new T.MeshStandardMaterial({
       color: 0xd4b476,
-      roughness: 0.24,
-      metalness: 0.92,
+      roughness: 0.36,
+      metalness: 0.9,
     });
     for (const ex of MUSEUM_EXHIBITS) {
       const color = SUBJECT_COLOR[ex.subject];
@@ -846,7 +861,7 @@ export class ScienceMuseum3D {
       baseFoot.position.y = 0.07;
       const pedestal = new T.Mesh(
         new T.CylinderGeometry(0.95, 1.05, 0.92, 32),
-        matTex(getTex().marble, 0xffffff, 0.22, 0.55),
+        matTex(getTex().marble, 0xffffff, 0.44, 0.3),
       );
       pedestal.position.y = 0.6;
       const topCap = new T.Mesh(
@@ -871,10 +886,12 @@ export class ScienceMuseum3D {
         new T.MeshPhysicalMaterial({
           color: 0xffffff,
           transparent: true,
-          opacity: 0.11,
-          roughness: 0.04,
-          metalness: 0.08,
-          clearcoat: 1.0,
+          opacity: 0.12,
+          roughness: 0.3,
+          metalness: 0,
+          clearcoat: 0.12,
+          clearcoatRoughness: 0.4,
+          specularIntensity: 0.2,
           side: T.DoubleSide,
           depthWrite: false,
         }),
@@ -924,62 +941,121 @@ export class ScienceMuseum3D {
     this.overlay.height = Math.round(height * dpr);
   }
 
+  private clearCameraTarget() {
+    this.targetPos = null;
+    this.targetYaw = null;
+    this.targetPitch = null;
+  }
+
+  private endPointerDrag() {
+    const dom = this.renderer.domElement;
+    if (this.dragPointerId !== null && dom.hasPointerCapture?.(this.dragPointerId)) {
+      dom.releasePointerCapture(this.dragPointerId);
+    }
+    this.dragging = false;
+    this.dragPointerId = null;
+    this.dragMoved = 0;
+    dom.style.cursor = "grab";
+  }
+
   private onKeyDown = (e: KeyboardEvent) => {
-    this.keys.add(e.key.toLowerCase());
+    if (this.disposed || e.defaultPrevented) return;
+    const target = e.target instanceof Element ? e.target : null;
+    const editing = target?.closest("input, textarea, select, [contenteditable='true']");
+    const dialogOpen = document.querySelector('[role="dialog"][aria-modal="true"]:not([hidden])');
+    if (editing || dialogOpen) {
+      this.keys.clear();
+      return;
+    }
+    const key = e.key.toLowerCase();
+    if (!["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) return;
+    e.preventDefault();
+    this.clearCameraTarget();
+    this.keys.add(key);
   };
+
   private onKeyUp = (e: KeyboardEvent) => {
     this.keys.delete(e.key.toLowerCase());
+  };
+
+  private onWindowBlur = () => {
+    this.keys.clear();
+    this.endPointerDrag();
+  };
+
+  private onVisibilityChange = () => {
+    if (document.hidden) this.onWindowBlur();
+  };
+
+  private onPointerDown = (e: PointerEvent) => {
+    if (this.disposed || this.dragging || (e.pointerType === "mouse" && e.button !== 0)) return;
+    this.clearCameraTarget();
+    this.dragging = true;
+    this.dragPointerId = e.pointerId;
+    this.dragMoved = 0;
+    this.lastX = e.clientX;
+    this.lastY = e.clientY;
+    this.renderer.domElement.setPointerCapture?.(e.pointerId);
+    this.renderer.domElement.style.cursor = "grabbing";
+  };
+
+  private onPointerMove = (e: PointerEvent) => {
+    if (!this.dragging || e.pointerId !== this.dragPointerId) return;
+    const dx = e.clientX - this.lastX;
+    const dy = e.clientY - this.lastY;
+    this.dragMoved += Math.abs(dx) + Math.abs(dy);
+    this.lastX = e.clientX;
+    this.lastY = e.clientY;
+    this.yaw = Math.atan2(Math.sin(this.yaw - dx * 0.0045), Math.cos(this.yaw - dx * 0.0045));
+    this.pitch = Math.max(-0.65, Math.min(0.45, this.pitch - dy * 0.0035));
+  };
+
+  private onPointerUp = (e: PointerEvent) => {
+    if (!this.dragging || e.pointerId !== this.dragPointerId) return;
+    const dom = this.renderer.domElement;
+    const rect = dom.getBoundingClientRect();
+    const inside =
+      e.clientX >= rect.left &&
+      e.clientX <= rect.right &&
+      e.clientY >= rect.top &&
+      e.clientY <= rect.bottom;
+    const shouldPick = this.dragMoved < 6 && inside;
+    this.endPointerDrag();
+    if (!shouldPick) return;
+    this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const hit = this.raycaster.intersectObjects(this.pickables.map((p) => p.mesh), false)[0];
+    if (hit) {
+      const found = this.pickables.find((p) => p.mesh === hit.object);
+      if (found) this.focusExhibit(found.exhibit);
+    }
+  };
+
+  private onPointerCancel = (e: PointerEvent) => {
+    if (!this.dragging || e.pointerId !== this.dragPointerId) return;
+    this.endPointerDrag();
+  };
+
+  private onWheel = (e: WheelEvent) => {
+    if (this.disposed) return;
+    e.preventDefault();
+    this.clearCameraTarget();
+    const forward = new T.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    this.pos.addScaledVector(forward, -e.deltaY * 0.008);
+    this.clampPos();
   };
 
   private bindEvents(dom: HTMLCanvasElement) {
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
-
-    dom.addEventListener("pointerdown", (e) => {
-      this.dragging = true;
-      this.dragMoved = 0;
-      this.lastX = e.clientX;
-      this.lastY = e.clientY;
-      this.targetPos = null;
-      dom.style.cursor = "grabbing";
-    });
-    window.addEventListener("pointermove", (e) => {
-      if (!this.dragging) return;
-      const dx = e.clientX - this.lastX;
-      const dy = e.clientY - this.lastY;
-      this.dragMoved += Math.abs(dx) + Math.abs(dy);
-      this.lastX = e.clientX;
-      this.lastY = e.clientY;
-      this.yaw -= dx * 0.0045;
-      this.pitch = Math.max(-0.65, Math.min(0.45, this.pitch - dy * 0.0035));
-    });
-    window.addEventListener("pointerup", (e) => {
-      if (!this.dragging) return;
-      this.dragging = false;
-      dom.style.cursor = "grab";
-      if (this.dragMoved < 6) {
-        const rect = dom.getBoundingClientRect();
-        this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-        this.raycaster.setFromCamera(this.pointer, this.camera);
-        const hit = this.raycaster.intersectObjects(this.pickables.map((p) => p.mesh), false)[0];
-        if (hit) {
-          const found = this.pickables.find((p) => p.mesh === hit.object);
-          if (found) this.focusExhibit(found.exhibit);
-        }
-      }
-    });
-    dom.addEventListener(
-      "wheel",
-      (e) => {
-        e.preventDefault();
-        this.targetPos = null;
-        const forward = new T.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-        this.pos.addScaledVector(forward, -e.deltaY * 0.008);
-        this.clampPos();
-      },
-      { passive: false },
-    );
+    window.addEventListener("blur", this.onWindowBlur);
+    window.addEventListener("pointermove", this.onPointerMove);
+    window.addEventListener("pointerup", this.onPointerUp);
+    window.addEventListener("pointercancel", this.onPointerCancel);
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
+    dom.addEventListener("pointerdown", this.onPointerDown);
+    dom.addEventListener("wheel", this.onWheel, { passive: false });
   }
 
   private clampPos() {
@@ -992,6 +1068,10 @@ export class ScienceMuseum3D {
   }
 
   teleportZone(zone: "center" | "it" | "math" | "physics" | "tech") {
+    if (this.disposed) return;
+    this.keys.clear();
+    this.endPointerDrag();
+    this.clearCameraTarget();
     this.onSelect?.(null);
     if (zone === "center") {
       this.targetPos = new T.Vector3(0, 2.75, 8.8);
@@ -1017,6 +1097,10 @@ export class ScienceMuseum3D {
   }
 
   focusExhibit(ex: MuseumExhibit) {
+    if (this.disposed) return;
+    this.keys.clear();
+    this.endPointerDrag();
+    this.clearCameraTarget();
     const [exX, exZ] = ex.pos;
     const toCenter = new T.Vector3(-exX, 0, -exZ).normalize();
     this.targetPos = new T.Vector3(exX + toCenter.x * 3.1, 2.25, exZ + toCenter.z * 3.1);
@@ -1048,13 +1132,29 @@ export class ScienceMuseum3D {
     if (this.keys.has("a") || this.keys.has("arrowleft")) { this.pos.addScaledVector(right, -speed); moved = true; }
     if (this.keys.has("d") || this.keys.has("arrowright")) { this.pos.addScaledVector(right, speed); moved = true; }
     if (moved) {
-      this.targetPos = null;
+      this.clearCameraTarget();
       this.clampPos();
     } else if (this.targetPos) {
-      this.pos.lerp(this.targetPos, 0.08);
-      if (this.targetYaw !== null) this.yaw += (this.targetYaw - this.yaw) * 0.08;
-      if (this.targetPitch !== null) this.pitch += (this.targetPitch - this.pitch) * 0.08;
-      if (this.pos.distanceTo(this.targetPos) < 0.05) this.targetPos = null;
+      const target = this.targetPos;
+      this.pos.lerp(target, 0.08);
+      const yawDelta =
+        this.targetYaw === null
+          ? null
+          : Math.atan2(
+              Math.sin(this.targetYaw - this.yaw),
+              Math.cos(this.targetYaw - this.yaw),
+            );
+      const pitchDelta = this.targetPitch === null ? null : this.targetPitch - this.pitch;
+      if (yawDelta !== null) {
+        const nextYaw = this.yaw + yawDelta * 0.08;
+        this.yaw = Math.atan2(Math.sin(nextYaw), Math.cos(nextYaw));
+      }
+      if (pitchDelta !== null) this.pitch += pitchDelta * 0.08;
+      const settled =
+        this.pos.distanceTo(target) < 0.05 &&
+        (yawDelta === null || Math.abs(yawDelta) < 0.01) &&
+        (pitchDelta === null || Math.abs(pitchDelta) < 0.01);
+      if (settled) this.clearCameraTarget();
     }
 
     this.camera.position.copy(this.pos);
@@ -1108,13 +1208,24 @@ export class ScienceMuseum3D {
     this.disposed = true;
     cancelAnimationFrame(this.rafId);
     this.ro.disconnect();
+    const dom = this.renderer.domElement;
+    dom.removeEventListener("pointerdown", this.onPointerDown);
+    dom.removeEventListener("wheel", this.onWheel);
+    window.removeEventListener("pointermove", this.onPointerMove);
+    window.removeEventListener("pointerup", this.onPointerUp);
+    window.removeEventListener("pointercancel", this.onPointerCancel);
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
+    window.removeEventListener("blur", this.onWindowBlur);
+    document.removeEventListener("visibilitychange", this.onVisibilityChange);
+    this.keys.clear();
+    this.dragging = false;
+    this.dragPointerId = null;
     this.scene.traverse((obj) => {
-      if ((obj as T.Mesh).isMesh) {
-        const m = obj as T.Mesh;
-        m.geometry?.dispose();
-        const mat = m.material;
+      const drawable = obj as T.Mesh & { isPoints?: boolean };
+      if (drawable.isMesh || drawable.isPoints) {
+        drawable.geometry?.dispose();
+        const mat = drawable.material;
         if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
         else mat?.dispose();
       }
@@ -1122,8 +1233,14 @@ export class ScienceMuseum3D {
     this.envRT?.dispose();
     this.pmrem?.dispose();
     this.renderer.dispose();
-    this.renderer.domElement.remove();
+    this.renderer.forceContextLoss();
+    dom.remove();
     this.overlay.remove();
+    this.ctx = null;
+    this.ticks.length = 0;
+    this.pickables.length = 0;
+    this.centerRings.length = 0;
+    this.onSelect = undefined;
   }
 }
 

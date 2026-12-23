@@ -215,6 +215,32 @@ test("Q", () => {
 });
 
 import { sortingCycle, contact, beam } from "../packages/it/src/sorting.ts";
+test("HF01 分拣臂的指垫中心跟随升降和横移，漏抓时不追箱子", async () => {
+  const { Scene, Vector3 } = await import("three");
+  const { ModelKit } = await import("../packages/it/src/machine-parts.ts");
+  const { buildRobot } = await import("../packages/it/src/machine-robot.ts");
+  const scene = new Scene();
+  const kit = new ModelKit();
+  try {
+    const robot = buildRobot(kit, scene);
+    for (const delay of [2.1, 2.3]) {
+      for (let frame = 0; frame <= 350; frame += 5) {
+        const state = sortingCycle(0.5, delay, frame / 50);
+        robot.draw(state);
+        for (const side of [-1, 1]) {
+          const jaw = scene.getObjectByName(side < 0 ? "gripper-jaw-left" : "gripper-jaw-right");
+          const pad = jaw.localToWorld(new Vector3(0, -0.084, -side * 0.018));
+          assert.ok(Math.abs(pad.x - 1.05) < 1e-6);
+          assert.ok(Math.abs(pad.z - state.z - side * state.gap / 2) < 1e-6);
+          assert.ok(pad.y > state.lift && pad.y < state.lift + 0.14);
+        }
+      }
+    }
+  } finally {
+    kit.dispose();
+  }
+});
+
 test("Q01 光束前缘与控制延迟、停带和错过窗口", () => {
   assert.equal(beam(0, 0.25), null);
   assert.ok(Math.abs(beam(0.5, 0.25) - 0.35) < 1e-9);
@@ -443,6 +469,18 @@ test("N01 近邻分类：三近邻两甲一乙判甲、平票取最近邻、样�
   const grid = knnDecisionGrid(DEFAULT_KNN_SAMPLES, 3, 0, 100, 0, 100, 6, 4);
   assert.equal(grid.length, 24);
   assert.throws(() => classifyKnn(DEFAULT_KNN_SAMPLES, DEFAULT_KNN_QUERY, 99), RangeError);
+});
+
+test("HF01 KNN 实验板两个方向等距，不颠倒水平与竖直邻点的远近", async () => {
+  const { knnToBoardPoint } = await import("../packages/it/src/knn-3d.ts");
+  const origin = knnToBoardPoint({ x: 50, y: 50 });
+  const distance = (x, y) => {
+    const point = knnToBoardPoint({ x, y });
+    return Math.hypot(point.x - origin.x, point.y - origin.y, point.z - origin.z);
+  };
+  assert.ok(distance(60, 50) > 0);
+  assert.ok(Math.abs(distance(60, 50) - distance(50, 60)) < 1e-8);
+  assert.ok(distance(60, 50) < distance(50, 61));
 });
 
 test("K01 记录清洗：缺失填充、去重保留全部来源 ID、前导零对照与脱敏导出不含原值", () => {

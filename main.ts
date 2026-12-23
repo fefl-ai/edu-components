@@ -910,7 +910,10 @@ ${JSON.stringify(input, null, 2)}`;
         return;
       }
       const themeNow = () => (preview.classList.contains("alt") ? "light" : "dark");
-      const stage = mountIt3DStage(stageBox, it.tag, themeNow());
+      const stage =
+        it.name === "knn"
+          ? mountIt3DStage(stageBox, it.tag, themeNow(), component)
+          : mountIt3DStage(stageBox, it.tag, themeNow());
       if (!stage) {
         layoutBar.remove();
         wrap.remove();
@@ -957,8 +960,10 @@ const museumPlaque = el("museum-plaque");
 const museumModal = el("museum-modal");
 const mmBody = el("mm-body");
 let disposeModalContent: (() => void) | undefined;
+let modalSeq = 0;
 
 function closeMuseumModal() {
+  modalSeq++;
   disposeModalContent?.();
   disposeModalContent = undefined;
   mmBody.replaceChildren();
@@ -971,6 +976,7 @@ async function openMuseumModal(
   color: string,
 ) {
   closeMuseumModal();
+  const seq = modalSeq;
   el("mm-card").style.setProperty("--mm-c", color);
   el("mm-badge").textContent = `${label} · <${ex.tag}>`;
   el("mm-title").textContent = ex.title;
@@ -991,13 +997,14 @@ async function openMuseumModal(
     mmBody.textContent = "正在加载三维分拣站…";
     try {
       (await import("./packages/it/src/sorter")).register3D();
+      if (seq !== modalSeq || museumModal.hidden) return;
       const comp = document.createElement("edu-sorter");
       mmBody.replaceChildren(comp);
       disposeModalContent = () => {
         (comp as HTMLElement & { dispose?: () => void }).dispose?.();
       };
     } catch {
-      mmBody.textContent = "三维分拣站加载失败。";
+      if (seq === modalSeq) mmBody.textContent = "三维分拣站加载失败。";
     }
     return;
   }
@@ -1010,10 +1017,11 @@ async function openMuseumModal(
   mmBody.replaceChildren(box, desc);
   try {
     const { mountIt3DStage } = await import("./packages/it/src/scenes-3d.ts");
+    if (seq !== modalSeq || museumModal.hidden) return;
     const stage = mountIt3DStage(box, ex.tag, "dark");
     if (stage) disposeModalContent = () => stage.dispose();
   } catch {
-    box.textContent = "3D 预览需要 WebGL 支持。";
+    if (seq === modalSeq) box.textContent = "3D 预览需要 WebGL 支持。";
   }
 }
 

@@ -5,6 +5,7 @@ import { withErrorCard } from "./core-error-card.ts";
 import { LitElement, css, html, svg } from "lit";
 import { physicsTokensStyles, registerPhysicsElement } from "./tokens.ts";
 import { evaluateOptics } from "./optics.ts";
+import { clamp, screenFocus } from "./optics-geometry.ts";
 import { validatePhysicsInput, type PhysicsComponentInput } from "./contracts.ts";
 
 export interface PhysicsOpticsState {
@@ -15,6 +16,7 @@ export interface PhysicsOpticsState {
     objectDistance: number;
     objectHeight: number;
     occludedHalf: boolean;
+    screenDistance?: number;
   };
 }
 
@@ -38,6 +40,7 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
     objectDistance: { state: true },
     objectHeight: { state: true },
     occludedHalf: { state: true },
+    screenDistance: { state: true },
     frame: { state: true },
   };
 
@@ -46,6 +49,7 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
   declare objectDistance: number;
   declare objectHeight: number;
   declare occludedHalf: boolean;
+  declare screenDistance: number | null;
   declare frame: number;
 
   private source: PhysicsOpticsInput | null = null;
@@ -70,6 +74,7 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
     this.objectDistance = 20;
     this.objectHeight = 4;
     this.occludedHalf = false;
+    this.screenDistance = 20;
     this.frame = 0;
     this.view3d = true;
     this.webglFailed = false;
@@ -105,6 +110,7 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
         objectDistance: this.objectDistance,
         objectHeight: this.objectHeight,
         occludedHalf: this.occludedHalf,
+        screenDistance: this.screenDistance ?? undefined,
       },
     };
   }
@@ -134,6 +140,7 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
     this.objectDistance = p.objectDistance;
     this.objectHeight = p.objectHeight;
     this.occludedHalf = p.occludedHalf;
+    this.screenDistance = p.screenDistance ?? null;
   }
 
   private commit(action: string, next: PhysicsOpticsState) {
@@ -157,6 +164,7 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
     this.objectDistance = next.params.objectDistance;
     this.objectHeight = next.params.objectHeight;
     this.occludedHalf = next.params.occludedHalf;
+    this.screenDistance = next.params.screenDistance ?? null;
     this.emit("change", action, this.snapshot());
   }
 
@@ -171,10 +179,10 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
     const frame = Math.max(0, Math.min(Math.round(n), 2));
     const params =
       frame === 0
-        ? { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false }
+        ? { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false, screenDistance: undefined }
         : frame === 1
-          ? { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: true }
-          : { focalLength: 10, objectDistance: 10, objectHeight: 4, occludedHalf: false };
+          ? { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: true, screenDistance: undefined }
+          : { focalLength: 10, objectDistance: 10, objectHeight: 4, occludedHalf: false, screenDistance: undefined };
     this.commit("seek", { ...this.snapshot(), frame, params });
   }
 
@@ -201,7 +209,7 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
     this.commit("reset", {
       mode: "interactive",
       frame: 0,
-      params: { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false },
+      params: { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false, screenDistance: 20 },
     });
   }
 
@@ -232,6 +240,19 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
               params: { ...this.snapshot().params, objectDistance: cm },
             });
           },
+          onScreenDistanceDrag: (cm, final) => {
+            this.dispatchEvent(
+              new CustomEvent("edu-3d-change", {
+                bubbles: true,
+                composed: true,
+                detail: { param: "screenDistance", value: cm, final },
+              }),
+            );
+            this.commit("screen", {
+              ...this.snapshot(),
+              params: { ...this.snapshot().params, screenDistance: cm },
+            });
+          },
         });
       } catch {
         this.webglFailed = true;
@@ -239,7 +260,14 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
       }
     }
     if (this.lastRes) {
-      this.stage3d.setData(this.lastRes, this.focalLength, this.objectDistance, this.objectHeight, this.occludedHalf);
+      this.stage3d.setData(
+        this.lastRes,
+        this.focalLength,
+        this.objectDistance,
+        this.objectHeight,
+        this.occludedHalf,
+        this.screenDistance ?? undefined,
+      );
     }
   }
 
@@ -273,6 +301,8 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
       objectHeight: this.objectHeight,
       occludedHalf: this.occludedHalf,
     });
+    const focus = screenFocus(res, this.screenDistance ?? undefined);
+    const defocused = res.imageType === "real" && focus.defocusCm > 0.4;
 
     const w = 640;
     const h = 180;
@@ -298,7 +328,7 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
               @click=${() =>
                 this.commit("preset", {
                   ...this.snapshot(),
-                  params: { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false },
+                  params: { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false, screenDistance: 20 },
                 })}
             >
               u=2f 等大实像
@@ -307,7 +337,13 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
               @click=${() =>
                 this.commit("preset", {
                   ...this.snapshot(),
-                  params: { focalLength: 10, objectDistance: 10, objectHeight: 4, occludedHalf: false },
+                  params: {
+                    focalLength: 10,
+                    objectDistance: 10,
+                    objectHeight: 4,
+                    occludedHalf: false,
+                    screenDistance: this.screenDistance ?? 20,
+                  },
                 })}
             >
               u=f 不成像
@@ -316,7 +352,13 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
               @click=${() =>
                 this.commit("preset", {
                   ...this.snapshot(),
-                  params: { focalLength: 10, objectDistance: 6, objectHeight: 4, occludedHalf: false },
+                  params: {
+                    focalLength: 10,
+                    objectDistance: 6,
+                    objectHeight: 4,
+                    occludedHalf: false,
+                    screenDistance: this.screenDistance ?? 20,
+                  },
                 })}
             >
               u&lt;f 放大虚像
@@ -331,6 +373,23 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
                 })}
             >
               遮挡下半个透镜
+            </button>
+            <button
+              data-optics-focus
+              ?disabled=${res.imageType !== "real"}
+              title=${res.imageType === "real" ? "把光屏移到像平面，得到清晰的像" : "虚像与平行光不能呈在光屏上"}
+              @click=${() => {
+                if (res.imageDistance === null) return;
+                this.commit("focus", {
+                  ...this.snapshot(),
+                  params: {
+                    ...this.snapshot().params,
+                    screenDistance: clamp(Math.round(res.imageDistance * 2) / 2, 9, 35),
+                  },
+                });
+              }}
+            >
+              一键找像
             </button>
           </div>
         </div>
@@ -368,6 +427,23 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
             />
             <output>${this.objectDistance} cm</output>
           </label>
+          <label class="slider">
+            <span>光屏位置 v′</span>
+            <input
+              type="range"
+              min="9"
+              max="35"
+              step="0.5"
+              data-optics-screen
+              .value=${String(focus.screenCm)}
+              @input=${(e: Event) =>
+                this.commit("screen", {
+                  ...this.snapshot(),
+                  params: { ...this.snapshot().params, screenDistance: Number((e.target as HTMLInputElement).value) },
+                })}
+            />
+            <output>${focus.screenCm.toFixed(1)} cm</output>
+          </label>
         </div>
 
         ${this.webglFailed ? "" : html`
@@ -383,6 +459,15 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
               ${this.occludedHalf ? svg`<rect x=${cx - 12} y=${cy} width="24" height="68" fill="var(--_edu-err)" opacity="0.55" />` : ""}
               <circle cx=${cx - this.focalLength * pxPerCm} cy=${cy} r="3" fill="var(--_edu-muted)" />
               <circle cx=${cx + this.focalLength * pxPerCm} cy=${cy} r="3" fill="var(--_edu-muted)" />
+              <line
+                x1=${Math.max(24, Math.min(w - 24, cx + focus.screenCm * pxPerCm))}
+                y1=${cy - 70}
+                x2=${Math.max(24, Math.min(w - 24, cx + focus.screenCm * pxPerCm))}
+                y2=${cy + 70}
+                stroke="var(--_edu-muted)"
+                stroke-width="2.5"
+                opacity="0.7"
+              />
               <line x1=${objX} y1=${cy} x2=${objX} y2=${objTopY} stroke="var(--_edu-warn)" stroke-width="3.5" />
               ${
                 imgX !== null && imgTipY !== null
@@ -418,10 +503,21 @@ export class PhysicsOpticsPanel extends withErrorCard(LitElement) {
             <small>相对亮度</small>
             <output>${Math.round(res.brightnessRatio * 100)}%</output>
           </div>
+          <div class="metric">
+            <small>光屏位置 v′</small>
+            <output>${focus.screenCm.toFixed(1)} cm</output>
+          </div>
+          <div class="metric">
+            <small>屏上清晰度</small>
+            <output>${res.imageType === "real" ? `${Math.round(focus.sharpness * 100)}%` : "承接不到像"}</output>
+          </div>
         </div>
 
         <div class=${res.imageType === "none" ? "err" : this.occludedHalf ? "warn" : "status"} data-optics-status>
           <strong>${res.summary}</strong>
+          ${defocused
+            ? html`<div class="hint" data-optics-defocus>光屏不在像平面：拖动光屏或点「一键找像」，观察光斑收拢成清晰的像。</div>`
+            : ""}
         </div>
       </div>
     `;

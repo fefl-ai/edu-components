@@ -658,7 +658,8 @@ export class Edu3DStage {
       this.composer.setPixelRatio(this.dpr());
       this.composer.setSize(width, height);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.bloomPass = new UnrealBloomPass(new T.Vector2(width, height), 0.28, 0.35, 1.05);
+      // 低强度窄半径 bloom：只保留信号微光，避免金属高光被放大成白团。
+      this.bloomPass = new UnrealBloomPass(new T.Vector2(width, height), 0.12, 0.2, 1.15);
       this.composer.addPass(this.bloomPass);
       this.composer.addPass(new OutputPass());
     } else if (!p.bloom && this.composer) {
@@ -705,27 +706,25 @@ export class Edu3DStage {
 
   /** M1 结构件：拉丝金属 */
   matStructure(color = this.palette.structure) {
-    return new T.MeshStandardMaterial({ color, roughness: 0.38, metalness: 0.75 });
+    return new T.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.7, envMapIntensity: 0.4 });
   }
 
   /** M2 实体对象：清漆哑光 */
   matObject(color = this.palette.object, roughness = 0.42) {
-    return new T.MeshPhysicalMaterial({ color, roughness, metalness: 0.05, clearcoat: 0.35, clearcoatRoughness: 0.4 });
+    return new T.MeshPhysicalMaterial({ color, roughness, metalness: 0.05, clearcoat: 0.06, clearcoatRoughness: 0.5, envMapIntensity: 0.35 });
   }
 
-  /** M3 玻璃 */
+  /** M3 玻璃：半透明无折射，任意视角可读（transmission 在软件 WebGL 下产生白色 smear） */
   matGlass(tint = 0xffffff, opacity = 1) {
     return new T.MeshPhysicalMaterial({
       color: tint,
-      roughness: 0.04,
+      roughness: 0.3,
       metalness: 0,
-      transmission: 0.95,
-      ior: 1.5,
-      thickness: 0.35,
-      transparent: opacity < 1,
-      opacity,
-      envMapIntensity: 1.2,
-      specularIntensity: 1,
+      transparent: true,
+      opacity: Math.min(0.35, Math.max(0.18, 0.18 + opacity * 0.15)),
+      envMapIntensity: 0.12,
+      specularIntensity: 0.1,
+      depthWrite: false,
     });
   }
 

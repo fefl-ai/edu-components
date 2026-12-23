@@ -268,6 +268,12 @@ try {
   await open("sorter");
   await page.locator("edu-sorter canvas").waitFor();
   assert.ok(await page.locator("edu-sorter").evaluate((p) => !!p.draw));
+  const gantry = page.locator("#preview edu-sorter");
+  await gantry.getByRole("button", { name: "横移", exact: true }).click();
+  const carried = await gantry.evaluate((el) => el.snapshot());
+  assert.ok(carried.frame > 0);
+  await gantry.getByRole("button", { name: "复位视角" }).click();
+  assert.deepEqual(await gantry.evaluate((el) => el.snapshot()), carried);
   await open("waveform");
   const scope = page.locator("edu-waveform");
   await scope.getByRole("slider", { name: "波形测量游标" }).click();
@@ -402,9 +408,17 @@ try {
 
   await open("knn");
   const knn = page.locator("edu-knn");
+  const board = page.locator("#preview .it-3d-stage");
+  await board.locator("canvas").waitFor();
+  await knn.locator("button[data-k='5']").click();
+  await page.waitForFunction(() =>
+    document.querySelector("#preview .it-3d-stage")?.dataset.knnK === "5",
+  );
+  await knn.locator("button[data-k='3']").click();
   assert.equal(await knn.locator("[data-knn-prediction]").textContent(), "预测结果：甲");
   assert.equal(await knn.locator("line[data-neighbor-line]").count(), 3);
   await knn.locator("button[data-bias-btn]").click();
+  assert.equal(await board.getAttribute("data-knn-prediction"), "乙");
   assert.equal(await knn.locator("[data-knn-prediction]").textContent(), "预测结果：乙");
   await knn.locator("button[data-bias-btn]").click();
   assert.equal(await knn.locator("[data-knn-prediction]").textContent(), "预测结果：甲");
@@ -414,6 +428,15 @@ try {
     await knn.evaluate((el) => el.snapshot().params.samples.find((s) => s.id === "A3").label),
     "乙",
   );
+  await knn.evaluate(async (el) => {
+    const state = el.snapshot();
+    const { samples, query } = state.params;
+    state.params.k = 6;
+    el.input = { version: 1, id: "controlled-board", kind: "edu-knn",
+      config: {}, data: { samples, query }, state };
+    await el.updateComplete;
+  });
+  assert.equal(await board.getAttribute("data-knn-k"), "6");
   console.log("knn entry OK");
 
   await open("cleaning");
@@ -949,16 +972,32 @@ try {
   );
   await page.getByRole("button", { name: "透镜成像与遮挡反例" }).click();
   await page.locator("edu-phy-optics").waitFor();
+  const optics = page.locator("edu-phy-optics");
+  await optics.locator("[data-edu-3d] canvas").first().waitFor();
   await page.locator("#preset-buttons").getByRole("button", { name: "遮挡半透镜反例" }).click();
+  assert.ok(await optics.evaluate((el) => el.stage3d.shutter.visible));
   assert.match(
     await page.locator("edu-phy-optics [data-optics-status]").textContent(),
     /亮度减半为 50%/,
   );
   await page.locator("#preset-buttons").getByRole("button", { name: "焦平面不成像 (u=f)" }).click();
+  assert.equal(await optics.evaluate((el) => el.stage3d.screen.root.visible), true);
+  assert.equal(await optics.evaluate((el) => el.stage3d.screen.image.visible), false);
   assert.match(
     await page.locator("edu-phy-optics [data-optics-status]").textContent(),
     /不成像/,
   );
+  await optics.getByRole("button", { name: "u=2f 等大实像" }).click();
+  await optics.locator("[data-optics-screen]").evaluate((el) => {
+    el.value = "25";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await optics.locator("[data-optics-defocus]").waitFor();
+  assert.ok(await optics.evaluate((el) => el.stage3d.screen.blur.visible));
+  await optics.locator("[data-optics-focus]").click();
+  await optics.locator("[data-optics-defocus]").waitFor({ state: "detached" });
+  assert.equal(await optics.locator("[data-optics-screen]").inputValue(), "20");
+  assert.equal(await optics.evaluate((el) => el.stage3d.screen.blur.visible), false);
   assert.ok(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,

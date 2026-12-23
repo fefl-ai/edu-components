@@ -35,6 +35,36 @@ const BALL_RADIUS = 0.145;
 const SOURCE_RADIUS = 0.72;
 const TANK_RADIUS = 1.05;
 
+function signalStandard(params: T.MeshStandardMaterialParameters) {
+  const mat = new T.MeshStandardMaterial(params);
+  mat.userData.signal = true;
+  return mat;
+}
+
+function buildEtchGeometry(radius: number, height: number): T.BufferGeometry {
+  const points: number[] = [];
+  const r = radius + 0.008;
+  const levels = Math.max(4, Math.min(9, Math.floor(height / 0.32)));
+  const around = 12;
+  for (let level = 1; level <= levels; level++) {
+    const y = 0.14 + ((height - 0.28) * level) / (levels + 1);
+    const halfArc = ((level % 2 === 0 ? 0.1 : 0.055) / Math.max(0.3, radius));
+    for (let i = 0; i < around; i++) {
+      const angle = (i / around) * Math.PI * 2;
+      const a0 = angle - halfArc;
+      const a1 = angle + halfArc;
+      points.push(
+        Math.cos(a0) * r, y, Math.sin(a0) * r,
+        Math.cos(a1) * r, y, Math.sin(a1) * r,
+      );
+    }
+  }
+  points.push(0, 0.16, r, 0, height - 0.14, r);
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position", new T.Float32BufferAttribute(points, 3));
+  return geometry;
+}
+
 const PALETTE = {
   dark: {
     bg: 0x060b16,
@@ -47,6 +77,9 @@ const PALETTE = {
     curedB: 0xf59e0b,
     uncured: 0x3b495e,
     rim: 0x64748b,
+    metal: 0xaab5c0,
+    metalDark: 0x4b5a69,
+    etch: 0xc4d2dd,
     alert: 0xef4444,
     labelBg: "rgba(6, 11, 22, 0.84)",
     labelBorder: "rgba(148, 163, 184, 0.28)",
@@ -67,6 +100,9 @@ const PALETTE = {
     curedB: 0xd97706,
     uncured: 0x94a3b8,
     rim: 0x64748b,
+    metal: 0x8d9ba9,
+    metalDark: 0x465566,
+    etch: 0x34495c,
     alert: 0xdc2626,
     labelBg: "rgba(255, 255, 255, 0.92)",
     labelBorder: "rgba(15, 23, 42, 0.16)",
@@ -87,6 +123,9 @@ const PALETTE = {
     curedB: 0xb45309,
     uncured: 0x64748b,
     rim: 0x0f172a,
+    metal: 0x64748b,
+    metalDark: 0x334155,
+    etch: 0x1e293b,
     alert: 0xb91c1c,
     labelBg: "rgba(255, 255, 255, 0.96)",
     labelBorder: "rgba(15, 23, 42, 0.65)",
@@ -154,9 +193,9 @@ function cylinderHeight(slots: T.Vector3[], minH: number): number {
 
 /**
  * 辛普森悖论 Three.js 3D 舞台：
- * - 后排 4 个玻璃量筒（轻症组 A/B、重症组 A/B），高度直观反映样本量差异；
- * - 前排 2 个合并大缸（总计 A/B），进度 0→1 时量筒倾斜、小球沿 3D 抛物线倾倒汇合；
- * - 顶部 2D overlay canvas 绘制高清中文标注，跟随 3D 相机投影。
+ * - 后排 4 个厚口薄壁量筒带环向蚀刻刻度，高度反映样本量；
+ * - 前排 2 个合并缸配透明漏斗与多道内部导流隔板，实例化小球沿抛物线汇入；
+ * - 比例环、读数标签与 2D 面板共用同一合并结果和动画进度。
  */
 export class Simpson3DStage {
   private renderer: T.WebGLRenderer;
@@ -181,6 +220,7 @@ export class Simpson3DStage {
   private disposed = false;
   private rafId = 0;
   private paradox = false;
+  private lastResult?: SimpsonResult;
   private tankHeights = { a: 1, b: 1, aRate: 0, bRate: 0 };
   private tankPositions = {
     a: new T.Vector3(-1.65, 0, 2.55),
@@ -262,7 +302,8 @@ export class Simpson3DStage {
     if (this.theme === theme) return;
     this.theme = theme;
     this.applyTheme(theme);
-    this.drawLabels();
+    if (this.lastResult) this.setData(this.lastResult);
+    else this.drawLabels();
   }
 
   private applyTheme(theme: SimpsonTheme) {
@@ -284,7 +325,12 @@ export class Simpson3DStage {
       geo.rotateX(-Math.PI / 2);
       this.floorMesh = new T.Mesh(
         geo,
-        new T.MeshStandardMaterial({ color: p.floor, roughness: 0.92, metalness: 0.05 }),
+        new T.MeshStandardMaterial({
+          color: p.floor,
+          roughness: 0.92,
+          metalness: 0.05,
+          envMapIntensity: 0.3,
+        }),
       );
       this.scene.add(this.floorMesh);
     } else {
@@ -297,10 +343,10 @@ export class Simpson3DStage {
       const child = this.world.children[0];
       this.world.remove(child);
       child.traverse((obj) => {
-        if ((obj as T.Mesh).isMesh) {
-          const m = obj as T.Mesh;
-          m.geometry.dispose();
-          const mat = m.material;
+        if ((obj as T.Mesh).isMesh || (obj as T.Line).isLine) {
+          const renderable = obj as T.Mesh | T.Line;
+          renderable.geometry.dispose();
+          const mat = renderable.material;
           if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
           else mat.dispose();
         }
@@ -312,52 +358,154 @@ export class Simpson3DStage {
     this.ballMesh = undefined;
   }
 
+  private glassMaterial(colorHex: number, opacity: number) {
+    return new T.MeshPhysicalMaterial({
+      color: colorHex,
+      roughness: 0.3,
+      metalness: 0,
+      transparent: true,
+      opacity,
+      envMapIntensity: 0.12,
+      specularIntensity: 0.1,
+      depthWrite: false,
+      side: T.DoubleSide,
+    });
+  }
+
+  private brushedMaterial(color = PALETTE[this.theme].metal) {
+    return new T.MeshPhysicalMaterial({
+      color,
+      roughness: 0.44,
+      metalness: 0.56,
+      clearcoat: 0.04,
+      clearcoatRoughness: 0.5,
+      envMapIntensity: 0.34,
+    });
+  }
+
+  private tintedMetal(colorHex: number) {
+    return new T.MeshPhysicalMaterial({
+      color: colorHex,
+      roughness: 0.42,
+      metalness: 0.48,
+      clearcoat: 0.04,
+      clearcoatRoughness: 0.5,
+      envMapIntensity: 0.34,
+      emissive: colorHex,
+      emissiveIntensity: 0.08,
+    });
+  }
+
   private buildGlassCylinder(
     radius: number,
     height: number,
     colorHex: number,
     rimHex: number,
   ): T.Group {
+    const p = PALETTE[this.theme];
     const g = new T.Group();
     const wall = new T.Mesh(
-      new T.CylinderGeometry(radius, radius, height, 32, 1, true),
-      new T.MeshPhysicalMaterial({
-        color: colorHex,
-        transparent: true,
-        opacity: 0.14,
-        roughness: 0.12,
-        metalness: 0.05,
-        side: T.DoubleSide,
-        depthWrite: false,
-      }),
+      new T.CylinderGeometry(radius, radius, height, 36, 1, true),
+      this.glassMaterial(colorHex, 0.22),
     );
     wall.position.y = height / 2;
 
-    const base = new T.Mesh(
-      new T.CylinderGeometry(radius * 1.03, radius * 1.06, 0.12, 32),
-      new T.MeshStandardMaterial({ color: rimHex, roughness: 0.4, metalness: 0.5 }),
+    const lipBand = new T.Mesh(
+      new T.CylinderGeometry(
+        radius * 1.035,
+        radius * 1.035,
+        0.14,
+        36,
+        1,
+        true,
+      ),
+      this.glassMaterial(colorHex, 0.3),
     );
-    base.position.y = 0.06;
+    lipBand.position.y = height - 0.07;
+
+    const base = new T.Mesh(
+      new T.CylinderGeometry(radius * 1.05, radius * 1.09, 0.14, 36),
+      new T.MeshStandardMaterial({
+        color: rimHex,
+        roughness: 0.48,
+        metalness: 0.5,
+        envMapIntensity: 0.32,
+      }),
+    );
+    base.position.y = 0.07;
 
     const topRing = new T.Mesh(
-      new T.TorusGeometry(radius, 0.032, 10, 40),
-      new T.MeshStandardMaterial({
-        color: colorHex,
-        roughness: 0.25,
-        metalness: 0.45,
-        emissive: colorHex,
-        emissiveIntensity: 0.28,
-      }),
+      new T.TorusGeometry(radius * 1.025, 0.052, 12, 44),
+      this.tintedMetal(colorHex),
     );
     topRing.rotation.x = Math.PI / 2;
     topRing.position.y = height;
 
-    g.add(wall, base, topRing);
+    const etchLines = new T.LineSegments(
+      buildEtchGeometry(radius, height),
+      new T.LineBasicMaterial({
+        color: p.etch,
+        transparent: true,
+        opacity: 0.66,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    etchLines.userData.noShadow = true;
+
+    g.add(wall, lipBand, etchLines, base, topRing);
+    return g;
+  }
+
+  private buildMergeFunnel(tankHeight: number, colorHex: number): T.Group {
+    const p = PALETTE[this.theme];
+    const g = new T.Group();
+    const funnelH = 0.44;
+    const mouthRadius = TANK_RADIUS + 0.38;
+    const neckRadius = TANK_RADIUS + 0.04;
+
+    const shell = new T.Mesh(
+      new T.CylinderGeometry(mouthRadius, neckRadius, funnelH, 36, 1, true),
+      this.glassMaterial(colorHex, 0.2),
+    );
+    shell.position.y = tankHeight + 0.02 + funnelH / 2;
+
+    const topLip = new T.Mesh(
+      new T.TorusGeometry(mouthRadius, 0.045, 10, 48),
+      this.tintedMetal(colorHex),
+    );
+    topLip.rotation.x = Math.PI / 2;
+    topLip.position.y = tankHeight + 0.02 + funnelH;
+
+    const neckLip = new T.Mesh(
+      new T.TorusGeometry(neckRadius, 0.03, 8, 44),
+      this.tintedMetal(colorHex),
+    );
+    neckLip.rotation.x = Math.PI / 2;
+    neckLip.position.y = tankHeight + 0.03;
+
+    g.add(shell, topLip, neckLip);
+
+    const baffleMat = this.brushedMaterial(p.metalDark);
+    for (const spec of [
+      { x: -0.42, width: 0.03, height: 0.27, depth: 1.08 },
+      { x: 0, width: 0.034, height: 0.34, depth: 1.38 },
+      { x: 0.42, width: 0.03, height: 0.27, depth: 1.08 },
+    ]) {
+      const baffle = new T.Mesh(
+        new T.BoxGeometry(spec.width, spec.height, spec.depth),
+        baffleMat,
+      );
+      baffle.position.set(spec.x, tankHeight + 0.02 + funnelH * 0.54, 0);
+      g.add(baffle);
+    }
+
     return g;
   }
 
   setData(result: SimpsonResult) {
     this.clearWorld();
+    this.lastResult = result;
     const p = PALETTE[this.theme];
     this.paradox = result.paradox;
 
@@ -370,6 +518,7 @@ export class Simpson3DStage {
         cured: result.groups[0].aSuccess,
         total: result.groups[0].aTotal,
         rate: result.groups[0].aRate,
+        winner: result.groups[0].winner,
         glass: p.glassA,
         ball: p.curedA,
         tiltDir: -1,
@@ -381,6 +530,7 @@ export class Simpson3DStage {
         cured: result.groups[0].bSuccess,
         total: result.groups[0].bTotal,
         rate: result.groups[0].bRate,
+        winner: result.groups[0].winner,
         glass: p.glassB,
         ball: p.curedB,
         tiltDir: -1,
@@ -392,6 +542,7 @@ export class Simpson3DStage {
         cured: result.groups[1].aSuccess,
         total: result.groups[1].aTotal,
         rate: result.groups[1].aRate,
+        winner: result.groups[1].winner,
         glass: p.glassA,
         ball: p.curedA,
         tiltDir: 1,
@@ -403,6 +554,7 @@ export class Simpson3DStage {
         cured: result.groups[1].bSuccess,
         total: result.groups[1].bTotal,
         rate: result.groups[1].bRate,
+        winner: result.groups[1].winner,
         glass: p.glassB,
         ball: p.curedB,
         tiltDir: 1,
@@ -425,15 +577,19 @@ export class Simpson3DStage {
     tankA.position.copy(this.tankPositions.a);
     const tankB = this.buildGlassCylinder(TANK_RADIUS, tankHeightB, p.glassB, p.rim);
     tankB.position.copy(this.tankPositions.b);
+    const funnelA = this.buildMergeFunnel(tankHeightA, p.glassA);
+    funnelA.position.copy(this.tankPositions.a);
+    const funnelB = this.buildMergeFunnel(tankHeightB, p.glassB);
+    funnelB.position.copy(this.tankPositions.b);
 
     // 大缸外发光指示环（用于显示最终胜负与反转警示）
-    const ringMatA = new T.MeshStandardMaterial({
+    const ringMatA = signalStandard({
       color: p.glassA,
       emissive: p.glassA,
       emissiveIntensity: 0.45,
       roughness: 0.2,
     });
-    const ringMatB = new T.MeshStandardMaterial({
+    const ringMatB = signalStandard({
       color: result.paradox ? p.alert : p.glassB,
       emissive: result.paradox ? p.alert : p.glassB,
       emissiveIntensity: result.paradox ? 0.9 : 0.45,
@@ -447,7 +603,7 @@ export class Simpson3DStage {
     ringB.position.set(this.tankPositions.b.x, 0.12, this.tankPositions.b.z);
 
     this.tankRings = [ringA, ringB];
-    this.world.add(tankA, tankB, ringA, ringB);
+    this.world.add(tankA, tankB, funnelA, funnelB, ringA, ringB);
 
     // 构建 4 个源量筒与所有小球动画轨迹（合并缸内未治愈排底层、治愈排顶层，便于一眼比色）
     let uncuredCursorA = 0;
@@ -507,31 +663,47 @@ export class Simpson3DStage {
 
       this.labels.push({
         pos: new T.Vector3(cfg.pos.x, h + 0.55, cfg.pos.z),
-        title: `${cfg.label} · ${cfg.scheme}`,
-        sub: `${(cfg.rate * 100).toFixed(0)}% (${cfg.cured}/${cfg.total})`,
+        title: `${cfg.label} · ${cfg.scheme}${cfg.winner === "tie" ? " 平局" : cfg.winner === cfg.scheme ? " 组内胜" : ""}`,
+        sub: `${(cfg.rate * 100).toFixed(1)}% (${cfg.cured}/${cfg.total}人)`,
         accent: cfg.scheme === "A" ? p.accentA : p.accentB,
       });
     });
 
+    const combinedTie = result.combined.winner === "tie";
+    const combinedATitle = result.paradox
+      ? "合并 A · 反转落后"
+      : combinedTie
+        ? "合并 A · 平局"
+        : result.combined.winner === "A"
+          ? "合并 A · 合并胜出"
+          : "合并 A 总计";
+    const combinedBTitle = result.paradox
+      ? "合并 B · 反超"
+      : combinedTie
+        ? "合并 B · 平局"
+        : result.combined.winner === "B"
+          ? "合并 B · 合并胜出"
+          : "合并 B 总计";
+    const reasonPrefix = result.paradox ? "权重倒挂 · " : "";
     this.labels.push({
       pos: new T.Vector3(this.tankPositions.a.x, 0.15, this.tankPositions.a.z + TANK_RADIUS + 0.55),
-      title: `合并 A 总计`,
-      sub: `${(result.combined.aRate * 100).toFixed(1)}% (${result.combined.aSuccess}/${result.combined.aTotal})`,
+      title: combinedATitle,
+      sub: `${reasonPrefix}${(result.combined.aRate * 100).toFixed(1)}% (${result.combined.aSuccess}/${result.combined.aTotal}人)`,
       accent: p.accentA,
     });
     this.labels.push({
       pos: new T.Vector3(this.tankPositions.b.x, 0.15, this.tankPositions.b.z + TANK_RADIUS + 0.55),
-      title: result.paradox ? `合并 B · 反超!` : `合并 B 总计`,
-      sub: `${(result.combined.bRate * 100).toFixed(1)}% (${result.combined.bSuccess}/${result.combined.bTotal})`,
+      title: combinedBTitle,
+      sub: `${reasonPrefix}${(result.combined.bRate * 100).toFixed(1)}% (${result.combined.bSuccess}/${result.combined.bTotal}人)`,
       accent: result.paradox ? p.accentAlert : p.accentB,
       alert: result.paradox,
     });
 
-    // InstancedMesh 渲染全部小球（高性能）
+    // 所有样本球统一使用 InstancedMesh，参数变化只重建实例数和颜色
     const totalBalls = this.balls.length;
     if (totalBalls > 0) {
       const geo = new T.SphereGeometry(BALL_RADIUS, 16, 14);
-      const mat = new T.MeshStandardMaterial({
+      const mat = signalStandard({
         color: 0xffffff,
         roughness: 0.28,
         metalness: 0.12,
@@ -555,8 +727,12 @@ export class Simpson3DStage {
           ? 1 - easeInOutQuad((this.progress - 0.78) / 0.22)
           : 1;
     this.srcRigs.forEach((rig) => {
-      rig.group.rotation.x = tiltEnv * 0.22;
-      rig.group.position.y = tiltEnv * 0.38;
+      rig.group.rotation.set(tiltEnv * 0.24, 0, rig.tiltDir * tiltEnv * 0.14);
+      rig.group.position.set(
+        rig.restPos.x,
+        rig.restPos.y + tiltEnv * 0.38,
+        rig.restPos.z,
+      );
     });
 
     if (!this.ballMesh) return;
@@ -597,9 +773,9 @@ export class Simpson3DStage {
       matB.emissiveIntensity = 0.45;
       this.tankRings[1].scale.setScalar(1);
     }
-    // 根据合并进度轻微抬高大缸底部光环显示实时占比
-    const hA = 0.12 + settle * this.tankHeights.a * this.tankHeights.aRate * 0.75;
-    const hB = 0.12 + settle * this.tankHeights.b * this.tankHeights.bRate * 0.75;
+    // 比例环沿合并缸高度移动，最终位置直接对应合并成功率
+    const hA = 0.12 + settle * (this.tankHeights.a - 0.28) * this.tankHeights.aRate;
+    const hB = 0.12 + settle * (this.tankHeights.b - 0.28) * this.tankHeights.bRate;
     this.tankRings[0].position.y = hA;
     this.tankRings[1].position.y = hB;
   }
@@ -614,6 +790,17 @@ export class Simpson3DStage {
     ctx.clearRect(0, 0, w, h);
 
     const p = PALETTE[this.theme];
+    const gap = 6;
+    const placed: Array<{ x: number; y: number; w: number; h: number }> = [];
+    const cards: Array<{
+      lb: LabelAnchor;
+      sx: number;
+      sy: number;
+      bx: number;
+      by: number;
+      bw: number;
+      bh: number;
+    }> = [];
     for (const lb of this.labels) {
       this.tempVec.copy(lb.pos).project(this.camera);
       if (this.tempVec.z > 1 || this.tempVec.z < -1) continue;
@@ -625,11 +812,62 @@ export class Simpson3DStage {
       const tw1 = ctx.measureText(lb.title).width;
       ctx.font = '600 11px ui-monospace, Consolas, monospace';
       const tw2 = ctx.measureText(lb.sub).width;
-      const bw = Math.max(tw1, tw2) + 18;
+      const bw = Math.min(w - 12, Math.max(tw1, tw2) + 18);
       const bh = 38;
-      const bx = Math.max(6, Math.min(w - bw - 6, sx - bw / 2));
-      const by = Math.max(6, Math.min(h - bh - 6, sy - bh / 2));
+      const baseX = Math.max(6, Math.min(w - bw - 6, sx - bw / 2));
+      const baseY = Math.max(6, Math.min(h - bh - 6, sy - bh / 2));
+      const stepY = bh + gap;
+      const candidates: Array<[number, number]> = [
+        [0, 0],
+        [0, -stepY],
+        [0, stepY],
+        [-bw - gap, 0],
+        [bw + gap, 0],
+        [0, -stepY * 2],
+        [0, stepY * 2],
+        [-bw - gap, -stepY],
+        [bw + gap, -stepY],
+        [-bw - gap, stepY],
+        [bw + gap, stepY],
+      ];
+      let bx = baseX;
+      let by = baseY;
+      let bestOverlap = Number.POSITIVE_INFINITY;
+      for (const [dx, dy] of candidates) {
+        const cx = Math.max(6, Math.min(w - bw - 6, baseX + dx));
+        const cy = Math.max(6, Math.min(h - bh - 6, baseY + dy));
+        let overlap = 0;
+        for (const rect of placed) {
+          const ox = Math.max(0, Math.min(cx + bw, rect.x + rect.w) - Math.max(cx, rect.x));
+          const oy = Math.max(0, Math.min(cy + bh, rect.y + rect.h) - Math.max(cy, rect.y));
+          overlap += ox * oy;
+        }
+        if (overlap < bestOverlap) {
+          bestOverlap = overlap;
+          bx = cx;
+          by = cy;
+          if (overlap === 0) break;
+        }
+      }
+      placed.push({ x: bx, y: by, w: bw, h: bh });
+      cards.push({ lb, sx, sy, bx, by, bw, bh });
+    }
 
+    for (const { lb, sx, sy, bx, by, bw, bh } of cards) {
+      const edgeX = Math.max(bx, Math.min(sx, bx + bw));
+      const edgeY = Math.max(by, Math.min(sy, by + bh));
+      if (Math.hypot(edgeX - sx, edgeY - sy) > 6) {
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(edgeX, edgeY);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = lb.alert ? p.accentAlert : p.labelBorder;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = lb.alert ? p.accentAlert : lb.accent;
+        ctx.fill();
+      }
       ctx.beginPath();
       ctx.roundRect(bx, by, bw, bh, 8);
       ctx.fillStyle = p.labelBg;

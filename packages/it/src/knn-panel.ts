@@ -49,32 +49,71 @@ const PLOT_H = H - PAD_T - PAD_B;
 const clamp = (v: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, v));
 
-const DEMO_STEPS = (baseSamples: KnnSample[], baseQuery: { x: number; y: number }) => [
-  {
-    label: "k=3：两甲一乙，判定为「甲」",
-    k: 3,
-    query: { ...baseQuery },
-    samples: baseSamples.map((s) => ({ ...s })),
-  },
-  {
-    label: "k=2：一甲一乙平票，按最近邻判定",
-    k: 2,
-    query: { x: 47, y: 49 },
-    samples: baseSamples.map((s) => ({ ...s })),
-  },
-  {
-    label: "制造样本偏见（减少甲样本）：同一点翻转为「乙」",
-    k: 3,
-    query: { ...baseQuery },
-    samples: baseSamples.filter((s, i) => s.label !== "甲" || i === 0).map((s) => ({ ...s })),
-  },
-  {
-    label: "恢复均衡样本并移动待测点至乙区",
-    k: 3,
-    query: { x: 68, y: 66 },
-    samples: baseSamples.map((s) => ({ ...s })),
-  },
-];
+function colorForLabel(label: string) {
+  if (label === "甲") return "#2dd4bf";
+  if (label === "乙") return "#f59e0b";
+  let hash = 0;
+  for (const ch of label) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
+  return `hsl(${hash} 76% 55%)`;
+}
+
+function sortedVoteEntries(votes: Record<string, number>) {
+  return Object.entries(votes).sort(
+    ([a, countA], [b, countB]) => countB - countA || a.localeCompare(b, "zh-CN"),
+  );
+}
+
+function voteSummary(votes: Record<string, number>) {
+  return sortedVoteEntries(votes)
+    .map(([label, count]) => `${label} ${count} 票`)
+    .join("、");
+}
+
+const DEMO_STEPS = (baseSamples: KnnSample[], baseQuery: { x: number; y: number }) => {
+  const k3 = Math.min(3, baseSamples.length);
+  const k2 = Math.min(2, baseSamples.length);
+  const biasedSamples = baseSamples
+    .filter((s, i) => s.label !== "甲" || i === 0)
+    .map((s) => ({ ...s }));
+  const specs = [
+    {
+      intro: "观察投票",
+      k: k3,
+      query: { ...baseQuery },
+      samples: baseSamples.map((s) => ({ ...s })),
+    },
+    {
+      intro: "调整 k 值",
+      k: k2,
+      query: { x: 47, y: 49 },
+      samples: baseSamples.map((s) => ({ ...s })),
+    },
+    {
+      intro: "样本偏见",
+      k: Math.min(3, biasedSamples.length),
+      query: { ...baseQuery },
+      samples: biasedSamples,
+    },
+    {
+      intro: "移动待测点",
+      k: k3,
+      query: { x: 68, y: 66 },
+      samples: baseSamples.map((s) => ({ ...s })),
+    },
+  ];
+  return specs.map(({ intro, k, query, samples }) => {
+    const pred = classifyKnn(samples, query, k);
+    const outcome = pred.tied
+      ? `平票，取最近邻 ${pred.neighbors[0].sample.id}（${pred.predicted}）`
+      : `判定「${pred.predicted}」`;
+    return {
+      label: `${intro} k=${k}：${voteSummary(pred.votes)}，${outcome}`,
+      k,
+      query,
+      samples,
+    };
+  });
+};
 
 export class KnnPanel extends withErrorCard(LitElement) {
   static properties = {
@@ -102,11 +141,14 @@ export class KnnPanel extends withErrorCard(LitElement) {
   private seq = 0;
   private epoch = 0;
   private source?: KnnInput;
+  private interactiveState?: KnnState;
   private drag?: {
     pointerId: number;
     targetId: string;
     origX: number;
     origY: number;
+    startClientX: number;
+    startClientY: number;
     target: SVGSVGElement;
   };
 
@@ -182,7 +224,20 @@ export class KnnPanel extends withErrorCard(LitElement) {
     .pt {
       cursor: grab;
     }
-    :host([data-classroom]) svg { max-height: 58vh; }
+    .neighbor-rank {
+      font-size: 10px;
+      font-weight: 800;
+      fill: #ffffff;
+      stroke: #0f172a;
+      stroke-width: 3px;
+      paint-order: stroke fill;
+      pointer-events: none;
+    }
+    :host([mode="demo"]) .pt {
+      cursor: default;
+    }
+    :host([data-classroom]) svg { max-height: 54vh; }
+    :host([data-classroom]) .status { padding: 6px 10px; gap: 6px 10px; font-size: 12px; }
     :host([mode="demo"]) [data-neighbor-line] {
       animation: neighbor-link 450ms ease-out;
     }
@@ -304,6 +359,7 @@ export class KnnPanel extends withErrorCard(LitElement) {
     this.k = nextK;
     this.activeId = v.state?.params.activeId ?? null;
     this.draftDrag = null;
+    if (nextMode !== "demo") this.interactiveState = undefined;
     if (this.playing) this.schedule(steps.length);
   }
 
@@ -322,9 +378,10 @@ export class KnnPanel extends withErrorCard(LitElement) {
   }
 
   setMode(mode: Mode) {
-    if (mode !== "interactive" && mode !== "demo") return;
+    if ((mode !== "interactive" && mode !== "demo") || mode === this.mode) return;
     this.pause();
     if (mode === "demo") {
+      this.interactiveState = this.snapshot();
       const baseSamples = this.source?.data.samples ?? DEFAULT_KNN_SAMPLES;
       const baseQuery = this.source?.data.query ?? DEFAULT_KNN_QUERY;
       const first = DEMO_STEPS(baseSamples, baseQuery)[0];
@@ -340,7 +397,9 @@ export class KnnPanel extends withErrorCard(LitElement) {
       });
       return;
     }
-    this.commit("mode", { ...this.snapshot(), mode, frame: 0 });
+    const restored = this.interactiveState;
+    this.interactiveState = undefined;
+    this.commit("mode", restored ?? { ...this.snapshot(), mode, frame: 0 });
   }
 
   seek(n: number) {
@@ -405,6 +464,7 @@ export class KnnPanel extends withErrorCard(LitElement) {
   reset() {
     this.epoch++;
     this.pause();
+    this.interactiveState = undefined;
     const baseSamples = this.source?.data.samples ?? DEFAULT_KNN_SAMPLES;
     const baseQuery = this.source?.data.query ?? DEFAULT_KNN_QUERY;
     this.commit("reset", {
@@ -455,7 +515,15 @@ export class KnnPanel extends withErrorCard(LitElement) {
     if (!svgEl) return;
     svgEl.focus({ preventScroll: true });
     if (svgEl.setPointerCapture) svgEl.setPointerCapture(e.pointerId);
-    this.drag = { pointerId: e.pointerId, targetId, origX, origY, target: svgEl };
+    this.drag = {
+      pointerId: e.pointerId,
+      targetId,
+      origX,
+      origY,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      target: svgEl,
+    };
     this.draftDrag = { targetId, x: origX, y: origY };
   }
 
@@ -469,7 +537,12 @@ export class KnnPanel extends withErrorCard(LitElement) {
   private finishDrag(cancel: boolean, e?: PointerEvent) {
     const d = this.drag;
     if (!d || (e && e.pointerId !== d.pointerId)) return;
-    const draft = this.draftDrag;
+    const moved = !e || Math.hypot(e.clientX - d.startClientX, e.clientY - d.startClientY) >= 3;
+    const draft = cancel
+      ? this.draftDrag
+      : moved && e
+        ? { targetId: d.targetId, ...this.svgToData(d.target, e) }
+        : { targetId: d.targetId, x: d.origX, y: d.origY };
     this.drag = undefined;
     this.draftDrag = null;
     if (d.target.hasPointerCapture?.(d.pointerId)) {
@@ -521,6 +594,8 @@ export class KnnPanel extends withErrorCard(LitElement) {
 
   private toggleSampleLabel(label: string) {
     if (this.mode !== "interactive" || !this.activeId) return;
+    const active = this.samples.find((s) => s.id === this.activeId);
+    if (!active || active.label === label) return;
     const nextSamples = this.samples.map((s) =>
       s.id === this.activeId ? { ...s, label } : s,
     );
@@ -563,24 +638,38 @@ export class KnnPanel extends withErrorCard(LitElement) {
     }
   }
 
+  /** Includes the pointer preview without committing it to the host snapshot. */
+  viewSnapshot(): KnnState {
+    const state = this.snapshot();
+    const drag = this.draftDrag;
+    if (!drag) return state;
+    const target = drag.targetId === "__query__"
+      ? state.params.query
+      : state.params.samples.find((sample) => sample.id === drag.targetId);
+    if (target) Object.assign(target, { x: drag.x, y: drag.y });
+    return state;
+  }
+
   render() {
-    const shownSamples = this.samples.map((s) =>
-      this.draftDrag && this.draftDrag.targetId === s.id
-        ? { ...s, x: this.draftDrag.x, y: this.draftDrag.y }
-        : s,
-    );
-    const shownQuery =
-      this.draftDrag && this.draftDrag.targetId === "__query__"
-        ? { x: this.draftDrag.x, y: this.draftDrag.y }
-        : this.query;
+    const { samples: shownSamples, query: shownQuery } = this.viewSnapshot().params;
     const pred = classifyKnn(shownSamples, shownQuery, Math.min(this.k, shownSamples.length));
     const grid = knnDecisionGrid(shownSamples, Math.min(this.k, shownSamples.length), 0, 100, 0, 100, 16, 10);
     const { xScale, yScale } = this.scales();
     const baseSamples = this.source?.data.samples ?? DEFAULT_KNN_SAMPLES;
     const baseQuery = this.source?.data.query ?? DEFAULT_KNN_QUERY;
     const steps = DEMO_STEPS(baseSamples, baseQuery);
-    const activeSample = shownSamples.find((s) => s.id === this.activeId);
+    const displayedActiveId =
+      this.draftDrag && this.draftDrag.targetId !== "__query__"
+        ? this.draftDrag.targetId
+        : this.activeId;
+    const activeSample = shownSamples.find((s) => s.id === displayedActiveId);
     const isBiased = shownSamples.length < baseSamples.length;
+    const kOptions = [
+      ...new Set([
+        ...[1, 2, 3, 4, 5].filter((n) => n <= shownSamples.length),
+        ...(this.k >= 1 && this.k <= shownSamples.length ? [this.k] : []),
+      ]),
+    ].sort((a, b) => a - b);
 
     return html`<div class="panel" part="panel">
       <div class="bar">
@@ -598,28 +687,26 @@ export class KnnPanel extends withErrorCard(LitElement) {
             演示
           </button>
           <span>近邻数 k：</span>
-          ${[1, 2, 3, 4, 5]
-            .filter((n) => n <= shownSamples.length)
-            .map(
-              (n) => html`<button
-                data-k=${n}
-                aria-pressed=${this.k === n ? "true" : "false"}
-                ?disabled=${this.mode !== "interactive"}
-                @click=${() =>
-                  this.commit("k", {
-                    mode: this.mode,
-                    frame: this.frame,
-                    params: {
-                      k: n,
-                      query: this.query,
-                      samples: this.samples,
-                      activeId: this.activeId,
-                    },
-                  })}
-              >
-                k=${n}
-              </button>`,
-            )}
+          ${kOptions.map(
+            (n) => html`<button
+              data-k=${n}
+              aria-pressed=${this.k === n ? "true" : "false"}
+              ?disabled=${this.mode !== "interactive"}
+              @click=${() =>
+                this.commit("k", {
+                  mode: this.mode,
+                  frame: this.frame,
+                  params: {
+                    k: n,
+                    query: this.query,
+                    samples: this.samples,
+                    activeId: this.activeId,
+                  },
+                })}
+            >
+              k=${n}
+            </button>`,
+          )}
         </div>
         <div class="group">
           <button
@@ -639,7 +726,7 @@ export class KnnPanel extends withErrorCard(LitElement) {
             <span style="font-size:13px;color:#4a556d">
               ${activeSample
                 ? `已选 ${activeSample.id}（当前「${activeSample.label}」）：`
-                : "点击或拖动训练样本/待测星标："}
+                : "拖动训练样本或待测点；点击样本可改标签："}
             </span>
             <button
               ?disabled=${!activeSample}
@@ -676,7 +763,7 @@ export class KnnPanel extends withErrorCard(LitElement) {
             const y = PAD_T + (1 - yScale.toUnit(cell.y1)) * PLOT_H;
             const cw = ((cell.x1 - cell.x0) / 100) * PLOT_W;
             const ch = ((cell.y1 - cell.y0) / 100) * PLOT_H;
-            const fill = cell.predicted === "甲" ? "#2dd4bf" : "#f59e0b";
+            const fill = colorForLabel(cell.predicted);
             return svg`<rect
               x=${x}
               y=${y}
@@ -714,12 +801,15 @@ export class KnnPanel extends withErrorCard(LitElement) {
           ${shownSamples.map((s) => {
             const sx = PAD_L + xScale.toUnit(s.x) * PLOT_W;
             const sy = PAD_T + (1 - yScale.toUnit(s.y)) * PLOT_H;
-            const color = s.label === "甲" ? "#2dd4bf" : "#f59e0b";
+            const color = colorForLabel(s.label);
             const rank = pred.neighbors.findIndex(n => n.sample.id === s.id);
-            const isActive = s.id === this.activeId;
+            const isActive = s.id === displayedActiveId;
+            const rankX = clamp(sx + 10, PAD_L + 8, PAD_L + PLOT_W - 4);
+            const rankY = clamp(sy - 10, PAD_T + 10, PAD_T + PLOT_H - 8);
             return svg`${rank >= 0 ? svg`<circle data-neighbor-rank=${rank+1} cx=${sx} cy=${sy} r=${rank===0?12:10}
               fill="none" stroke=${color} stroke-width=${rank===0?3:1.5} pointer-events="none">
-              <title>第 ${rank+1} 近 · 距离 ${pred.neighbors[rank].distance.toFixed(2)}</title></circle>` : ""}
+              <title>第 ${rank+1} 近 · 距离 ${pred.neighbors[rank].distance.toFixed(2)}</title></circle>
+              <text class="neighbor-rank" x=${rankX} y=${rankY} text-anchor="middle" aria-hidden="true">${rank+1}</text>` : ""}
               <circle
               class="pt"
               data-sample-id=${s.id}
@@ -735,7 +825,7 @@ export class KnnPanel extends withErrorCard(LitElement) {
           ${(() => {
             const qx = PAD_L + xScale.toUnit(shownQuery.x) * PLOT_W;
             const qy = PAD_T + (1 - yScale.toUnit(shownQuery.y)) * PLOT_H;
-            const qColor = pred.predicted === "甲" ? "#2dd4bf" : "#f59e0b";
+            const qColor = colorForLabel(pred.predicted);
             return svg`<g
               class="pt"
               data-query-point
@@ -752,7 +842,10 @@ export class KnnPanel extends withErrorCard(LitElement) {
       <div class="status">
         <strong data-knn-prediction>预测结果：${pred.predicted}</strong>
         <span data-knn-tie-rule>${pred.tieRule}</span>
-        <span>近邻（由近到远）：${pred.neighbors.map((n) => `${n.sample.id}(${n.sample.label})`).join("、")}</span>
+        <span data-knn-votes>票数：${voteSummary(pred.votes)}</span>
+        <span>近邻（由近到远）：${pred.neighbors
+          .map((n, i) => `${i + 1}. ${n.sample.id}（${n.sample.label}，距离 ${n.distance.toFixed(1)}）`)
+          .join("、")}</span>
       </div>
 
       ${this.mode === "demo"

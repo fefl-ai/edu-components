@@ -6,6 +6,12 @@
 
 ## 首批队列
 
+- [x] HF03 三件三维教具去镜面反光与交互合理性修复。2026-12-23 完成。透镜光屏改为独立器材（可拖动、离焦弥散光斑、一键找像），分拣机补抓取前判定与原因反馈，K 近邻补完整票数与近邻编号；暗色 bloom 降强度提阈值，透镜玻璃改半透明无折射。[实拍与说明](hf03/README.md)。定向 ESLint、构建、62 项内核及浏览器回归、本地打包和独立宿主通过。真实课堂设备帧率未测。
+
+- [x] HF02 三件三维教具材质与灯光打磨。2026-12-23 完成透镜光具座、分拣机和 K 近邻的材质、布光与细节更新。[离线实拍对照](hf02/README.md)。定向 ESLint、构建、内核及浏览器回归、本地打包和独立宿主通过。真实课堂设备帧率未测。
+
+- [x] HF01 免费工具链三维标杆。透镜光具座、关节臂分拣、K 近邻仪表。[实拍及操作](hf01/README.md)。
+
 - [x] WEB01 组件展示站。8 个独立入口、分类搜索、真实交互、示例和离线验证。
 
 - [x] A01 信号类型、混叠、周期重建与精确测量。入口 packages/it/src/kernels.ts 和 index.ts。验证同采样序列与误差、临界频率及模式一致性。
@@ -134,7 +140,24 @@
 - [x] R6c kinematics / function / sampling / structure / simpson 迁移。
 - [x] R6d IT 25 个 builder 改用新工具集。
 
+## 阶段 K：3D 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）
+
+阶段目标：把 HF03 的材质配方、bloom 参数、交互五问与课堂预算推广到其余 3D 面。每批先写反例与截图三件套，再实现；材质与交互同批审查，需改内核契约的能力单独立项。
+
+- [x] HF04 core 材质工厂与物理 3D。2026-12-23 完成。matGlass 半透明无折射、matObject/matStructure 降档；电路补绕线（漆包线）/滑片/香蕉头/绝缘软线/双电池，运动学补车轮胎面与光电门。[实拍](hf-rollout/README.md)。
+- [x] HF05 通用技术 3D。2026-12-23 完成。销轴节点板/地脚/重心投影同内核比例，倾角真实参与几何；流程依赖按 deps、改参原因反馈、时标护板/伸缩工件/磨砂余量。子代理 Laplace。[实拍](hf-rollout/README.md)。
+- [x] HF06 数学 3D。2026-12-23 完成。切线尺/触针/斜率三角、切线方向与阈值对齐内核；分箱/双均值尺/来源标签；量筒蚀刻/导流槽/实例化球。子代理 Wegener。[实拍](hf-rollout/README.md)。
+- [x] HF07a IT 课堂标杆 3D。2026-12-23 完成。修复 24 舞台无 source 的同步根因与主题残留；binary/sort-search/network/logic-cpu 按设计图精模。子代理 Kierkegaard。[实拍](hf-rollout/README.md)。
+- [x] HF07b IT 其余 20 个 builder。2026-12-23 完成。真实数据驱动与材质配方迁移，旋转视角抽查。与 HF07a 同批。[实拍](hf-rollout/README.md)。
+- [x] HF08 museum 与 KNN 烟玻璃。2026-12-23 完成。烟玻璃去 transmission；美术馆反射降档、销毁/指针/键盘/插值清理；主线补弹窗异步世代令牌。子代理 Sagan。[实拍](hf-rollout/README.md)。
+
 ## 交接历史
+
+- 2026-12-23 · 全库 3D 推广 HF04–HF08 完成。按标杆流程以既有 model-audit 设计条目与 target.png 为依据（用户纠正：不另生成概念图）。core 材质工厂去折射降清漆；物理/技术/数学/IT 25 builder/美术馆按逐件精模条目升级；修复 IT 舞台同步根因（24 舞台无面板 source）、主题残留、结构倾角/重心与内核不同源、流程弧线不按 deps、数学切线镜像与阈值不一致；电路绕线白团改漆包线介质。子代理四路并行，主线复核修五处类型错误并补弹窗异步令牌。[推广存档与未修边界](hf-rollout/README.md)。定向 ESLint、tsc、构建、62 项内核、全量浏览器与课堂三档、打包与宿主通过；真机帧率未测。
+
+- 2026-12-23 · 三件标杆复盘完成。[复盘与推广方案](retrospective-3d.md) 固化 HF01–HF03 时间线、根因目录（bloom 阈值、transmission smear、HDR 叠加、光屏自动跟随、帧重置、课堂溢出）、单件验收清单与其余 3D 面盘点；阶段 K 队列 HF04–HF08 已挂入，待领取。
+
+- 2026-12-23 · HF03 完成。三件标杆去镜面反光：非信号材质 envMapIntensity 降至 0.25–0.5、金属粗糙度提高、清漆移除；暗色 bloom 由 0.28/0.35/1.05 调整为 0.12/0.2/1.15（金属高光此前被 bloom 放大成白团，是旋转看不清的主因），core 副本经 sync-core 同步；透镜玻璃改淡蓝半透明无折射采样。透镜光屏改独立器材：可拖动、离焦弥散光斑、一键找像、清晰度读数，契约新增可选 screenDistance（9–35 cm），演示与旧宿主保持自动贴像平面。分拣机补抓取前判定与原因反馈、改参数不重置时间轴、光束长度修正；K 近邻补完整票数与近邻编号、演示文案实时生成、模式切换保留进度、3D 方位角限制 ±75°。课堂 720/768/1080 投影无溢出。子代理并行完成分拣机与 K 近邻。[实拍与说明](hf03/README.md)。定向 ESLint、构建、62 项内核与浏览器回归、打包与宿主通过；真实课堂设备帧率未测。
 
 - 2026-12-21 · 3D 美术馆展台居中交互弹窗与程序化 PBR 贴图完成。点击展台后在屏幕中央弹出大尺寸毛玻璃 `#museum-modal`（移出 `#museum-home` 层叠上下文以高于顶部切换栏），弹窗内直接挂载真实可交互组件（数学/物理/技术 8 件与 `edu-sorter` 为完整组件，其余 IT 展品为大尺寸 `mountIt3DStage` 3D 互动舞台），支持 `关闭 ×` / `Esc` / 遮罩关闭并自动释放 WebGL；同时为 [museum-3d.ts](../museum-3d.ts) 新增 6 套离线程序化 PBR 纹理（拉丝金属、PCB 电路板、玻璃刻度、传送带防滑纹、碳纤维斜纹、大理石展台纹）。已实拍确认零报错渲染。
 
@@ -283,3 +306,8 @@
 - 2026-12-21 · PHY01 完成。建立独立包 `@cleverfengliang/physics`（[packages/physics/package.json](../packages/physics/package.json)，零 Three.js 依赖、与信息科技/数学/通用技术包隔离），实现运动学、闭合电路、几何光学 3 个纯函数内核 [kinematics.ts](../packages/physics/src/kinematics.ts)、[circuit.ts](../packages/physics/src/circuit.ts)、[optics.ts](../packages/physics/src/optics.ts) 及严格契约 [contracts.ts](../packages/physics/src/contracts.ts)，补齐 4 组反例与契约单元测试 [physics-kernel.mjs](../tests/physics-kernel.mjs) 并接入 `pnpm test` 与 `pnpm test:physics`，`pnpm verify` 全量通过。下一项 `PHY02` 实现 3 个物理 Lit Web Components。
 
 - 2026-12-21 · PHY02 & PHY03 完成。新增物理设计令牌 [tokens.ts](../packages/physics/src/tokens.ts) 与 3 个 Lit Web Components：[kinematics-panel.ts](../packages/physics/src/kinematics-panel.ts)（`edu-phy-kinematics`）、[circuit-panel.ts](../packages/physics/src/circuit-panel.ts)（`edu-phy-circuit`）、[optics-panel.ts](../packages/physics/src/optics-panel.ts)（`edu-phy-optics`）；产出物理离线微课 [physics-lessons.html](../examples/physics-lessons.html)、[physics-lessons.ts](../examples/physics-lessons.ts)（`dist/demos/physics-lessons.html`，零外链、零 Three.js）；新建独立 [edu-physics Skill](../.agents/skills/edu-physics/SKILL.md)；将 3 个物理实验接入官网 3D 长廊第 V 展厅与目录「物理」筛选（总计 34 实验台），[browser.mjs](../tests/browser.mjs) 全库 34 项课堂模式与断网 `file://` 回归及 `pnpm verify` 全部通过。阶段 H 物理首批 3 件全部完成。
+
+### 2026-12-23 · HF01
+- AI 本地程序化制作三件实时教具。透镜采用独立近轴光路和 PBR 镜片，分拣沿用固定取件站和教学时序、改用双连杆反解驱动夹爪，K 近邻联动已提交状态与拖动预览。
+- pnpm verify 针对本轮 16 个 JS/TS 文件通过，61 项内核及规范、浏览器回归、离线页、IT 本地包与双宿主通过。附 [9 张实拍](hf01/README.md)。分拣夹指正常与漏抓共采样 142 个时刻，KNN 覆盖 K=5、受控回写 6 和偏差样本，透镜覆盖焦点、虚像和半遮挡。
+- 限制：实拍使用桌面浏览器和窄屏模拟，未测真机触控、核显长时帧率与显存。物距超出有限导轨时按限位显示，计算值以面板为准。未发布。
