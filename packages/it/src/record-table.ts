@@ -9,6 +9,7 @@ export interface RecordTableState {
   mode: "interactive" | "demo";
   frame: number;
   params: {
+    records?: LinkedRecord[];
     activeId: string | null;
   };
 }
@@ -150,7 +151,10 @@ export class RecordTable extends withErrorCard(LitElement) {
     return {
       mode: this.mode,
       frame: this.frame,
-      params: { activeId: this.activeId },
+      params: {
+        records: this.records.map((record) => ({ ...record })),
+        activeId: this.activeId,
+      },
     };
   }
 

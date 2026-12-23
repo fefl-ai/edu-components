@@ -201,3 +201,64 @@ test("MTH01 数学严格契约：合法信封通过、未知字段与越界值�
   });
   assert.equal(badRange?.code, "SCHEMA");
 });
+
+test("MTH09 抽样显示域：大偏置生成动态 domainMax，覆盖全部样本且同种子稳定", () => {
+  const opts = {
+    populationMean: 95,
+    biasStrength: 30,
+    sampleSize: 200,
+    seed: 314159,
+    policy: "biased",
+  };
+  const first = simulateSampling(opts);
+  const replay = simulateSampling(opts);
+  const maxValue = Math.max(...first.steps.map((step) => step.value));
+
+  assert.ok(first.domainMax > 110, `domainMax 应覆盖大偏置样本: ${first.domainMax}`);
+  assert.equal(first.domainMax, Math.max(110, Math.ceil(maxValue / 10) * 10));
+  for (const step of first.steps) {
+    assert.ok(step.value >= 0 && step.value <= first.domainMax);
+    assert.ok(step.runningMean >= 0 && step.runningMean <= first.domainMax);
+  }
+  assert.equal(first.domainMax, replay.domainMax);
+  assert.deepEqual(first, replay);
+});
+
+test("MTH09 函数文案：常函数无驻点/极值候选，非常函数驻点明确标注", () => {
+  const constantQuadratic = evaluateFunction({
+    kind: "quadratic",
+    a: 0,
+    b: 0,
+    c: 4,
+    x0: 2,
+    xMin: -5,
+    xMax: 5,
+  });
+  assert.equal(constantQuadratic.isConstant, true);
+  assert.equal(constantQuadratic.slope, 0);
+  assert.match(constantQuadratic.trendLabel, /常函数/);
+  assert.match(constantQuadratic.trendLabel, /无极值点/);
+  assert.doesNotMatch(constantQuadratic.trendLabel, /极值候选|驻点/);
+
+  const constantSine = evaluateFunction({
+    kind: "sine",
+    a: 0,
+    b: 2,
+    c: 1,
+    x0: 0.5,
+  });
+  assert.equal(constantSine.isConstant, true);
+  assert.match(constantSine.trendLabel, /常函数/);
+  assert.doesNotMatch(constantSine.trendLabel, /极值候选|驻点/);
+
+  const stationaryQuadratic = evaluateFunction({
+    kind: "quadratic",
+    a: 1,
+    b: -2,
+    c: 1,
+    x0: 1,
+  });
+  assert.equal(stationaryQuadratic.isConstant, false);
+  assert.match(stationaryQuadratic.trendLabel, /驻点（切线水平）/);
+  assert.doesNotMatch(stationaryQuadratic.trendLabel, /极值候选/);
+});

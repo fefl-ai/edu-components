@@ -371,30 +371,34 @@ export class Function3DStage extends Edu3DStage {
       this.world.add(drop);
     }
 
-    // 极值点光环
-    for (const ex of [
-      { point: res.minPoint, color: p.accent2 },
-      { point: res.maxPoint, color: p.done },
-    ]) {
-      const ring = new T.Mesh(
-        new T.TorusGeometry(0.26, 0.04, 10, 28),
-        signalStandard({
-          color: ex.color,
-          emissive: ex.color,
-          emissiveIntensity: 0.65,
-        }),
-      );
-      ring.position.set(toX(ex.point.x), toY(ex.point.y), 0.12);
-      this.world.add(ring);
+    // 常函数没有极值点，仅非常函数显示区间极值光环
+    if (!res.isConstant) {
+      for (const ex of [
+        { point: res.minPoint, color: p.accent2 },
+        { point: res.maxPoint, color: p.done },
+      ]) {
+        const ring = new T.Mesh(
+          new T.TorusGeometry(0.26, 0.04, 10, 28),
+          signalStandard({
+            color: ex.color,
+            emissive: ex.color,
+            emissiveIntensity: 0.65,
+          }),
+        );
+        ring.position.set(toX(ex.point.x), toY(ex.point.y), 0.12);
+        this.world.add(ring);
+      }
     }
 
     this.labels = [
       {
         pos: new T.Vector3(px, py + 0.6, 0.34),
         title: `切点 (${res.x0.toFixed(1)}, ${res.y0.toFixed(2)})`,
-        sub: stationary
-          ? "f' = 0.00 · 驻点，切线水平"
-          : `f' = ${res.slope > 0 ? "+" : ""}${slopeLabel} · ${res.slope > 0 ? "正斜率" : "负斜率"}`,
+        sub: res.isConstant
+          ? res.trendLabel
+          : stationary
+            ? `f' = 0.00 · ${res.trendLabel}`
+            : `f' = ${res.slope > 0 ? "+" : ""}${slopeLabel} · ${res.slope > 0 ? "正斜率" : "负斜率"}`,
         accent: stationary ? p.doneCss : res.slope > 0 ? p.warnCss : p.errCss,
       },
     ];

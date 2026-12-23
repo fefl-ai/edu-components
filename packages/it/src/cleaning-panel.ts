@@ -15,7 +15,7 @@ import { registerRecordTable, type RecordTableInput } from "./record-table";
 export interface CleaningState {
   mode: "interactive" | "demo";
   frame: number;
-  params: CleanOptions & { activeId: string | null };
+  params: CleanOptions & { activeId: string | null; records?: RawCleanRecord[] };
 }
 
 export interface CleaningInput {
@@ -198,7 +198,11 @@ export class CleaningPanel extends withErrorCard(LitElement) {
     return {
       mode: this.mode,
       frame: this.frame,
-      params: { ...this.options, activeId: this.activeId },
+      params: {
+        ...this.options,
+        activeId: this.activeId,
+        records: this.records.map((record) => ({ ...record })),
+      },
     };
   }
 

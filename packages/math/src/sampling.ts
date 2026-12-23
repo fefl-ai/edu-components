@@ -23,8 +23,12 @@ export interface SamplingResult {
   finalBias: number;
   earlyMean: number;
   earlySpread: number;
+  domainMax: number;
   steps: SamplingStep[];
 }
+
+const DOMAIN_MIN_MAX = 110;
+const DOMAIN_STEP = 10;
 
 function createRng(seed: number): () => number {
   let state = seed >>> 0;
@@ -65,12 +69,14 @@ export function simulateSampling(opts: SamplingOptions): SamplingResult {
   const rng = createRng(seed);
   const steps: SamplingStep[] = [];
   let sum = 0;
+  let maxSample = Number.NEGATIVE_INFINITY;
 
   for (let i = 0; i < sampleSize; i++) {
     const noise = nextCenteredNoise(rng);
     const shift = policy === "biased" ? biasStrength : 0;
     const raw = populationMean + noise + shift;
     const value = Number(raw.toFixed(3));
+    maxSample = Math.max(maxSample, value);
     sum += value;
     const runningMean = Number((sum / (i + 1)).toFixed(4));
     steps.push({
@@ -88,6 +94,11 @@ export function simulateSampling(opts: SamplingOptions): SamplingResult {
     (Math.max(...earlyValues) - Math.min(...earlyValues)).toFixed(3),
   );
   const finalMean = steps[steps.length - 1].runningMean;
+  // 显示域下限固定为 110，样本峰值向上取整到 10 的整数倍。
+  const domainMax = Math.max(
+    DOMAIN_MIN_MAX,
+    Math.ceil(maxSample / DOMAIN_STEP) * DOMAIN_STEP,
+  );
 
   return {
     populationMean,
@@ -97,6 +108,7 @@ export function simulateSampling(opts: SamplingOptions): SamplingResult {
     finalBias: Number((finalMean - populationMean).toFixed(4)),
     earlyMean,
     earlySpread,
+    domainMax,
     steps,
   };
 }

@@ -6,9 +6,18 @@ export interface QaRule {
   invalidWhen: string;
 }
 
+export interface QaRuleHit {
+  rule: QaRule;
+  ruleId: string;
+  matchedKeywords: string[];
+  matchedSlots: number[];
+  evidence: string;
+}
+
 export interface QaRuleResult {
   query: string;
   counterexample: boolean;
+  hits: QaRuleHit[];
   matchedRule: QaRule | null;
   matchedKeywords: string[];
   refused: boolean;
@@ -50,6 +59,7 @@ export function evaluateQaRules(
     return {
       query: q,
       counterexample,
+      hits: [],
       matchedRule: null,
       matchedKeywords: [],
       refused: true,
@@ -58,39 +68,53 @@ export function evaluateQaRules(
     };
   }
 
+  const hits: QaRuleHit[] = [];
   for (const rule of DEFAULT_QA_RULES) {
-    const matched = rule.keywords.every((kw) => q.includes(kw));
-    if (matched) {
-      if (counterexample) {
-        return {
-          query: q,
-          counterexample,
-          matchedRule: rule,
-          matchedKeywords: rule.keywords.slice(),
-          refused: true,
-          answerText: `规则 ${rule.id} 已命中但因反例失效（${rule.invalidWhen}），已拒答。`,
-          disclaimer,
-        };
-      }
-      return {
-        query: q,
-        counterexample,
-        matchedRule: rule,
-        matchedKeywords: rule.keywords.slice(),
-        refused: false,
-        answerText: rule.answer,
-        disclaimer,
-      };
-    }
+    const matchedSlots = rule.keywords.flatMap((kw, slot) => (q.includes(kw) ? [slot] : []));
+    if (!rule.keywords.length || matchedSlots.length !== rule.keywords.length) continue;
+    const matchedKeywords = rule.keywords.slice();
+    hits.push({
+      rule,
+      ruleId: rule.id,
+      matchedKeywords,
+      matchedSlots,
+      evidence: `${rule.condition}；命中槽 ${matchedSlots.join(",")}；关键词「${matchedKeywords.join("」「")}」`,
+    });
   }
 
+  const first = hits[0];
+  if (!first) {
+    return {
+      query: q,
+      counterexample,
+      hits,
+      matchedRule: null,
+      matchedKeywords: [],
+      refused: true,
+      answerText: "无法回答：未命中任何知识库规则，系统拒绝猜测。",
+      disclaimer,
+    };
+  }
+  if (counterexample) {
+    return {
+      query: q,
+      counterexample,
+      hits,
+      matchedRule: first.rule,
+      matchedKeywords: first.matchedKeywords.slice(),
+      refused: true,
+      answerText: `规则 ${first.rule.id} 已命中但因反例失效（${first.rule.invalidWhen}），已拒答。`,
+      disclaimer,
+    };
+  }
   return {
     query: q,
     counterexample,
-    matchedRule: null,
-    matchedKeywords: [],
-    refused: true,
-    answerText: "无法回答：未命中任何知识库规则，系统拒绝猜测。",
+    hits,
+    matchedRule: first.rule,
+    matchedKeywords: first.matchedKeywords.slice(),
+    refused: false,
+    answerText: first.rule.answer,
     disclaimer,
   };
 }

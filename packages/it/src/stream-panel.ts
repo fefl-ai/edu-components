@@ -14,6 +14,7 @@ export interface StreamState {
   mode: "interactive" | "demo";
   frame: number;
   params: {
+    events?: StreamEvent[];
     rate: number;
     capacity: number;
     policy: StreamPolicy;
@@ -154,6 +155,36 @@ export class StreamSamplingPanel extends withErrorCard(LitElement) {
       height: 100%;
       background: var(--edu-accent, #5846d9);
     }
+    .events {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      max-height: 88px;
+      overflow: auto;
+    }
+    .event-chip {
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--_edu-border);
+      background: var(--_edu-control-bg);
+      color: var(--_edu-muted);
+      font: 600 11px/1.5 var(--_edu-mono);
+    }
+    .event-chip[data-status="retained"] {
+      color: var(--_edu-done);
+      background: var(--_edu-done-soft);
+      border-color: var(--_edu-done);
+    }
+    .event-chip[data-status="discarded"] {
+      color: var(--_edu-swap);
+      background: var(--_edu-swap-soft);
+      border-color: var(--_edu-swap);
+    }
+    .event-chip[data-status="queued"] {
+      color: var(--_edu-warn);
+      background: var(--_edu-warn-soft);
+      border-color: var(--_edu-warn);
+    }
     ${interactionStyles}
   `;
 
@@ -200,7 +231,12 @@ export class StreamSamplingPanel extends withErrorCard(LitElement) {
     return {
       mode: this.mode,
       frame: this.frame,
-      params: { rate: this.rate, capacity: this.capacity, policy: this.policy },
+      params: {
+        events: this.events.map((event) => ({ ...event })),
+        rate: this.rate,
+        capacity: this.capacity,
+        policy: this.policy,
+      },
     };
   }
 
@@ -267,6 +303,9 @@ export class StreamSamplingPanel extends withErrorCard(LitElement) {
     if (this.controlled) {
       this.emit("intent", action, next);
       return;
+    }
+    if (next.params.events) {
+      this.events = next.params.events.map((event) => ({ ...event }));
     }
     this.mode = next.mode;
     this.frame = next.frame;
@@ -462,6 +501,19 @@ export class StreamSamplingPanel extends withErrorCard(LitElement) {
             <span>保留 ${b.keptCount} / 原 ${b.trueCount}</span>
           </div>`;
         })}
+      </div>
+
+      <div class="events" aria-label="逐事件去向">
+        ${f.eventStates.map(
+          (event) =>
+            html`<span
+              class="event-chip"
+              data-stream-event=${event.id}
+              data-status=${event.status}
+              title=${`${event.id} · ${event.status}`}
+              >${event.id}</span
+            >`,
+        )}
       </div>
 
       <div class="bar">

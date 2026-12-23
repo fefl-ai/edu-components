@@ -142,6 +142,8 @@
 
 ## 阶段 K：3D 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）
 
+- [x] HF09 内核与快照边界修复。2026-12-23 完成。structure 侧推力力矩判据（G=20 N 文档化）、workflow 拓扑序、sampling domainMax、function 常函数文案、qa-rules hits、stream 逐事件身份、IT 六件自定义数据进 3D（encoding 契约加性 dots、waveform 走 viewSnapshot）。反例先行红灯转绿，内核 69 项与全量回归通过。[边界修复明细](hf-rollout/README.md)。
+
 阶段目标：把 HF03 的材质配方、bloom 参数、交互五问与课堂预算推广到其余 3D 面。每批先写反例与截图三件套，再实现；材质与交互同批审查，需改内核契约的能力单独立项。
 
 - [x] HF04 core 材质工厂与物理 3D。2026-12-23 完成。matGlass 半透明无折射、matObject/matStructure 降档；电路补绕线（漆包线）/滑片/香蕉头/绝缘软线/双电池，运动学补车轮胎面与光电门。[实拍](hf-rollout/README.md)。
@@ -152,6 +154,8 @@
 - [x] HF08 museum 与 KNN 烟玻璃。2026-12-23 完成。烟玻璃去 transmission；美术馆反射降档、销毁/指针/键盘/插值清理；主线补弹窗异步世代令牌。子代理 Sagan。[实拍](hf-rollout/README.md)。
 
 ## 交接历史
+
+- 2026-12-23 · HF09 边界修复完成并提交前置验证。三路子代理按包并行（tech/math/it），主线修 waveform 受控回写隐患（samples 数组误入数值 snapshot，改 viewSnapshot）与 tech-lessons 稳定夹具推力 40→10 N。内核 69 项、全量浏览器与课堂三档、打包与宿主通过；manifest 仅 encoding 加性 dots 变更。
 
 - 2026-12-23 · 全库 3D 推广 HF04–HF08 完成。按标杆流程以既有 model-audit 设计条目与 target.png 为依据（用户纠正：不另生成概念图）。core 材质工厂去折射降清漆；物理/技术/数学/IT 25 builder/美术馆按逐件精模条目升级；修复 IT 舞台同步根因（24 舞台无面板 source）、主题残留、结构倾角/重心与内核不同源、流程弧线不按 deps、数学切线镜像与阈值不一致；电路绕线白团改漆包线介质。子代理四路并行，主线复核修五处类型错误并补弹窗异步令牌。[推广存档与未修边界](hf-rollout/README.md)。定向 ESLint、tsc、构建、62 项内核、全量浏览器与课堂三档、打包与宿主通过；真机帧率未测。
 

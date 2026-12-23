@@ -16,7 +16,10 @@ export interface PathfindingState {
   mode: "interactive" | "demo";
   frame: number;
   params: {
+    nodes?: PathNode[];
     edges: PathEdge[];
+    startId?: string;
+    goalId?: string;
     selectedEdgeId: string | null;
   };
 }
@@ -200,7 +203,10 @@ export class PathfindingPanel extends withErrorCard(LitElement) {
       mode: this.mode,
       frame: this.frame,
       params: {
+        nodes: this.nodes.map((node) => ({ ...node })),
         edges: this.edges.map((e) => ({ ...e })),
+        startId: this.startId,
+        goalId: this.goalId,
         selectedEdgeId: this.selectedEdgeId,
       },
     };

@@ -2,8 +2,6 @@ import * as T from "three";
 import { Edu3DStage, type Edu3DTheme } from "./core-3d.ts";
 import type { SamplingResult } from "./sampling.ts";
 
-const DISPLAY_MAX = 110;
-
 function signalStandard(params: T.MeshStandardMaterialParameters) {
   const mat = new T.MeshStandardMaterial(params);
   mat.userData.signal = true;
@@ -58,8 +56,9 @@ export class Sampling3DStage extends Edu3DStage {
     const all = res.steps.map((s) => s.value);
     const shown = all.slice(0, Math.max(1, Math.min(frame + 1, all.length)));
     const currentValue = shown[shown.length - 1];
-    const clampDisplay = (value: number) =>
-      Math.max(0, Math.min(DISPLAY_MAX, value));
+    const domainMax = Math.max(1, res.domainMax);
+    const clampDomain = (value: number) =>
+      Math.max(0, Math.min(domainMax, value));
 
     const bins = 10;
     const counts = new Array<number>(bins).fill(0);
@@ -68,14 +67,14 @@ export class Sampling3DStage extends Edu3DStage {
     for (const v of shown) {
       const idx = Math.max(
         0,
-        Math.min(bins - 1, Math.floor((clampDisplay(v) / DISPLAY_MAX) * bins)),
+        Math.min(bins - 1, Math.floor((clampDomain(v) / domainMax) * bins)),
       );
       counts[idx]++;
       samples.push({ bin: idx, slot: binCursor[idx]++ });
     }
     const maxCount = Math.max(1, ...counts);
     const spanX = 8.0;
-    const toX = (val: number) => (clampDisplay(val) / DISPLAY_MAX - 0.5) * spanX;
+    const toX = (val: number) => (clampDomain(val) / domainMax - 0.5) * spanX;
     const binX = (idx: number) => -spanX / 2 + (idx + 0.5) * (spanX / bins);
     const rowZ = (idx: number) => (idx < bins / 2 ? -0.56 : 0.48);
 
@@ -324,17 +323,11 @@ export class Sampling3DStage extends Edu3DStage {
     // 最新一次抽样的精确落点：与当前直方柱同帧显示，便于对照 2D 面板读数
     const currentBin = Math.max(
       0,
-      Math.min(bins - 1, Math.floor((clampDisplay(currentValue) / DISPLAY_MAX) * bins)),
+      Math.min(bins - 1, Math.floor((clampDomain(currentValue) / domainMax) * bins)),
     );
     const currentBarH = Math.max(0.08, (counts[currentBin] / maxCount) * 2.75);
     const currentX = toX(currentValue);
     const currentZ = rowZ(currentBin) + 0.42;
-    const currentRangeNote =
-      currentValue > DISPLAY_MAX
-        ? ` · 超出 ${DISPLAY_MAX} 显示上限`
-        : currentValue < 0
-          ? " · 低于 0 显示下限"
-          : "";
     const currentMarker = new T.Mesh(
       new T.OctahedronGeometry(0.14, 0),
       signalStandard({
@@ -382,7 +375,7 @@ export class Sampling3DStage extends Edu3DStage {
       {
         pos: new T.Vector3(currentX, 0.18 + currentBarH + 0.58, currentZ),
         title: `本次抽样落点 #${shown.length}`,
-        sub: `${currentValue.toFixed(1)}${currentRangeNote}`,
+        sub: currentValue.toFixed(1),
         accent: p.warnCss,
       },
     ];

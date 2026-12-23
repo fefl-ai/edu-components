@@ -279,7 +279,7 @@ export class MathSamplingPanel extends withErrorCard(LitElement) {
     const plotW = w - padL - padR;
     const plotH = h - padT - padB;
     const yMin = 0;
-    const yMax = 110;
+    const yMax = res.domainMax;
     const toX = (i: number) =>
       padL + (plotW * i) / Math.max(1, res.steps.length - 1);
     const toY = (v: number) =>
@@ -411,7 +411,7 @@ export class MathSamplingPanel extends withErrorCard(LitElement) {
               <text x=${padL + 6} y=${popY - 6} fill="var(--_edu-done)" font-size="12">总体均值 ${this.populationMean}</text>
               <polyline fill="none" stroke=${biasedAlert ? "var(--_edu-err)" : "var(--_edu-accent-bright)"} stroke-width="2.5" points=${polyPoints} />
               <circle cx=${curX} cy=${curY} r="5" fill="var(--_edu-warn)" />
-              <text x=${padL} y=${h - 6} fill="var(--_edu-muted)" font-size="11">前5次小样本波动区 · 步数 ${current.step}/${this.sampleSize}</text>
+              <text x=${padL} y=${h - 6} fill="var(--_edu-muted)" font-size="11">前5次小样本波动区 · 步数 ${current.step}/${this.sampleSize} · 显示域 0–${res.domainMax}</text>
             `}
           </svg>
         </div>
