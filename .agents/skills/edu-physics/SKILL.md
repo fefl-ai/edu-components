@@ -5,7 +5,7 @@ description: "Select and integrate @cleverfengliang/physics interactive junior/s
 
 # `@cleverfengliang/physics` — 初中/高中物理交互组件选件与接入指南
 
-> **当前状态**：`packages/physics` 为本仓库内的**本地候选包**（尚未在公网 npm 发布），零 Three.js 依赖，与 `@cleverfengliang/it`、`@cleverfengliang/math`、`@cleverfengliang/tech` 完全隔离。
+> **当前状态**：`packages/physics` 为本仓库内的**本地候选包**（尚未在公网 npm 发布）。运行依赖 `lit`/`zod`，3 件组件均内置 3D 舞台，按需可选 `three@0.180.0`；与 `@cleverfengliang/it`、`@cleverfengliang/math`、`@cleverfengliang/tech` 完全隔离。
 
 ## 1. 何时使用 / 何时不用
 
@@ -17,7 +17,8 @@ description: "Select and integrate @cleverfengliang/physics interactive junior/s
 ## 2. 包边界与子路径
 
 - **包名（本地候选）**：`@cleverfengliang/physics`（源码位于 `packages/physics`）
-- **运行依赖**：`lit@^3.3.1`、`zod@^4.6.7`（**零 Three.js**）
+- **运行依赖**：`lit@^3.3.1`、`zod@^4.6.7`
+- **可选 Peer 依赖**：`three@0.180.0`（3 件组件的 3D 舞台需要；无 WebGL 时自动回退 2D，纯 2D 用法可不装）
 - **契约与校验**：从 `@cleverfengliang/physics/contracts` 导入 `schemas`、`validatePhysicsInput`；内核从 `@cleverfengliang/physics/kernels` 导入。
 
 ## 3. 组件目录与反例触发索引
@@ -42,5 +43,5 @@ description: "Select and integrate @cleverfengliang/physics interactive junior/s
 
 ## 3D 立体演示舞台（可选 Three.js）
 
-- 本包全部组件已内置 Three.js 3D 交互舞台与 `3D 视图 / 2D 视图` 一键切换（支持拖拽旋转、滚轮缩放、复位视角与三主题同步）。
-- 需确保宿主已安装可选依赖 `three@0.180.0`；若浏览器无 WebGL 环境，组件会自动优雅回退至 2D 视图。
+- 本包 3 件组件（`edu-phy-kinematics` / `edu-phy-circuit` / `edu-phy-optics`）均内置 Three.js 3D 交互舞台与 `3D 视图 / 2D 视图` 一键切换（拖拽旋转、滚轮缩放、复位视角、三主题同步）。物理器材与生活化空间关系承载知识，故保留 3D（判据见项目 `docs/3d-necessity.md`）。
+- 3D 舞台需宿主安装可选依赖 `three@0.180.0` 并支持 WebGL2；若浏览器无 WebGL 环境，组件自动优雅回退至 2D 视图。

@@ -1,38 +1,79 @@
-# Edu Components
+# EduKit · K-12 3D 互动科学实验室
 
-面向中小学信息学科的 2D / 3D 交互 Web Components 组件库，面向教师、开发者和宿主 AI。
+面向中小学的高保真 **2D / 3D 交互教学 Web Components**，覆盖信息科技、数学、物理、通用技术与化学。为教师、开发者与宿主 AI 提供可独立调用、组合、换肤的专业实验组件。
 
 [![npm version](https://img.shields.io/npm/v/@cleverfengliang%2Fit.svg)](https://www.npmjs.com/package/@cleverfengliang/it)
+[![components](https://img.shields.io/badge/components-Lit%20Web%20Components-324fff.svg)](https://lit.dev)
 
-3D 组件画廊：[https://fefl-ai.github.io/edu-components/](https://fefl-ai.github.io/edu-components/)
+**在线 3D 画廊**：<https://fefl-ai.github.io/edu-components/> · **文档中心**：<https://fefl-ai.github.io/edu-components/docs/>
 
-文档中心：[https://fefl-ai.github.io/edu-components/docs/](https://fefl-ai.github.io/edu-components/docs/)
+![3D 科学美术馆](docs/showcase/museum-3d.png)
 
-Edu Components 不负责生成整课课件。它提供可独立调用、组合和换肤的专业交互组件，让宿主 AI 或应用负责选件、布局、接线、业务流程和交付。组件侧重高成本交互与可复算的专业反馈，例如采样重建、表达式追踪、状态回退、矩形刷选、路径松弛、网络分包、控制滞回和 3D 分拣时序。
+> 首页是一座可自由漫游的 **3D 科学美术馆**：WASD 走动、拖拽环顾、点击展台飞近，13 项真实 3D 模型按学科分厅陈列，一键进入完整实验台。
 
-## 特性
+## 为什么选择 EduKit
 
-- 28 个可注册组件，覆盖小学、初中、高中信息科技与信息技术核心内容
-- 统一输入信封、严格 Schema、TS 类型和可序列化交互快照
-- 所有公开可视组件支持交互模式与演示模式，3D 分拣额外支持漫游模式
-- 提供可独立复用的散点、记录表、位格/字节、图画布和元素槽位等基础件
-- Lit Web Components，可直接用于原生页面、Vue、React 或其他 Web 宿主
-- 2D 入口不依赖 Three.js，3D 分拣按需安装 `three@0.180.0`
-- 默认本地处理，不收集个人数据，不发起隐式公网请求
+- **真 3D，而非 2D 换坐标系**：只有生活化器材与空间关系承载知识的组件才做 3D（透镜光具座、闭合电路、智能分拣、结构受力、8 项化学实验），程序化 PBR 材质 + 真实环境反射。
+- **可复算的专业内核**：参数与现象同帧联动，支持单步、回退与可序列化快照，结论可复算而非动画演示。
+- **反例驱动教学**：内置高频误区反例——遮住半个透镜仍成完整但亮度减半的像、电解水氢氧 2:1、密闭质量守恒、过滤“一贴二低三靠”、酸过量酚酞无色但≠中性。
+- **统一契约 + AI 自修正**：严格 JSON Schema、TS 类型、结构化 `edu:error`（含 `hint`），宿主 AI 可自动选件、接线与纠错。
+- **课堂友好**：交互/演示双模式、三主题（深色/亮色/高对比投影）、`data-classroom` 大字号、离线单文件交付、本地处理不收集数据。
 
-## 已发布包
+## 炫酷组件示例
 
-当前 npm 版本：`@cleverfengliang/it@0.1.0`
+### 化学 · 8 项可拖动 3D 实验台
 
-```sh
-# 2D 组件：安装 Lit 与 Zod，不安装 Three.js
-pnpm add @cleverfengliang/it@0.1.0
+拖动器材调参、拖拽背景旋转、滚轮缩放，支持条件对照与自动演示。
 
-# 需要使用 3D 智能分拣组件时
-pnpm add @cleverfengliang/it@0.1.0 three@0.180.0
-```
+| 水的电解与气体体积比 | 密闭容器中的质量守恒 |
+|---|---|
+| ![水的电解](docs/chemistry/previews/chem-water-electrolysis-panel.png) | ![质量守恒](docs/chemistry/previews/chem-mass-conservation-panel.png) |
+| `edu-chem-water-electrolysis` · 击穿“断电极也产气”，氢氧≈2:1 | `edu-chem-mass-conservation` · 密闭前后总质量相等，敞口逸出示数下降 |
+
+| 过滤操作：一贴二低三靠 | 分子运动与扩散 |
+|---|---|
+| ![过滤](docs/chemistry/previews/chem-filtration-panel.png) | ![分子扩散](docs/chemistry/previews/chem-molecule-diffusion-panel.png) |
+| `edu-chem-filtration` · 任一未靠合即失败，不除已溶解食盐 | `edu-chem-molecule-diffusion` · 罩合/移开大烧杯改变变红时机 |
+
+另有燃烧条件、气体制取与收集、金属活动性、酸碱中和与酚酞共 8 项，详见 [化学 Skill](.agents/skills/edu-chemistry/SKILL.md)。
+
+### 物理 · 生活化器材 3D
+
+| 凸透镜成像与半透遮挡 | 闭合电路与最大功率 |
+|---|---|
+| ![凸透镜](docs/hf03/phy-optics.png) | ![闭合电路](docs/hf-rollout/phy-circuit.png) |
+| `edu-phy-optics` · 光具座主光线聚焦，遮挡半透镜像完整亮度减半 | `edu-phy-circuit` · 铜线回路电子珠流动，R=r 时输出功率极值 |
+
+### 信息科技 · 3D 智能分拣
+
+![智能分拣](docs/hf03/sorter.png)
+
+`edu-sorter`：原生 Three.js 传送带 + 机械臂实时联动，光电延迟与漏抓反例，支持交互/演示/漫游三模式。
+
+### 通用技术 · 结构受力与稳定性
+
+![结构受力](docs/hf-rollout/tech-structure.png)
+
+`edu-tech-structure`：四边形框架受侧推剪切变形 vs 三角形桁架抗剪；倾角超临界角时重心垂线落出支撑面倾倒。
+
+## 五大学科包
+
+| 包 | 学科 | 组件数 | 状态 | 3D |
+|---|---|---|---|---|
+| `@cleverfengliang/it` | 信息科技 | 26 | npm `0.2.0` 已发布 | 仅分拣 |
+| `@cleverfengliang/math` | 初中/高中数学 | 3 | 本地候选 | 纯 2D |
+| `@cleverfengliang/physics` | 初中/高中物理 | 3 | 本地候选 | 3 件 |
+| `@cleverfengliang/tech` | 高中通用技术 | 2 | 本地候选 | 仅结构 |
+| `@cleverfengliang/chemistry` | 初中化学 | 8 | 本地候选 | 8 件 |
 
 ## 快速接入
+
+```sh
+# 2D 组件（不安装 Three.js）
+pnpm add @cleverfengliang/it@0.2.0
+# 需要 3D 组件时
+pnpm add @cleverfengliang/it@0.2.0 three@0.180.0
+```
 
 ```ts
 import { registerBinary } from "@cleverfengliang/it/binary";
@@ -47,118 +88,35 @@ const payload = {
   config: { mode: "interactive" as const },
   data: { bits: [0, 1, 0, 0, 0, 0, 0, 1] },
 };
-
 const error = validateInput(payload, "edu-binary");
 if (error) throw new Error(`${error.path}: ${error.message}`);
 
-const component = document.createElement("edu-binary") as HTMLElement & {
-  input: unknown;
-};
+const component = document.createElement("edu-binary");
 component.input = payload;
 document.body.append(component);
 ```
 
-也可以一次注册全部 2D 组件：
+Lit Web Components 可直接用于原生页面、Vue、React 等任意 Web 宿主。统一输入信封 `{ version, id, kind, config, data, state? }`、事件与材质槽约定见 [统一契约](docs/contract.md)。
 
-```ts
-import { register2D } from "@cleverfengliang/it";
+## 面向宿主 AI 与技能市场
 
-register2D();
-```
+每个学科配套说明型 Skill，向宿主 AI 说明组件目录、教材触发场景、依赖条件、反例关键词与拒选边界：
 
-## 组件目录
+[edu-it](.agents/skills/edu-it/SKILL.md) · [edu-math](.agents/skills/edu-math/SKILL.md) · [edu-physics](.agents/skills/edu-physics/SKILL.md) · [edu-tech](.agents/skills/edu-tech/SKILL.md) · [edu-chemistry](.agents/skills/edu-chemistry/SKILL.md)
 
-| 方向 | 组件标签 |
-|---|---|
-| 信号、程序与 3D 基线 | `edu-signal`、`edu-waveform`、`edu-parameter`、`edu-playback`、`edu-expression`、`edu-branch`、`edu-loop`、`edu-sorter` |
-| 数据分析与机器学习 | `edu-scatter`、`edu-record-table`、`edu-linked-analysis`、`edu-clustering`、`edu-association`、`edu-knn`、`edu-cleaning`、`edu-stream-sampling` |
-| 程序执行与媒体编码 | `edu-pathfinding`、`edu-sequence`、`edu-flowchart`、`edu-encoding`、`edu-binary` |
-| 算法与数据结构 | `edu-sort-search`、`edu-structures` |
-| 网络、控制、安全、推理与硬件 | `edu-network`、`edu-control-loop`、`edu-security`、`edu-qa-rules`、`edu-logic-cpu` |
+技能市场上传说明见 [技能说明](docs/skill-marketplace.md)。Skill 只负责选件与接入指引，实际安装、注册、状态维护与资源卸载由宿主完成。
 
-完整选件触发条件、子路径和适用学段见 [信息学科组件 Skill](.agents/skills/edu-it/SKILL.md)。
-
-## 统一契约
-
-组件通过 `input` 接收统一信封：
-
-```ts
-interface Input<C, D, S> {
-  version: 1;
-  id: string;
-  kind: string;
-  config: C;
-  data: D;
-  state?: S;
-}
-```
-
-- `config` 描述行为与模式，`data` 描述领域输入，`state` 保存可序列化交互状态
-- 未传 `state` 时由组件维护状态，并通过 `edu:change` 提交变化
-- 传入 `state` 时进入宿主受控模式，操作先发送 `edu:intent`，宿主确认回写后才提交
-- 非法输入发送结构化 `edu:error`，并保留上一有效状态
-- 组件提供 `snapshot()`、`reset()`、`dispose()` 与模式切换能力
-- 包内提供 28 份 JSON Schema，可通过 `@cleverfengliang/it/contracts` 读取运行时 Schema 与 TS 输入类型
-
-详细约定见 [统一组件契约](docs/contract.md)。
-
-## 展示站
-
-本地开发：
+## 展示站与开发
 
 ```sh
 pnpm install
-pnpm dev
+pnpm dev        # 启动 3D 美术馆展示站
+pnpm build      # TypeScript 检查 + Vite 构建 + 离线预览
+pnpm test       # 内核/契约/标准/评测 + Edge 浏览器回归
+pnpm verify -- path/to/changed.ts   # 定向 ESLint + 构建 + 测试 + 打包 + 宿主
 ```
 
-打开终端显示的地址，可按名称、标签或类别筛选组件，并直接体验交互、演示与主题切换。
-
-生产构建：
-
-```sh
-pnpm build
-```
-
-构建后可直接打开 `dist/preview.html`。标准构建按需加载 3D 分拣模块。
-
-## 开发与验证
-
-环境要求：
-
-- Node.js 24
-- pnpm 11
-- 浏览器回归使用本机 Microsoft Edge
-- 3D 分拣需要 WebGL2
-
-常用命令：
-
-```sh
-pnpm dev              # 启动展示站开发服务
-pnpm build            # TypeScript 检查、Vite 构建和离线预览生成
-pnpm test             # 内核/契约测试与 Edge 浏览器回归
-pnpm pack:it          # 生成 @cleverfengliang/it 本地包与 JSON Schema
-pnpm test:host        # 在临时干净宿主安装并验证 2D/3D 接入
-pnpm resume           # 读取任务队列、验证状态和 Git 状态
-pnpm progress         # 从 Markdown 生成进度看板
-```
-
-提交代码时只对本次实际修改的代码文件执行 ESLint：
-
-```sh
-pnpm verify -- path/to/changed-file.ts
-```
-
-## 项目结构
-
-```text
-packages/it/src/     组件、专业内核、基础件、契约与样式令牌
-tests/               内核、契约、浏览器与独立宿主测试
-scripts/             打包、验证、AI 续接与进度看板脚本
-docs/specs/          组件冻结规格
-docs/textbooks/      中小学教材调研与组件映射
-.agents/skills/      面向宿主 AI 的说明型 Skill
-main.ts, art.ts      本地展示站入口与图示
-```
+环境：Node.js 24、pnpm 11、浏览器回归使用本机 Microsoft Edge、3D 需 WebGL2。
 
 ## 文档
 
@@ -167,22 +125,15 @@ main.ts, art.ts      本地展示站入口与图示
 | 产品边界与参与方职责 | [产品边界](docs/prd.md) |
 | 教材章节、学习难点与组件映射 | [教材选型](docs/textbook.md)、[全学段调研](docs/textbooks/README.md) |
 | 模式、调用卡与已知限制 | [组件使用卡](docs/pilot.md) |
-| 拆分原则与资源所有权 | [技术方案](docs/tech_design.md) |
 | 输入、事件、状态和材质槽 | [统一契约](docs/contract.md) |
 | npm 安装与宿主接入 | [Skill 与接入](docs/integration.md) |
-| 验收门槛与维护流程 | [验收与维护](docs/acceptance_criteria.md) |
+| 3D 必要性评估与化学逐件方案 | [3d-necessity](docs/3d-necessity.md)、[chemistry-plan](docs/chemistry-plan.md) |
 | 当前任务、阻塞项与完成证据 | [开发进度](docs/progress.md)、[验证记录](docs/verification.md) |
-| 面向开发续接的规则 | [AGENTS.md](AGENTS.md) |
-
-## 面向宿主 AI
-
-[edu-it Skill](.agents/skills/edu-it/SKILL.md) 只负责向宿主 AI 说明组件目录、推荐触发场景、依赖条件和接入方式。实际安装依赖、注册组件、维护页面状态、处理事件和卸载资源均由宿主完成。
-
-Skill 只收录已经发布且通过宿主验证的版本，不应把本地候选组件描述为可直接安装的正式组件。
 
 ## 已知限制
 
-- 当前发布基线为常规桌面浏览器；物理触控屏多点手势和低端核显长时性能未作为当前发布门槛
-- 3D 智能分拣是高保真教学运动学示意，不是厂商设备复刻，也不用于实际控制
-- 表达式、分支、循环、流程图和问答组件使用受限模型，不执行任意用户脚本
-- 当前发布 Skill 覆盖信息技术方向，其他学科将在完成教材选型与组件拆分后分批判入
+- 当前发布基线为常规桌面浏览器；物理触控屏多点手势与低端核显长时性能未作为发布门槛。
+- 3D 组件为高保真教学示意，非厂商设备复刻，不用于实际控制。
+- 表达式/分支/循环/流程图/问答使用受限模型，不执行任意用户脚本。
+- 化学燃烧实验使用红磷或虚拟低燃点样品，不呈现真实白磷、不模拟危险药剂取用。
+- 教材章节映射部分印次与节号未核验，实施前须按实际教材复核。
