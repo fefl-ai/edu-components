@@ -47,7 +47,7 @@
     .bar-track {
       height: 10px; background: #e8ecf6; border-radius: 999px; overflow: hidden; margin-top: 10px;
     }
-    .bar-fill { height: 100%; background: var(--accent); width: 99%; }
+    .bar-fill { height: 100%; background: var(--accent); width: 100%; }
     .focus-grid {
       display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 22px;
     }
@@ -105,17 +105,17 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（CH03 · 2026-12-23T09:49:31.353Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-23T10:47:08.298Z）</div>
     </header>
 
     <div class="summary-grid">
       <div class="stat-card">
-        <div class="stat-num">99%</div>
-        <div class="stat-label">总体完成率（98 / 99）</div>
+        <div class="stat-num">100%</div>
+        <div class="stat-label">总体完成率（99 / 99）</div>
         <div class="bar-track"><div class="bar-fill"></div></div>
       </div>
       <div class="stat-card">
-        <div class="stat-num">1</div>
+        <div class="stat-num">0</div>
         <div class="stat-label">进行中</div>
       </div>
       <div class="stat-card">
@@ -129,14 +129,10 @@
     </div>
 
     <div class="focus-grid">
-      <div class="next-card">
-  <div class="next-label">当前进行中</div>
-  <div class="next-title"><span class="task-id">HOME01</span> · 阶段 K：3D 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）</div>
-  <p>官网统一为 3D 科学美术馆，展示 13 项真实模型，保留全库目录和详情入口。</p>
-</div>
+      <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- tests/browser.mjs tests/chem-drag.mjs packages/chemistry/src/panel.ts packages/chemistry/src/stage.ts packages/chemistry/src/c04-scene.ts tests/chem-c04.mjs packages/chemistry/src/c05-scene.ts tests/chem-c05.mjs packages/chemistry/src/c08-scene.ts tests/chem-c08.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- main.ts museum-3d.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
@@ -144,9 +140,9 @@
 
     <div class="controls">
       <button class="filter-btn is-active" data-filter="all">全部 (99)</button>
-      <button class="filter-btn" data-filter="active">进行中 (1)</button>
+      <button class="filter-btn" data-filter="active">进行中 (0)</button>
       <button class="filter-btn" data-filter="todo">待办 (0)</button>
-      <button class="filter-btn" data-filter="done">已完成 (98)</button>
+      <button class="filter-btn" data-filter="done">已完成 (99)</button>
       <button class="filter-btn" data-filter="blocked">阻塞 (0)</button>
       <input class="search-input" id="searchInput" type="search" placeholder="搜索编号、组件或知识点..." />
     </div>
@@ -829,14 +825,14 @@
 <section class="cluster">
   <div class="cluster-head">
     <h2>阶段 K：3D 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）</h2>
-    <span class="cluster-stat">11 / 12 完成</span>
+    <span class="cluster-stat">12 / 12 完成</span>
   </div>
-  <div class="task-grid"><article class="task-card status-active" data-status="active" data-search="home01 官网统一为 3d 科学美术馆，展示 13 项真实模型，保留全库目录和详情入口。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
+  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="home01 官网统一为 3d 科学美术馆。2026-12-23 完成。移除长廊/沙盘/三模式切换与展台弹窗，首页仅保留全屏美术馆；展品收敛为 13 项真实 3d 模型（物理 3、分拣 1、结构 1、化学 8），化学北厅以开放式展台陈列真实实验场景（懒加载 c01–c08 场景并按 9 秒进度循环驱动）；底部控制坞提供展区筛选、展品轨道、上一个/下一个与一键进入实验台，3d 点选与轨道双向同步；保留 index 全库目录与详情入口。铭牌叠加层移出 #museum-canvas 使渲染器画布唯一。定向 eslint、tsc、构建、内核与浏览器回归、打包与宿主通过；移动端 375 无横向溢出。真机触控未测。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
   <div class="task-head">
     <span class="task-id">HOME01</span>
-    <span class="badge badge-active">进行中</span>
+    <span class="badge badge-done">已完成</span>
   </div>
-  <p class="task-text">官网统一为 3D 科学美术馆，展示 13 项真实模型，保留全库目录和详情入口。</p>
+  <p class="task-text">官网统一为 3D 科学美术馆。2026-12-23 完成。移除长廊/沙盘/三模式切换与展台弹窗，首页仅保留全屏美术馆；展品收敛为 13 项真实 3D 模型（物理 3、分拣 1、结构 1、化学 8），化学北厅以开放式展台陈列真实实验场景（懒加载 c01–c08 场景并按 9 秒进度循环驱动）；底部控制坞提供展区筛选、展品轨道、上一个/下一个与一键进入实验台，3D 点选与轨道双向同步；保留 Index 全库目录与详情入口。铭牌叠加层移出 #museum-canvas 使渲染器画布唯一。定向 ESLint、tsc、构建、内核与浏览器回归、打包与宿主通过；移动端 375 无横向溢出。真机触控未测。</p>
 </article>
 <article class="task-card status-done" data-status="done" data-search="ch03 化学标杆器材定向拖动、吸附反馈和模型精修。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
   <div class="task-head">
@@ -1003,7 +999,8 @@
 <li>2026-12-23 · 三件标杆复盘完成。[复盘与推广方案](retrospective-3d.md) 固化 HF01–HF03 时间线、根因目录（bloom 阈值、transmission smear、HDR 叠加、光屏自动跟随、帧重置、课堂溢出）、单件验收清单与其余 3D 面盘点；阶段 K 队列 HF04–HF08 已挂入，待领取。</li>
 <li>2026-12-23 · 全库 3D 推广 HF04–HF08 完成。按标杆流程以既有 model-audit 设计条目与 target.png 为依据（用户纠正：不另生成概念图）。core 材质工厂去折射降清漆；物理/技术/数学/IT 25 builder/美术馆按逐件精模条目升级；修复 IT 舞台同步根因（24 舞台无面板 source）、主题残留、结构倾角/重心与内核不同源、流程弧线不按 deps、数学切线镜像与阈值不一致；电路绕线白团改漆包线介质。子代理四路并行，主线复核修五处类型错误并补弹窗异步令牌。[推广存档与未修边界](hf-rollout/README.md)。定向 ESLint、tsc、构建、62 项内核、全量浏览器与课堂三档、打包与宿主通过；真机帧率未测。</li>
 <li>2026-12-23 · HF09 边界修复完成并提交前置验证。三路子代理按包并行（tech/math/it），主线修 waveform 受控回写隐患（samples 数组误入数值 snapshot，改 viewSnapshot）与 tech-lessons 稳定夹具推力 40→10 N。内核 69 项、全量浏览器与课堂三档、打包与宿主通过；manifest 仅 encoding 加性 dots 变更。</li>
-<li>2026-12-23 · HF10 完成。用户判定多数 3D 只是 2D 换坐标系：逐件评估后移除 29 件、保留 5 件（光具座/分拣/电路/运动学/结构），理由与兼容处理见 [3d-necessity.md](3d-necessity.md)。scenes-3d 由 4605 行缩至 96 行保留 normalize 工具；knn-3d/function-3d/sampling-3d/simpson-3d/workflow-3d 删除；美术馆 10 展座改静态徽标+2D 弹窗；长廊/沙盘改保留件。保留件三处改进落地。化学 8 件调研完成（教材映射标未核验），效果图待图像服务恢复。</li></ul>
+<li>2026-12-23 · HF10 完成。用户判定多数 3D 只是 2D 换坐标系：逐件评估后移除 29 件、保留 5 件（光具座/分拣/电路/运动学/结构），理由与兼容处理见 [3d-necessity.md](3d-necessity.md)。scenes-3d 由 4605 行缩至 96 行保留 normalize 工具；knn-3d/function-3d/sampling-3d/simpson-3d/workflow-3d 删除；美术馆 10 展座改静态徽标+2D 弹窗；长廊/沙盘改保留件。保留件三处改进落地。化学 8 件调研完成（教材映射标未核验），效果图待图像服务恢复。</li>
+<li>2026-12-23 · HOME01 完成。官网首页统一为单一 3D 科学美术馆，删除 corridor.ts 与沙盘/长廊/三模式切换、展台点击弹窗及对应 CSS；展品由 15 座（含 10 静态徽标）收敛为 13 项真实 3D 模型，新增化学北厅 8 座开放式展台，复用 packages/chemistry 真实场景（Build 适配为展台 tick，9 秒进度循环，缩放 0.38）。底部玻璃控制坞：展区 tabs（全馆/物理/信息科技/通用技术/化学）、展品轨道（aria-current 选中）、上一个/下一个、进入实验台；3D 点选与轨道双向同步，进入详情返回后选中保持。Index 全库 42 件目录与详情页保留。浏览器反例（13/8 展品、化学筛选、next 选中、enter href、返回保持、375 无溢出）转绿。定向 ESLint、tsc、构建、内核与全量浏览器/课堂、打包与宿主通过；真机触控未测。</li></ul>
     </section>
   </div>
 

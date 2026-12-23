@@ -1,14 +1,17 @@
 import * as T from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { experiments } from "./packages/chemistry/src/kernels";
+import type { Build } from "./packages/chemistry/src/types";
 
 export interface MuseumExhibit {
   name: string;
   tag: string;
   title: string;
   desc: string;
-  subject: "it" | "math" | "physics" | "tech";
+  subject: "it" | "math" | "physics" | "tech" | "chemistry";
   mode: "3d" | "2d";
   pos: [number, number]; // x, z on museum floor
+  display?: "case" | "platform";
   build: (g: T.Group, accent: number) => ((sec: number) => void) | void;
 }
 
@@ -17,6 +20,7 @@ const SUBJECT_COLOR = {
   math: 0x818cf8,
   physics: 0xf59e0b,
   tech: 0x34d399,
+  chemistry: 0x5cd6d1,
 };
 
 const SUBJECT_LABEL = {
@@ -24,6 +28,7 @@ const SUBJECT_LABEL = {
   math: "数学",
   physics: "物理",
   tech: "通用技术",
+  chemistry: "化学",
 };
 
 const SUBJECT_CSS = {
@@ -31,6 +36,7 @@ const SUBJECT_CSS = {
   math: "#818cf8",
   physics: "#f59e0b",
   tech: "#34d399",
+  chemistry: "#5cd6d1",
 };
 
 /** 生成离线程序化 PBR 纹理集合（零外部请求，全部 CanvasTexture）。 */
@@ -179,67 +185,56 @@ function addRod(g: T.Group, a: T.Vector3, b: T.Vector3, color: number, r = 0.025
   return m;
 }
 
-/** 2D 展品的低面数静态徽标：铭牌基座、金属压边、八面体徽记与低分段环。 */
-function buildStaticBadge(g: T.Group, accent: number) {
-  const tx = getTex();
-  const plaque = new T.Mesh(
-    new T.BoxGeometry(0.72, 0.08, 0.38),
-    matTex(tx.marble, 0xffffff, 0.44, 0.3),
-  );
-  plaque.position.set(0, 0.06, 0.02);
-  const trim = new T.Mesh(
-    new T.BoxGeometry(0.58, 0.025, 0.28),
-    matStd(0xd4b476, 0xd4b476, 0.18, 0.36, 0.9),
-  );
-  trim.position.set(0, 0.115, 0.02);
-  const emblem = new T.Mesh(
-    new T.OctahedronGeometry(0.2, 0),
-    matStd(accent, accent, 0.7, 0.32, 0.16),
-  );
-  emblem.position.set(0, 0.36, 0.02);
-  emblem.rotation.y = Math.PI / 4;
-  const ring = new T.Mesh(
-    new T.TorusGeometry(0.29, 0.022, 4, 12),
-    matStd(0xd4b476, 0xd4b476, 0.22, 0.36, 0.9),
-  );
-  ring.rotation.x = Math.PI / 2;
-  ring.position.set(0, 0.14, 0.02);
-  g.add(plaque, trim, emblem, ring);
+type ChemName = keyof typeof experiments;
+
+const CHEM_SCENES: Record<ChemName, () => Promise<{ build: Build }>> = {
+  "chem-molecule-diffusion": () => import("./packages/chemistry/src/c01-scene"),
+  "chem-water-electrolysis": () => import("./packages/chemistry/src/c02-scene"),
+  "chem-combustion-conditions": () => import("./packages/chemistry/src/c03-scene"),
+  "chem-mass-conservation": () => import("./packages/chemistry/src/c04-scene"),
+  "chem-gas-preparation": () => import("./packages/chemistry/src/c05-scene"),
+  "chem-metal-activity": () => import("./packages/chemistry/src/c06-scene"),
+  "chem-neutralization-indicator": () => import("./packages/chemistry/src/c07-scene"),
+  "chem-filtration": () => import("./packages/chemistry/src/c08-scene"),
+};
+
+const CHEM_ORDER = Object.keys(experiments) as ChemName[];
+
+/** 北厅化学展区：8 座开放式展台沿弧线排布，复用真实实验场景。 */
+function chemPos(i: number): [number, number] {
+  const a = (-0.5 + i / (CHEM_ORDER.length - 1)) * 1.95;
+  return [Math.sin(a) * 11.6, -Math.cos(a) * 11.6];
+}
+
+function chemExhibit(name: ChemName, pos: [number, number]): MuseumExhibit {
+  const experiment = experiments[name];
+  const params = Object.fromEntries(experiment.controls.map((c) => [c.key, c.value]));
+  return {
+    name,
+    tag: "edu-" + name,
+    title: experiment.title,
+    desc: experiment.question,
+    subject: "chemistry",
+    mode: "3d",
+    pos,
+    display: "platform",
+    build: (g) => {
+      let paint: ReturnType<Build> | null = null;
+      void CHEM_SCENES[name]()
+        .then((m) => {
+          paint = m.build(g, () => {});
+        })
+        .catch(() => {});
+      return (sec) => {
+        if (!paint) return;
+        const t = (sec % 9) / 9;
+        paint(params, t, experiment.evaluate(params, t).values);
+      };
+    },
+  };
 }
 
 export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
-  // 北厅 · 数学（靛紫）
-  {
-    name: "math-simpson",
-    tag: "edu-math-simpson",
-    title: "辛普森悖论",
-    desc: "轻症/重症玻璃量筒倾倒，人数差 10 倍导致合并结论反转。",
-    subject: "math",
-    mode: "2d",
-    pos: [-4.2, -9.5],
-    build: buildStaticBadge,
-  },
-  {
-    name: "math-sampling",
-    tag: "edu-math-sampling",
-    title: "大数定律与抽样偏差",
-    desc: "频率直方柱塔与真实均值参考幕，偏置抽样明显漂移。",
-    subject: "math",
-    mode: "2d",
-    pos: [0, -10.5],
-    build: buildStaticBadge,
-  },
-  {
-    name: "math-function",
-    tag: "edu-math-function",
-    title: "函数变换与切线极值",
-    desc: "发光曲线管道与滑动切线球，实时呈现斜率与驻点。",
-    subject: "math",
-    mode: "2d",
-    pos: [4.2, -9.5],
-    build: buildStaticBadge,
-  },
-
   // 西翼 · 物理（琥珀）
   {
     name: "phy-optics",
@@ -308,43 +303,13 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
 
   // 东翼 · 信息科技（青色）
   {
-    name: "network",
-    tag: "edu-network",
-    title: "路由器星型拓扑",
-    desc: "数据包经路由器中心分片转发至目标节点。",
-    subject: "it",
-    mode: "2d",
-    pos: [11.5, -4.2],
-    build: buildStaticBadge,
-  },
-  {
-    name: "clustering",
-    tag: "edu-clustering",
-    title: "K-Means 聚类空间",
-    desc: "三簇发光质心环与样本点云动态归属。",
-    subject: "it",
-    mode: "2d",
-    pos: [12.2, 0],
-    build: buildStaticBadge,
-  },
-  {
-    name: "binary",
-    tag: "edu-binary",
-    title: "8 位二进制 LED 灯塔",
-    desc: "高亮点亮为 1，低暗熄灭为 0，直观建立位权认知。",
-    subject: "it",
-    mode: "2d",
-    pos: [11.5, 4.2],
-    build: buildStaticBadge,
-  },
-  {
     name: "sorter",
     tag: "edu-sorter",
     title: "智能分拣 3D 站",
     desc: "原生 Three.js 分拣传送带与机械臂实时联动。",
     subject: "it",
     mode: "3d",
-    pos: [8.4, -7.2],
+    pos: [11.5, 0],
     build: (g, c) => {
       const tx = getTex();
       const conv = new T.Mesh(new T.BoxGeometry(1.32, 0.12, 0.48), matTex(tx.belt, 0xffffff, 0.5, 0.3));
@@ -359,36 +324,6 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
       return (sec) => { box.position.x = ((sec * 0.5) % 1.1) - 0.55; };
     },
   },
-  {
-    name: "control-loop",
-    tag: "edu-control-loop",
-    title: "闭环控制反馈环",
-    desc: "传感器、控制器与执行器形成实时负反馈回路。",
-    subject: "it",
-    mode: "2d",
-    pos: [8.4, 7.2],
-    build: buildStaticBadge,
-  },
-  {
-    name: "signal",
-    tag: "edu-signal",
-    title: "信号数字化采样",
-    desc: "连续正弦波与离散采样珠，实时对比采样率。",
-    subject: "it",
-    mode: "2d",
-    pos: [-8.4, -7.2],
-    build: buildStaticBadge,
-  },
-  {
-    name: "security",
-    tag: "edu-security",
-    title: "密码与哈希雪崩",
-    desc: "微改一字符引发摘要雪崩与验签失败。",
-    subject: "it",
-    mode: "2d",
-    pos: [-8.4, 7.2],
-    build: buildStaticBadge,
-  },
 
   // 南厅 · 通用技术（翠绿）
   {
@@ -398,7 +333,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     desc: "四边形易剪切变形 vs 三角形桁架稳固抗剪。",
     subject: "tech",
     mode: "3d",
-    pos: [-2.8, 9.8],
+    pos: [0, 10.5],
     build: (g, c) => {
       addRod(g, new T.Vector3(-0.35, 0.12, 0), new T.Vector3(0.35, 0.12, 0), 0x64748b, 0.035);
       addRod(g, new T.Vector3(-0.35, 0.12, 0), new T.Vector3(-0.22, 0.78, 0), c, 0.035);
@@ -407,16 +342,9 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
       addRod(g, new T.Vector3(-0.35, 0.12, 0), new T.Vector3(0.48, 0.78, 0), 0x10b981, 0.025);
     },
   },
-  {
-    name: "tech-workflow",
-    tag: "edu-tech-workflow",
-    title: "流程优化与关键路径",
-    desc: "立体甘特时间砖块，红色标出零时差关键工序。",
-    subject: "tech",
-    mode: "2d",
-    pos: [2.8, 9.8],
-    build: buildStaticBadge,
-  },
+
+  // 北厅 · 化学（青碧）：8 项真实实验场景
+  ...CHEM_ORDER.map((name, i) => chemExhibit(name, chemPos(i))),
 ];
 
 export interface MuseumCallbacks {
@@ -476,6 +404,7 @@ export class ScienceMuseum3D {
     this.renderer.setSize(width, height);
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.28;
+    this.renderer.localClippingEnabled = true;
     this.renderer.domElement.style.cssText = "display:block;width:100%;height:100%;cursor:grab;touch-action:none;";
     container.appendChild(this.renderer.domElement);
 
@@ -497,8 +426,8 @@ export class ScienceMuseum3D {
     this.overlay = document.createElement("canvas");
     this.overlay.width = Math.round(width * dpr);
     this.overlay.height = Math.round(height * dpr);
-    this.overlay.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;";
-    container.appendChild(this.overlay);
+    this.overlay.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;";
+    (container.parentElement ?? container).appendChild(this.overlay);
     this.ctx = this.overlay.getContext("2d");
 
     this.camera = new T.PerspectiveCamera(58, width / height, 0.1, 80);
@@ -678,18 +607,18 @@ export class ScienceMuseum3D {
     this.scene.add(oculusBrass);
 
     // 四大学科展区地面光带与点光池
-    const zones: Array<[number, number, number]> = [
-      [0, -10, SUBJECT_COLOR.math],
-      [-11.5, 0, SUBJECT_COLOR.physics],
-      [11.5, 0, SUBJECT_COLOR.it],
-      [0, 9.8, SUBJECT_COLOR.tech],
+    const zones: Array<[number, number, number, number]> = [
+      [0, -9.5, SUBJECT_COLOR.chemistry, 6.5],
+      [-11.5, 0, SUBJECT_COLOR.physics, 4.2],
+      [11.5, 0, SUBJECT_COLOR.it, 4.2],
+      [0, 10.2, SUBJECT_COLOR.tech, 4.2],
     ];
-    zones.forEach(([x, z, color]) => {
-      const l = new T.PointLight(color, 26, 17, 1.45);
+    zones.forEach(([x, z, color, radius]) => {
+      const l = new T.PointLight(color, 26, 19, 1.45);
       l.position.set(x, 4.4, z);
       this.scene.add(l);
       const r = new T.Mesh(
-        new T.TorusGeometry(4.2, 0.045, 10, 64),
+        new T.TorusGeometry(radius, 0.045, 10, 80),
         matStd(color, color, 0.72),
       );
       r.rotation.x = Math.PI / 2;
@@ -790,65 +719,83 @@ export class ScienceMuseum3D {
       const root = new T.Group();
       root.position.set(ex.pos[0], 0, ex.pos[1]);
       root.lookAt(0, 0, 0);
+      const platform = ex.display === "platform";
 
-      // 双层深色烤漆大理石展台 + 拉丝黄铜底箍/顶边
+      // 深色烤漆大理石展台 + 拉丝黄铜底箍/顶边（化学实验用更宽的开放式展台）
       const baseFoot = new T.Mesh(
-        new T.CylinderGeometry(1.12, 1.18, 0.14, 32),
+        new T.CylinderGeometry(platform ? 1.7 : 1.12, platform ? 1.78 : 1.18, 0.14, 40),
         brassMat,
       );
       baseFoot.position.y = 0.07;
       const pedestal = new T.Mesh(
-        new T.CylinderGeometry(0.95, 1.05, 0.92, 32),
+        new T.CylinderGeometry(platform ? 1.5 : 0.95, platform ? 1.6 : 1.05, platform ? 0.5 : 0.92, 40),
         matTex(getTex().marble, 0xffffff, 0.44, 0.3),
       );
-      pedestal.position.y = 0.6;
+      pedestal.position.y = platform ? 0.39 : 0.6;
       const topCap = new T.Mesh(
-        new T.CylinderGeometry(1.0, 0.98, 0.06, 32),
+        new T.CylinderGeometry(platform ? 1.55 : 1.0, platform ? 1.53 : 0.98, 0.06, 40),
         brassMat,
       );
-      topCap.position.y = 1.08;
+      topCap.position.y = platform ? 0.67 : 1.08;
       root.add(baseFoot, pedestal, topCap);
 
       // 展台内嵌学科色发光灯带
       const trim = new T.Mesh(
-        new T.TorusGeometry(0.99, 0.024, 10, 48),
+        new T.TorusGeometry(platform ? 1.54 : 0.99, 0.024, 10, 56),
         matStd(color, color, 0.95),
       );
       trim.rotation.x = Math.PI / 2;
-      trim.position.y = 1.05;
+      trim.position.y = platform ? 0.66 : 1.05;
       root.add(trim);
 
-      // 高透玻璃展罩 + 顶盖细金环
-      const glass = new T.Mesh(
-        new T.CylinderGeometry(0.9, 0.9, 1.38, 32, 1, true),
-        new T.MeshPhysicalMaterial({
-          color: 0xffffff,
-          transparent: true,
-          opacity: 0.12,
-          roughness: 0.3,
-          metalness: 0,
-          clearcoat: 0.12,
-          clearcoatRoughness: 0.4,
-          specularIntensity: 0.2,
-          side: T.DoubleSide,
-          depthWrite: false,
-        }),
-      );
-      glass.position.y = 1.78;
-      const glassTop = new T.Mesh(new T.TorusGeometry(0.9, 0.018, 8, 48), brassMat);
-      glassTop.rotation.x = Math.PI / 2;
-      glassTop.position.y = 2.47;
-      root.add(glass, glassTop);
-
       const stage = new T.Group();
-      stage.position.y = 1.12;
+      let pickExtra: T.Mesh;
+      if (platform) {
+        // 开放式展台：低矮黄铜围边，真实实验场景缩放陈列，无玻璃罩遮挡
+        const rim = new T.Mesh(new T.TorusGeometry(1.55, 0.03, 10, 64), brassMat);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = 0.71;
+        root.add(rim);
+        stage.position.y = 0.72;
+        stage.scale.setScalar(0.38);
+        pickExtra = new T.Mesh(
+          new T.CylinderGeometry(1.5, 1.5, 2.4, 24),
+          new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+        );
+        pickExtra.position.y = 1.9;
+        root.add(pickExtra);
+      } else {
+        // 高透玻璃展罩 + 顶盖细金环
+        const glass = new T.Mesh(
+          new T.CylinderGeometry(0.9, 0.9, 1.38, 32, 1, true),
+          new T.MeshPhysicalMaterial({
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.12,
+            roughness: 0.3,
+            metalness: 0,
+            clearcoat: 0.12,
+            clearcoatRoughness: 0.4,
+            specularIntensity: 0.2,
+            side: T.DoubleSide,
+            depthWrite: false,
+          }),
+        );
+        glass.position.y = 1.78;
+        const glassTop = new T.Mesh(new T.TorusGeometry(0.9, 0.018, 8, 48), brassMat);
+        glassTop.rotation.x = Math.PI / 2;
+        glassTop.position.y = 2.47;
+        root.add(glass, glassTop);
+        stage.position.y = 1.12;
+        pickExtra = glass;
+      }
       root.add(stage);
       const tick = ex.build(stage, color);
       if (tick) this.ticks.push(tick);
 
       // 柔和顶射光锥
       const beam = new T.Mesh(
-        new T.ConeGeometry(1.18, 4.4, 24, 1, true),
+        new T.ConeGeometry(platform ? 1.7 : 1.18, 4.4, 24, 1, true),
         new T.MeshBasicMaterial({
           color,
           transparent: true,
@@ -862,7 +809,7 @@ export class ScienceMuseum3D {
 
       this.scene.add(root);
       this.pickables.push({ mesh: pedestal, exhibit: ex });
-      this.pickables.push({ mesh: glass, exhibit: ex });
+      this.pickables.push({ mesh: pickExtra, exhibit: ex });
     }
   }
 
@@ -1005,7 +952,7 @@ export class ScienceMuseum3D {
     this.pos.y = 2.35;
   }
 
-  teleportZone(zone: "center" | "it" | "math" | "physics" | "tech") {
+  teleportZone(zone: "center" | "it" | "chemistry" | "physics" | "tech") {
     if (this.disposed) return;
     this.keys.clear();
     this.endPointerDrag();
@@ -1015,8 +962,8 @@ export class ScienceMuseum3D {
       this.targetPos = new T.Vector3(0, 2.75, 8.8);
       this.targetYaw = 0;
       this.targetPitch = -0.15;
-    } else if (zone === "math") {
-      this.targetPos = new T.Vector3(0, 3.0, 0.3);
+    } else if (zone === "chemistry") {
+      this.targetPos = new T.Vector3(0, 3.0, 1.6);
       this.targetYaw = 0;
       this.targetPitch = -0.14;
     } else if (zone === "physics") {
@@ -1032,6 +979,11 @@ export class ScienceMuseum3D {
       this.targetYaw = Math.PI;
       this.targetPitch = -0.14;
     }
+  }
+
+  focusByName(name: string) {
+    const ex = MUSEUM_EXHIBITS.find((e) => e.name === name);
+    if (ex) this.focusExhibit(ex);
   }
 
   focusExhibit(ex: MuseumExhibit) {

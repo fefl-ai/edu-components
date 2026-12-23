@@ -19,7 +19,6 @@ import {
 } from "./packages/it/src/kernels";
 import { art } from "./art";
 import { bindLesson } from "./lesson";
-import { CORRIDOR_ROOMS, mountCorridor } from "./corridor";
 register2D();
 registerMath();
 registerTech();
@@ -329,10 +328,6 @@ const RETAINED_3D = new Set<string>(RETAINED_3D_NAMES);
 const retained3DEntries = RETAINED_3D_NAMES.map(
   (name) => entries.find((it) => it.name === name)!,
 );
-// 长廊内部按既有 34 个展位初始化，不做 corridor.ts 改动，循环填充保留件。
-const corridorEntries = entries.slice(0,34).map(
-  (_, i) => retained3DEntries[i % retained3DEntries.length],
-);
 const chemistryPreviews = import.meta.glob<string>("./docs/chemistry/previews/*-panel.png",{eager:true,import:"default",query:"?url"});
 function cardArt(name:string){
  const src=chemistryPreviews["./docs/chemistry/previews/"+name+"-panel.png"];
@@ -385,7 +380,7 @@ function enforce2DDisplay(component: HTMLElement, name: string) {
 }
 
 const el = (id: string) => document.getElementById(id)!;
-el("lab-count").textContent = String(entries.length);
+el("jump-catalog").textContent = "Index (" + entries.length + ")";
 
 function initFxCanvas() {
   const canvas = document.getElementById("fx-bg") as HTMLCanvasElement | null;
@@ -455,73 +450,34 @@ function initFxCanvas() {
 
 initFxCanvas();
 
-const corridorCanvas = document.getElementById("corridor-canvas");
-const corridorWrap = document.getElementById("corridor-exhibition");
-if (corridorCanvas && corridorWrap) {
-  const hudRoom = document.getElementById("hud-room-name");
-  const hudCounter = document.getElementById("hud-counter");
-  const hudTitle = document.getElementById("hud-work-title");
-  const hudDesc = document.getElementById("hud-work-desc");
-  const hudFill = document.getElementById("hud-fill");
-  const hudTicks = Array.from(document.querySelectorAll<HTMLButtonElement>("#hud-ticks button"));
-
-  const corridor = mountCorridor({
-    container: corridorCanvas,
-    entries: corridorEntries,
-    onSelect: (entry) => {
-      location.hash = "#" + entry.name;
-    },
-    onFocusChange: ({ index, entry, room, progress }) => {
-      if (hudRoom) hudRoom.innerHTML = `<span>${room.numeral}</span> · ${room.label}`;
-      if (hudCounter) {
-        const retainedIndex = index % retained3DEntries.length;
-        hudCounter.innerHTML = `${String(retainedIndex + 1).padStart(2, "0")} <span>/ ${retained3DEntries.length}</span>`;
-      }
-      if (hudTitle) hudTitle.textContent = entry.title;
-      if (hudDesc) hudDesc.textContent = entry.desc;
-      if (hudFill) hudFill.style.width = `${(progress * 100).toFixed(2)}%`;
-      const rIdx = CORRIDOR_ROOMS.indexOf(room);
-      hudTicks.forEach((b, idx) => b.classList.toggle("is-active", idx === rIdx));
-    },
-    onFallback: () => {
-      corridorWrap.hidden = true;
-    },
-  });
-
-  hudTicks.forEach((b) =>
-    b.addEventListener("click", () => {
-      corridor?.jumpToRoom(Number(b.dataset.room));
-    }),
-  );
-
-  const indexDrawer = document.getElementById("index-drawer");
-  const indexBackdrop = document.getElementById("index-backdrop");
-  const openIndex = () => {
-    if (!indexDrawer || !indexBackdrop) return;
-    indexBackdrop.hidden = false;
-    indexDrawer.hidden = false;
-  };
-  const closeIndex = () => {
-    if (!indexDrawer || !indexBackdrop) return;
-    indexBackdrop.hidden = true;
-    indexDrawer.hidden = true;
-  };
-  document.getElementById("jump-catalog")?.addEventListener("click", openIndex);
-  document.getElementById("close-index")?.addEventListener("click", closeIndex);
-  indexBackdrop?.addEventListener("click", closeIndex);
-  document.getElementById("cards")?.addEventListener("click", (e) => {
-    if ((e.target as HTMLElement).closest("a")) closeIndex();
-  });
-  window.addEventListener("keydown", (e) => {
-    if (document.activeElement?.tagName === "INPUT") return;
-    if ((e.key === "i" || e.key === "I") && !el("gallery").hidden) {
-      if (indexDrawer?.hidden) openIndex();
-      else closeIndex();
-    } else if (e.key === "Escape" && indexDrawer && !indexDrawer.hidden) {
-      closeIndex();
-    }
-  });
-}
+// 全库目录抽屉：从美术馆随时检索 42 件组件。
+const indexDrawer = document.getElementById("index-drawer");
+const indexBackdrop = document.getElementById("index-backdrop");
+const openIndex = () => {
+  if (!indexDrawer || !indexBackdrop) return;
+  indexBackdrop.hidden = false;
+  indexDrawer.hidden = false;
+};
+const closeIndex = () => {
+  if (!indexDrawer || !indexBackdrop) return;
+  indexBackdrop.hidden = true;
+  indexDrawer.hidden = true;
+};
+document.getElementById("jump-catalog")?.addEventListener("click", openIndex);
+document.getElementById("close-index")?.addEventListener("click", closeIndex);
+indexBackdrop?.addEventListener("click", closeIndex);
+document.getElementById("cards")?.addEventListener("click", (e) => {
+  if ((e.target as HTMLElement).closest("a")) closeIndex();
+});
+window.addEventListener("keydown", (e) => {
+  if (document.activeElement?.tagName === "INPUT") return;
+  if ((e.key === "i" || e.key === "I") && !el("gallery").hidden) {
+    if (indexDrawer?.hidden) openIndex();
+    else closeIndex();
+  } else if (e.key === "Escape" && indexDrawer && !indexDrawer.hidden) {
+    closeIndex();
+  }
+});
 document.getElementById("cards")?.addEventListener("pointermove", (e) => {
   const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
   if (!card) return;
@@ -668,7 +624,6 @@ el("copy-ai").onclick = async () => {
   }
 };
 let disposeLesson: (() => void) | undefined;
-let currentHomeMode: "museum" | "corridor" | "sandbox" = "museum";
 let revision = 0;
 let scroll = 0;
 async function route() {
@@ -679,23 +634,18 @@ async function route() {
     it = entries[i];
   if (!el("gallery").hidden) scroll = window.scrollY;
   if (it) {
-    closeMuseumModal();
     activeMuseum?.dispose();
     activeMuseum = undefined;
-    museumPlaque.hidden = true;
-    disposeHomeSandbox?.();
-    disposeHomeSandbox = undefined;
-    sandboxSeq++;
   }
   el("gallery").hidden = !!it;
   el("detail").hidden = !it;
-  document.body.classList.toggle("is-corridor", !it);
+  document.body.classList.toggle("is-museum", !it);
   preview.replaceChildren();
   document.title = (it ? it.title : "交互组件库") + " · EduKit";
   if (!it) {
     delete document.body.dataset.subject;
     window.scrollTo(0, scroll);
-    if (currentHomeMode === "museum") void openMuseum();
+    void openMuseum();
     return;
   }
   window.scrollTo(0, 0);
@@ -899,145 +849,123 @@ ${JSON.stringify(input, null, 2)}`;
   preview.replaceChildren(component);
   disposeLesson = bindLesson(it.name, it.title, component, input);
 }
-document.querySelectorAll<HTMLButtonElement>("[data-hero-subject]").forEach((btn) => {
-  btn.addEventListener("mouseenter", () => {
-    const subj = btn.dataset.heroSubject;
-    if (subj && el("detail").hidden) document.body.dataset.subject = subj;
-  });
+// 首页统一为 3D 科学美术馆：底部控制坞提供展区筛选、展品导航与实验台入口。
+type MuseumHandle = {
+  teleportZone: (z: "center" | "it" | "chemistry" | "physics" | "tech") => void;
+  focusByName: (name: string) => void;
+  dispose: () => void;
+};
+let activeMuseum: MuseumHandle | undefined;
+
+const MUSEUM_HALLS = ["physics", "it", "tech", "chemistry"] as const;
+type Hall = (typeof MUSEUM_HALLS)[number];
+const museumCatalog = retained3DEntries;
+let currentHall: "all" | Hall = "all";
+let selectedName = museumCatalog[0].name;
+
+const rail = el("museum-rail");
+const hallButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-hall]"));
+
+function visibleExhibits() {
+  const list =
+    currentHall === "all"
+      ? museumCatalog
+      : museumCatalog.filter((e) => e.subject === currentHall);
+  return [...list].sort(
+    (a, b) =>
+      MUSEUM_HALLS.indexOf(a.subject as Hall) - MUSEUM_HALLS.indexOf(b.subject as Hall) ||
+      museumCatalog.indexOf(a) - museumCatalog.indexOf(b),
+  );
+}
+
+function updateDock() {
+  const e = museumCatalog.find((x) => x.name === selectedName) ?? museumCatalog[0];
+  const subject = el("dock-subject");
+  subject.textContent = SUBJECT_NAMES[e.subject] ?? e.subject;
+  subject.dataset.subject = e.subject;
+  el("dock-title").textContent = e.title;
+  el("dock-desc").textContent = e.desc;
+  el("museum-enter").setAttribute("href", "#" + e.name);
+  document.body.dataset.subject = e.subject;
+}
+
+function renderRail() {
+  const list = visibleExhibits();
+  if (!list.some((e) => e.name === selectedName)) selectedName = list[0].name;
+  rail.replaceChildren(
+    ...list.map((e) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "rail-item";
+      btn.dataset.exhibit = e.name;
+      btn.dataset.subject = e.subject;
+      btn.setAttribute("role", "option");
+      const sel = String(e.name === selectedName);
+      btn.setAttribute("aria-current", sel);
+      btn.setAttribute("aria-selected", sel);
+      btn.innerHTML = `<span class="rail-dot"></span><span class="rail-text"><strong>${e.title}</strong><code>&lt;${e.tag}&gt;</code></span>`;
+      return btn;
+    }),
+  );
+  updateDock();
+  rail
+    .querySelector<HTMLButtonElement>('[aria-current="true"]')
+    ?.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
+function syncHallTabs() {
+  hallButtons.forEach((b) =>
+    b.setAttribute("aria-pressed", String(b.dataset.hall === currentHall)),
+  );
+}
+
+function selectExhibit(name: string, focus: boolean) {
+  const e = museumCatalog.find((x) => x.name === name);
+  if (!e) return;
+  if (currentHall !== "all" && e.subject !== currentHall) {
+    currentHall = "all";
+    syncHallTabs();
+  }
+  selectedName = name;
+  renderRail();
+  rail
+    .querySelector<HTMLButtonElement>(`[data-exhibit="${name}"]`)
+    ?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  if (focus) activeMuseum?.focusByName(name);
+}
+
+function stepExhibit(dir: number) {
+  const list = visibleExhibits();
+  const idx = list.findIndex((e) => e.name === selectedName);
+  const next = list[(idx + dir + list.length) % list.length];
+  selectExhibit(next.name, true);
+}
+
+hallButtons.forEach((btn) =>
   btn.addEventListener("click", () => {
-    const subj = btn.dataset.heroSubject;
-    const room = btn.dataset.heroRoom;
-    if (subj) document.body.dataset.subject = subj;
-    if (room) {
-      const tick = document.querySelector<HTMLButtonElement>(`#hud-ticks button[data-room="${room}"]`);
-      tick?.click();
-    }
-  });
+    currentHall = (btn.dataset.hall ?? "all") as "all" | Hall;
+    syncHallTabs();
+    renderRail();
+    activeMuseum?.teleportZone(currentHall === "all" ? "center" : currentHall);
+  }),
+);
+rail.addEventListener("click", (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-exhibit]");
+  if (btn?.dataset.exhibit) selectExhibit(btn.dataset.exhibit, true);
 });
-// 首页：3D 美术馆 / 3D 长廊 / 实时 3D 沙盘 三模式切换
-let disposeHomeSandbox: (() => void) | undefined;
-let sandboxSeq = 0;
-let activeMuseum: { teleportZone: (z: "center" | "it" | "math" | "physics" | "tech") => void; dispose: () => void } | undefined;
-const modeMuseum = el("mode-museum");
-const modeCorridor = el("mode-corridor");
-const modeSandbox = el("mode-sandbox");
-const museumHome = el("museum-home");
-const sandboxHome = el("sandbox-home");
-const corridorSection = el("corridor-exhibition");
-const museumPlaque = el("museum-plaque");
-const museumModal = el("museum-modal");
-const mmBody = el("mm-body");
-let disposeModalContent: (() => void) | undefined;
-let modalSeq = 0;
-
-function closeMuseumModal() {
-  modalSeq++;
-  disposeModalContent?.();
-  disposeModalContent = undefined;
-  mmBody.replaceChildren();
-  museumModal.hidden = true;
-}
-
-async function openMuseumModal(
-  ex: {
-    name: string;
-    tag: string;
-    title: string;
-    desc: string;
-    subject: "it" | "math" | "physics" | "tech";
-    mode: "3d" | "2d";
-  },
-  label: string,
-  color: string,
-) {
-  closeMuseumModal();
-  const seq = modalSeq;
-  el("mm-card").style.setProperty("--mm-c", color);
-  el("mm-badge").textContent = `${label} · <${ex.tag}>`;
-  el("mm-title").textContent = ex.title;
-  el("mm-enter").setAttribute("href", "#" + ex.name);
-  museumModal.hidden = false;
-  museumPlaque.hidden = true;
-
-  if (ex.mode === "2d") {
-    const comp = document.createElement(ex.tag);
-    enforce2DDisplay(comp, ex.name);
-    mmBody.replaceChildren(comp);
-    disposeModalContent = () => {
-      (comp as HTMLElement & { dispose?: () => void }).dispose?.();
-    };
-    return;
-  }
-
-  if (ex.name === "sorter") {
-    mmBody.textContent = "正在加载三维分拣站…";
-    try {
-      (await import("./packages/it/src/sorter")).register3D();
-      if (seq !== modalSeq || museumModal.hidden) return;
-      const comp = document.createElement("edu-sorter");
-      mmBody.replaceChildren(comp);
-      disposeModalContent = () => {
-        (comp as HTMLElement & { dispose?: () => void }).dispose?.();
-      };
-    } catch {
-      if (seq === modalSeq) mmBody.textContent = "三维分拣站加载失败。";
-    }
-    return;
-  }
-
-  const comp = document.createElement(ex.tag) as HTMLElement & { view3d?: boolean };
-  if ("view3d" in comp) comp.view3d = true;
-  mmBody.replaceChildren(comp);
-  disposeModalContent = () => {
-    (comp as HTMLElement & { dispose?: () => void }).dispose?.();
-  };
-}
-
-el("mm-close").addEventListener("click", closeMuseumModal);
-museumModal.addEventListener("click", (e) => {
-  if (e.target === museumModal) closeMuseumModal();
-});
-window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !museumModal.hidden) closeMuseumModal();
-});
-
-function setHomeMode(mode: "museum" | "corridor" | "sandbox") {
-  currentHomeMode = mode;
-  modeMuseum.setAttribute("aria-pressed", String(mode === "museum"));
-  modeCorridor.setAttribute("aria-pressed", String(mode === "corridor"));
-  modeSandbox.setAttribute("aria-pressed", String(mode === "sandbox"));
-  museumHome.hidden = mode !== "museum";
-  corridorSection.hidden = mode !== "corridor";
-  sandboxHome.hidden = mode !== "sandbox";
-  document.body.classList.toggle("is-sandbox", mode === "sandbox");
-  if (mode !== "sandbox") {
-    sandboxSeq++;
-    disposeHomeSandbox?.();
-    disposeHomeSandbox = undefined;
-  }
-  if (mode !== "museum") {
-    closeMuseumModal();
-    activeMuseum?.dispose();
-    activeMuseum = undefined;
-    museumPlaque.hidden = true;
-  }
-}
+el("museum-next").addEventListener("click", () => stepExhibit(1));
+el("museum-prev").addEventListener("click", () => stepExhibit(-1));
 
 async function openMuseum() {
-  setHomeMode("museum");
   if (activeMuseum) return;
   const host = el("museum-canvas");
   host.replaceChildren();
   try {
-    const { ScienceMuseum3D, SUBJECT_LABEL, SUBJECT_CSS } = await import("./museum-3d.ts");
-    if (!el("detail").hidden || currentHomeMode !== "museum" || activeMuseum) return;
+    const { ScienceMuseum3D } = await import("./museum-3d.ts");
+    if (!el("detail").hidden || activeMuseum) return;
     activeMuseum = new ScienceMuseum3D(host, {
       onSelect: (ex) => {
-        if (!ex) {
-          museumPlaque.hidden = true;
-          return;
-        }
-        void openMuseumModal(ex, SUBJECT_LABEL[ex.subject], SUBJECT_CSS[ex.subject]);
+        if (ex) selectExhibit(ex.name, false);
       },
     });
   } catch {
@@ -1045,92 +973,8 @@ async function openMuseum() {
   }
 }
 
-modeMuseum.addEventListener("click", () => {
-  void openMuseum();
-});
-el("mp-close").addEventListener("click", () => {
-  museumPlaque.hidden = true;
-});
-document.querySelectorAll<HTMLButtonElement>("[data-museum-zone]").forEach((btn) =>
-  btn.addEventListener("click", () => {
-    const z = btn.dataset.museumZone as "center" | "it" | "math" | "physics" | "tech";
-    activeMuseum?.teleportZone(z);
-  }),
-);
-const SANDBOX_INFO: Record<
-  string,
-  { name: string; title: string; desc: string; tag: string; subject: string }
-> = Object.fromEntries(
-  retained3DEntries.map((it) => [
-    it.name,
-    {
-      name: it.name,
-      title: it.title,
-      desc: `${it.desc} 支持拖拽旋转与滚轮缩放。`,
-      tag: it.tag,
-      subject: it.subject,
-    },
-  ]),
-);
-const sandboxPicks = el("sandbox-picks");
-sandboxPicks.replaceChildren(
-  ...retained3DEntries.map((it, i) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.dataset.sandbox = it.name;
-    btn.dataset.subj = it.subject;
-    btn.setAttribute("aria-pressed", String(i === 0));
-    btn.textContent = `${it.title} · ${SUBJECT_NAMES[it.subject] ?? it.subject}`;
-    return btn;
-  }),
-);
-
-async function mountHomeSandbox(name: string) {
-  const seq = ++sandboxSeq;
-  disposeHomeSandbox?.();
-  disposeHomeSandbox = undefined;
-  const fallbackName = retained3DEntries[0].name;
-  const info = SANDBOX_INFO[name] ?? SANDBOX_INFO[fallbackName];
-  el("sandbox-title").textContent = info.title;
-  el("sandbox-desc").textContent = info.desc;
-  el("sandbox-enter").setAttribute("href", "#" + info.name);
-  document.body.dataset.subject = info.subject;
-  document.querySelectorAll<HTMLButtonElement>("#sandbox-picks button").forEach((b) =>
-    b.setAttribute("aria-pressed", String(b.dataset.sandbox === info.name)),
-  );
-  const host = el("sandbox-canvas");
-  host.replaceChildren();
-  if (info.name === "sorter") {
-    host.textContent = "正在加载三维分拣站…";
-    try {
-      (await import("./packages/it/src/sorter")).register3D();
-    } catch {
-      if (seq === sandboxSeq && currentHomeMode === "sandbox") {
-        host.textContent = "三维模块加载失败，请刷新后重试。";
-      }
-      return;
-    }
-    if (seq !== sandboxSeq || currentHomeMode !== "sandbox" || el("gallery").hidden) {
-      return;
-    }
-  }
-  const component = document.createElement(info.tag) as HTMLElement & { dispose?: () => void };
-  host.replaceChildren(component);
-  disposeHomeSandbox = () => component.dispose?.();
-}
-
-modeCorridor.addEventListener("click", () => {
-  setHomeMode("corridor");
-});
-modeSandbox.addEventListener("click", () => {
-  setHomeMode("sandbox");
-  void mountHomeSandbox(retained3DEntries[0].name);
-});
-document.querySelectorAll<HTMLButtonElement>("#sandbox-picks button").forEach((b) =>
-  b.addEventListener("click", () => {
-    void mountHomeSandbox(b.dataset.sandbox ?? retained3DEntries[0].name);
-  }),
-);
+syncHallTabs();
+renderRail();
 void route();
 
 const navigateWithTransition = () => {
