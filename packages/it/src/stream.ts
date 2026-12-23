@@ -13,10 +13,20 @@ export interface StreamBin {
   droppedCount: number;
 }
 
+export type StreamEventStatus = "unarrived" | "queued" | "retained" | "discarded";
+
+export interface StreamEventState {
+  id: string;
+  status: StreamEventStatus;
+}
+
 export interface StreamFrame {
   step: number;
   arrivedCount: number;
   queuedIds: string[];
+  retainedIds: string[];
+  discardedIds: string[];
+  eventStates: StreamEventState[];
   keptCount: number;
   droppedCount: number;
   drained: boolean;
@@ -96,10 +106,20 @@ export function simulateStream(
     const sampleMean = kept.length
       ? kept.reduce((s, e) => s + e.value, 0) / kept.length
       : null;
+    const statusById = new Map<string, StreamEventStatus>();
+    for (const event of kept) statusById.set(event.id, "retained");
+    for (const event of dropped) statusById.set(event.id, "discarded");
+    for (const event of queue) statusById.set(event.id, "queued");
     return {
       step,
       arrivedCount: cursor,
       queuedIds: queue.map((q) => q.id),
+      retainedIds: kept.map((event) => event.id),
+      discardedIds: dropped.map((event) => event.id),
+      eventStates: events.map((event) => ({
+        id: event.id,
+        status: statusById.get(event.id) ?? "unarrived",
+      })),
       keptCount: kept.length,
       droppedCount: dropped.length,
       drained: cursor === events.length && queue.length === 0,

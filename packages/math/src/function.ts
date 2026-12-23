@@ -25,6 +25,7 @@ export interface FunctionResult {
   curve: Point2D[];
   minPoint: Point2D;
   maxPoint: Point2D;
+  isConstant: boolean;
   trendLabel: string;
 }
 
@@ -93,12 +94,16 @@ export function evaluateFunction(opts: FunctionOptions): FunctionResult {
     { x: Number(xR.toFixed(4)), y: Number((y0 + slope * (xR - x0)).toFixed(6)) },
   ];
 
+  const isConstant =
+    kind === "quadratic" ? a === 0 && b === 0 : a === 0 || b === 0;
   const trendLabel =
-    Math.abs(slope) < 1e-6
-      ? "切线水平（驻点 / 极值候选）"
-      : slope > 0
-        ? "当前点切线斜率为正（局部递增）"
-        : "当前点切线斜率为负（局部递减）";
+    isConstant
+      ? "常函数：斜率恒为 0，无极值点"
+      : Math.abs(slope) < 1e-6
+        ? "驻点（切线水平）"
+        : slope > 0
+          ? "当前点切线斜率为正（局部递增）"
+          : "当前点切线斜率为负（局部递减）";
 
   return {
     kind,
@@ -109,6 +114,7 @@ export function evaluateFunction(opts: FunctionOptions): FunctionResult {
     curve,
     minPoint,
     maxPoint,
+    isConstant,
     trendLabel,
   };
 }

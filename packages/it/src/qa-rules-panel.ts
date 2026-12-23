@@ -119,6 +119,12 @@ export class QaRulesPanel extends withErrorCard(LitElement) {
       border-color: var(--edu-accent, #5846d9);
       background: #edeaff;
     }
+    .rule .evidence {
+      display: block;
+      margin-top: 4px;
+      color: var(--edu-accent, #5846d9);
+      font-weight: 600;
+    }
     .status {
       background: var(--edu-surface-alt, #f5f7fc);
       border-radius: 10px;
@@ -290,6 +296,7 @@ export class QaRulesPanel extends withErrorCard(LitElement) {
 
   render() {
     const res = evaluateQaRules(this.query, this.counterexample);
+    const hitsByRule = new Map(res.hits.map((hit) => [hit.ruleId, hit]));
 
     return html`<div class="panel" part="panel">
       <div class="bar">
@@ -351,14 +358,25 @@ export class QaRulesPanel extends withErrorCard(LitElement) {
       </div>
 
       <div class="rules">
-        ${DEFAULT_QA_RULES.map(
-          (r) => html`<div class="rule ${res.matchedRule?.id === r.id ? "is-hit" : ""}">
+        ${DEFAULT_QA_RULES.map((r) => {
+          const hit = hitsByRule.get(r.id);
+          return html`<div
+            class="rule ${hit ? "is-hit" : ""}"
+            data-qa-rule=${r.id}
+            data-qa-slots=${hit ? hit.matchedSlots.join(",") : ""}
+          >
             <strong>${r.id}</strong> · 条件：${r.condition} · 失效反例：${r.invalidWhen}
-          </div>`,
-        )}
+            ${hit ? html`<span class="evidence" data-qa-evidence>${hit.evidence}</span>` : ""}
+          </div>`;
+        })}
       </div>
 
-      <div class=${res.refused ? "err" : "status"} data-qa-answer>
+      <div
+        class=${res.refused ? "err" : "status"}
+        data-qa-answer
+        data-qa-hits=${res.hits.length}
+        data-qa-hit-ids=${res.hits.map((hit) => hit.ruleId).join(",")}
+      >
         <strong>${res.answerText}</strong>
         <span>${res.disclaimer}</span>
       </div>

@@ -17,6 +17,7 @@ export interface AssociationState {
   mode: "interactive" | "demo";
   frame: number;
   params: {
+    records?: BasketRecord[];
     antecedent: string;
     consequent: string;
     scope: AssociationScope;
@@ -262,6 +263,10 @@ export class Association extends withErrorCard(LitElement) {
       mode: this.mode,
       frame: this.frame,
       params: {
+        records: this.records.map((record) => ({
+          ...record,
+          items: record.items.slice(),
+        })),
         antecedent: this.antecedent,
         consequent: this.consequent,
         scope: this.scope,

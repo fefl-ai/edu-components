@@ -158,12 +158,22 @@ export class Waveform extends WavePanel<WaveData> {
   title = "波形观察器";
   interval = 220;
   fields: Panel["fields"] = [];
-  private series = makeSeries(
-    Array.from({ length: 32 }, (_, i) => Math.sin((i * Math.PI) / 8)),
-    32,
+  private waveSamples = Array.from({ length: 32 }, (_, i) =>
+    Math.sin((i * Math.PI) / 8),
   );
+  private waveRate = 32;
+  private series = makeSeries(this.waveSamples, this.waveRate);
   get count() {
     return this.series.pts.length;
+  }
+  snapshot() {
+    // 基类受控回写对 params 做数值校验，波形数组走 viewSnapshot 供 3D 消费。
+    return super.snapshot();
+  }
+  viewSnapshot() {
+    return Object.assign(super.snapshot(), {
+      params: { samples: this.waveSamples.slice(), rate: this.waveRate },
+    });
   }
   set input(v: Input<WaveData>) {
     if (!this.valid(v)) return;
@@ -185,7 +195,9 @@ export class Waveform extends WavePanel<WaveData> {
       return;
     }
     if (this.acceptInput({ ...v, data: {} }, samples.length)) {
-      this.series = makeSeries(samples, rate);
+      this.waveSamples = samples.slice();
+      this.waveRate = rate;
+      this.series = makeSeries(this.waveSamples, this.waveRate);
       this.requestUpdate();
     }
   }

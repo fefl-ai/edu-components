@@ -27,15 +27,18 @@
 - 主题残留：setTheme 原先不重建程序化场景，现清空重建并重放最近快照。
 - 结构倾角/重心与内核不同源、流程弧线不按 deps、数学切线镜像与阈值不一致：均已对齐内核判据。
 
-## 未修边界（需内核/契约立项）
+## 边界修复（HF09，2026-12-23）
 
-- structure：侧推力只影响剪切，不参与倾覆力矩（内核判据）。
-- workflow：criticalIds 保留输入顺序，非拓扑序（返回契约）。
-- sampling：合法输入仍可能生成越界值，3D 夹取并标注（内核取值域）。
-- function：常函数 |slope|<1e-6 文案"驻点/极值候选"不够精确（内核文案）。
-- IT 快照缺 records/samples/自定义图结构：record-table、association、cleaning、pathfinding、encoding、waveform 自定义数据仍显示默认（面板快照契约）。
-- qa-rules：内核只返回首个命中规则，多规则同时命中依据需改内核。
-- stream-sampling：偏置策略逐事件丢弃身份受内核帧分组计数限制。
+- structure：侧推力参与倾覆力矩。导出自重 G=20 N，推力作用于重心高度；tanθc=(G·b/2−F·cgH)/(G·cgH)，F·cgH≥G·b/2 时零倾角即倾倒；剪切行为不变。反例：零推力回退旧公式、临界角随推力单调下降、推力主导零倾角倾倒。
+- workflow：criticalIds 按 ES 升序（拓扑序），打乱输入顺序不变。
+- sampling：结果加性 domainMax=max(110, 样本峰值向上取整到 10)，2D/3D 共用显示域，越界夹取路径不再触发。
+- function：加性 isConstant；常函数文案"常函数：斜率恒为 0，无极值点"，非常函数切点才称"驻点（切线水平）"；常函数不再绘极值标记。
+- qa-rules：加性 hits 数组（全部命中+证据+匹配槽），首命中字段兼容；面板与 3D 多规则同时点亮。
+- stream-sampling：帧加性 retainedIds/discardedIds/eventStates，偏置丢弃逐事件可复算；3D 按真实身份标记。
+- IT 六件自定义数据进 3D：record-table/association/cleaning/pathfinding 快照-only 补 records/图结构（输入契约本就携带）；encoding 输入契约加性 dots（≤4096 项 0/1）并再生 manifest；waveform 的 samples/rate 走 viewSnapshot（基类受控回写对 params 做数值校验，数组不能进 snapshot）。scenes-3d 移除默认回退，新增 normalizeIt3DSnapshot/normalizeIt3DRecords 供跨端与反例。
+- 课时夹具同步：tech-lessons"加宽支撑+三角形桁架稳定"推力 40→10 N，使新力矩模型下仍稳定（40 N 时 F·cgH=1600 > G·b/2=1000 会倾倒）。
+
+反例先行：HF09 三项内核反例初始红灯后转绿；内核 69 项、全量浏览器与课堂三档、打包与宿主通过。
 
 ## 验证
 

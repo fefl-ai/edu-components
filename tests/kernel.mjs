@@ -677,3 +677,69 @@ test("X01 逻辑门与指令周期：半加器 1+1 和 0 进位 1，取指译码
   assert.equal(cpu.length, 3);
   assert.equal(cpu[2].r1, 8);
 });
+
+test("P02 规则问答：多条规则同时命中时 hits 保留全部规则、匹配槽与各自证据", () => {
+  const res = evaluateQaRules("空调不制冷且指示灯闪烁，同时无法开机", false);
+  assert.equal(res.refused, false);
+  assert.equal(res.matchedRule?.id, "R1");
+  assert.deepEqual(res.matchedKeywords, ["不制冷", "闪烁"]);
+  assert.equal(res.hits.length, 2);
+  assert.deepEqual(
+    res.hits.map((hit) => hit.rule.id),
+    ["R1", "R2"],
+  );
+  assert.deepEqual(res.hits[0].matchedKeywords, ["不制冷", "闪烁"]);
+  assert.deepEqual(res.hits[0].matchedSlots, [0, 1]);
+  assert.match(res.hits[0].evidence, /不制冷/);
+  assert.match(res.hits[0].evidence, /闪烁/);
+  assert.deepEqual(res.hits[1].matchedKeywords, ["无法开机"]);
+  assert.deepEqual(res.hits[1].matchedSlots, [0]);
+  assert.match(res.hits[1].evidence, /无法开机/);
+  assert.deepEqual(evaluateQaRules("今天天气怎么样", false).hits, []);
+});
+
+test("I02 数据流采样：偏置策略逐事件暴露 retainedIds/discardedIds，且最终守恒", () => {
+  const events = [
+    { id: "A1", group: "A", value: 10 },
+    { id: "A2", group: "A", value: 20 },
+    { id: "B1", group: "B", value: 40 },
+    { id: "B2", group: "B", value: 50 },
+  ];
+  const biased = simulateStream(events, 2, 1, "biased").at(-1);
+  assert.deepEqual(biased.retainedIds, ["A2", "A1", "B2"]);
+  assert.deepEqual(biased.discardedIds, ["B1"]);
+  assert.equal(biased.retainedIds.length + biased.discardedIds.length, events.length);
+  assert.deepEqual(
+    biased.eventStates.map((state) => [state.id, state.status]),
+    [
+      ["A1", "retained"],
+      ["A2", "retained"],
+      ["B1", "discarded"],
+      ["B2", "retained"],
+    ],
+  );
+
+  const uniform = simulateStream(events, 2, 1, "uniform").at(-1);
+  assert.deepEqual(uniform.discardedIds, ["B2"]);
+  assert.equal(uniform.retainedIds.length + uniform.discardedIds.length, events.length);
+});
+
+test("S01 场景快照：scenes-3d normalize 读取自定义 records 而非回退默认数据", async () => {
+  const { normalizeIt3DSnapshot, normalizeIt3DRecords } = await import(
+    "../packages/it/src/scenes-3d.ts"
+  );
+  const records = [
+    { id: "CUSTOM-1", category: "测试类", x: 17, y: 230, label: "自定义记录" },
+    { id: "CUSTOM-2", category: "测试类", x: 41, y: 90, label: "第二条" },
+    { id: "CUSTOM-3", category: "测试类", x: 9, y: 12 },
+  ];
+  const snapshot = {
+    mode: "interactive",
+    frame: 1,
+    params: { activeId: "CUSTOM-2", records },
+  };
+  const normalized = normalizeIt3DSnapshot(snapshot);
+  assert.equal(normalized.frame, 1);
+  assert.deepEqual(normalized.params.records, records);
+  assert.deepEqual(normalizeIt3DRecords(snapshot), records);
+});

@@ -315,6 +315,12 @@ export class MathFunctionPanel extends withErrorCard(LitElement) {
     const [tL, tR] = res.tangentPoints;
     const axisY = toY(0);
     const axisX = toX(0);
+    const extremaMarkers = res.isConstant
+      ? svg``
+      : svg`
+          <circle cx=${toX(res.minPoint.x)} cy=${toY(res.minPoint.y)} r="4" fill="var(--_edu-range)" />
+          <circle cx=${toX(res.maxPoint.x)} cy=${toY(res.maxPoint.y)} r="4" fill="var(--_edu-done)" />
+        `;
 
     return html`
       <div class="panel">
@@ -430,8 +436,7 @@ export class MathFunctionPanel extends withErrorCard(LitElement) {
               <line x1=${axisX} y1=${pad} x2=${axisX} y2=${h - pad} stroke="var(--_edu-stage-grid)" stroke-width="1.5" />
               <polyline fill="none" stroke="var(--_edu-accent-bright)" stroke-width="2.5" points=${curvePts} />
               <line x1=${toX(tL.x)} y1=${toY(tL.y)} x2=${toX(tR.x)} y2=${toY(tR.y)} stroke="var(--_edu-warn)" stroke-width="2" stroke-dasharray="5 3" />
-              <circle cx=${toX(res.minPoint.x)} cy=${toY(res.minPoint.y)} r="4" fill="var(--_edu-range)" />
-              <circle cx=${toX(res.maxPoint.x)} cy=${toY(res.maxPoint.y)} r="4" fill="var(--_edu-done)" />
+              ${extremaMarkers}
               <circle cx=${toX(res.x0)} cy=${toY(res.y0)} r="5.5" fill="var(--_edu-warn)" />
             `}
           </svg>
@@ -447,11 +452,11 @@ export class MathFunctionPanel extends withErrorCard(LitElement) {
             <output>${res.slope.toFixed(2)}</output>
           </div>
           <div class="metric">
-            <small>区间采样极小值</small>
+            <small>${res.isConstant ? "区间采样最小值" : "区间采样极小值"}</small>
             <output>${res.minPoint.y.toFixed(2)} @ ${res.minPoint.x.toFixed(1)}</output>
           </div>
           <div class="metric">
-            <small>区间采样极大值</small>
+            <small>${res.isConstant ? "区间采样最大值" : "区间采样极大值"}</small>
             <output>${res.maxPoint.y.toFixed(2)} @ ${res.maxPoint.x.toFixed(1)}</output>
           </div>
         </div>

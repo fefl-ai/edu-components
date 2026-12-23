@@ -286,7 +286,7 @@ function disposeObject(root: T.Object3D) {
 }
 
 type StateObject = Record<string, unknown>;
-interface ParsedSceneState {
+export interface NormalizedIt3DSnapshot {
   mode: "interactive" | "demo";
   frame: number;
   params: StateObject;
@@ -299,7 +299,7 @@ function isObject(value: unknown): value is StateObject {
   return typeof value === "object" && value !== null;
 }
 
-function parseState(input: unknown): ParsedSceneState {
+function parseState(input: unknown): NormalizedIt3DSnapshot {
   const raw = isObject(input) ? input : {};
   const params = isObject(raw.params) ? raw.params : raw;
   const frame = typeof raw.frame === "number" && Number.isFinite(raw.frame) ? Math.max(0, Math.round(raw.frame)) : 0;
@@ -309,6 +309,10 @@ function parseState(input: unknown): ParsedSceneState {
     params,
     formula: typeof raw.formula === "string" ? raw.formula : "a + b * 4",
   };
+}
+
+export function normalizeIt3DSnapshot(input: unknown): NormalizedIt3DSnapshot {
+  return parseState(input);
 }
 
 function paramNumber(params: StateObject, key: string, fallback: number, min = -Infinity, max = Infinity) {
@@ -363,7 +367,7 @@ function layoutExpression(root: ExpressionNode) {
 
 function linkedRecordsFrom(params: StateObject) {
   if (!Array.isArray(params.records)) return DEFAULT_LINKED_RECORDS;
-  const records = params.records
+  return params.records
     .filter(isObject)
     .filter((item) => typeof item.id === "string" && typeof item.category === "string")
     .filter((item) => typeof item.x === "number" && Number.isFinite(item.x) && typeof item.y === "number" && Number.isFinite(item.y))
@@ -372,9 +376,115 @@ function linkedRecordsFrom(params: StateObject) {
       category: item.category as string,
       x: item.x as number,
       y: item.y as number,
+      ...(typeof item.label === "string" ? { label: item.label } : {}),
+    }));
+}
+
+export function normalizeIt3DRecords(input: unknown) {
+  return linkedRecordsFrom(normalizeIt3DSnapshot(input).params);
+}
+
+function basketRecordsFrom(params: StateObject) {
+  if (!Array.isArray(params.records)) return DEFAULT_BASKET_RECORDS;
+  const records = params.records
+    .filter(isObject)
+    .filter((item) => typeof item.id === "string")
+    .filter((item) => Array.isArray(item.items) && item.items.some((value) => typeof value === "string"))
+    .map((item) => ({
+      id: item.id as string,
+      items: (item.items as unknown[])
+        .filter((value): value is string => typeof value === "string")
+        .slice(),
       label: typeof item.label === "string" ? item.label : undefined,
     }));
-  return records.length ? records : DEFAULT_LINKED_RECORDS;
+  return records.length ? records : DEFAULT_BASKET_RECORDS;
+}
+
+function cleanRecordsFrom(params: StateObject) {
+  if (!Array.isArray(params.records)) return DEFAULT_CLEAN_RECORDS;
+  const records = params.records
+    .filter(isObject)
+    .filter((item) =>
+      typeof item.id === "string" &&
+      typeof item.code === "string" &&
+      typeof item.name === "string" &&
+      typeof item.phone === "string" &&
+      (item.score === null || (typeof item.score === "number" && Number.isFinite(item.score)))
+    )
+    .map((item) => ({
+      id: item.id as string,
+      code: item.code as string,
+      name: item.name as string,
+      phone: item.phone as string,
+      score: item.score === null ? null : item.score as number,
+    }));
+  return records.length ? records : DEFAULT_CLEAN_RECORDS;
+}
+
+function pathNodesFrom(params: StateObject) {
+  if (!Array.isArray(params.nodes)) return DEFAULT_PATH_NODES;
+  const nodes = params.nodes
+    .filter(isObject)
+    .filter((item) =>
+      typeof item.id === "string" &&
+      typeof item.label === "string" &&
+      typeof item.x === "number" &&
+      Number.isFinite(item.x) &&
+      typeof item.y === "number" &&
+      Number.isFinite(item.y)
+    )
+    .map((item) => ({
+      id: item.id as string,
+      label: item.label as string,
+      x: item.x as number,
+      y: item.y as number,
+    }));
+  return nodes.length ? nodes : DEFAULT_PATH_NODES;
+}
+
+function pathEdgesFrom(params: StateObject) {
+  if (!Array.isArray(params.edges)) return DEFAULT_PATH_EDGES;
+  const edges = params.edges
+    .filter(isObject)
+    .filter((item) =>
+      typeof item.id === "string" &&
+      typeof item.from === "string" &&
+      typeof item.to === "string" &&
+      (item.weight === null || (typeof item.weight === "number" && Number.isFinite(item.weight) && item.weight >= 0))
+    )
+    .map((item) => ({
+      id: item.id as string,
+      from: item.from as string,
+      to: item.to as string,
+      weight: item.weight === null ? null : item.weight as number,
+    }));
+  return edges.length ? edges : DEFAULT_PATH_EDGES;
+}
+
+function streamEventsFrom(params: StateObject) {
+  if (!Array.isArray(params.events)) return DEFAULT_STREAM_EVENTS;
+  const events = params.events
+    .filter(isObject)
+    .filter((item) =>
+      typeof item.id === "string" &&
+      typeof item.group === "string" &&
+      typeof item.value === "number" &&
+      Number.isFinite(item.value)
+    )
+    .map((item) => ({
+      id: item.id as string,
+      group: item.group as string,
+      value: item.value as number,
+    }));
+  return events.length ? events : DEFAULT_STREAM_EVENTS;
+}
+
+function pixelDotsFrom(params: StateObject) {
+  if (!Array.isArray(params.dots)) return undefined;
+  const dots = params.dots
+    .filter((value): value is number => value === 0 || value === 1)
+    .slice();
+  return dots.length ? dots : undefined;
 }
 
 type SceneRuntime = ((sec: number) => void) & {
@@ -476,10 +586,12 @@ const BUILDERS: Record<string, SceneBuilder> = {
 
   "edu-waveform": (s) => {
     const p = s.palette;
-    const samples = Array.from({ length: 32 }, (_, i) => Math.sin((i * Math.PI) / 8));
-    const bars = samples.map((_, i) =>
-      box(s.world, 0.17, 1, 0.44, p.accent2, (i / (samples.length - 1) - 0.5) * 7.35, 0.4, 0, 0.25),
-    );
+    const defaultSamples = Array.from({ length: 32 }, (_, i) => Math.sin((i * Math.PI) / 8));
+    const bars = Array.from({ length: 64 }, () => {
+      const bar = box(s.world, 0.17, 1, 0.44, p.accent2, 0, 0.4, 0, 0.25);
+      bar.visible = false;
+      return bar;
+    });
     for (let i = 0; i < 17; i++) {
       signalBox(s.world, 0.035, 0.04, 0.22, p.muted, (i / 16 - 0.5) * 7.3, 0.34, 0.27, 0.52);
     }
@@ -495,31 +607,51 @@ const BUILDERS: Record<string, SceneBuilder> = {
     s.labels.push(label);
     let driven = false;
     let currentFrame = 0;
-    const apply = (frame: number) => {
+    let currentSamples = defaultSamples.slice();
+    let currentRate = 32;
+    const apply = (frame: number, samples: number[], rate: number) => {
+      currentSamples = samples;
+      currentRate = rate;
       const active = clamp(frame, 0, samples.length - 1);
       currentFrame = active;
+      const count = Math.min(bars.length, samples.length);
+      const activeBar = count <= 1 ? 0 : Math.round((active / Math.max(1, samples.length - 1)) * (count - 1));
+      const peak = Math.max(1e-12, ...samples.map((value) => Math.abs(value)));
       bars.forEach((bar, i) => {
-        const h = 0.38 + Math.abs(samples[i]) * 1.85;
+        const exists = i < count;
+        bar.visible = exists;
+        if (!exists) return;
+        const sourceIndex = count === samples.length
+          ? i
+          : Math.floor((i * (samples.length - 1)) / Math.max(1, count - 1));
+        const h = 0.38 + (Math.abs(samples[sourceIndex]) / peak) * 1.85;
+        const x = count === 1 ? 0 : (i / (count - 1) - 0.5) * 7.35;
         bar.scale.y = h;
-        bar.position.set((i / (samples.length - 1) - 0.5) * 7.35, 0.38 + h / 2, i === active ? 0.16 : 0);
-        paint(bar, i === active ? p.warn : p.accent2, i === active ? 0.72 : 0.22);
-        setOpacity(bar, Math.abs(i - active) <= 2 ? 1 : 0.38);
-        bar.scale.x = i === active ? 1.22 : 1;
+        bar.position.set(x, 0.38 + h / 2, i === activeBar ? 0.16 : 0);
+        paint(bar, i === activeBar ? p.warn : p.accent2, i === activeBar ? 0.72 : 0.22);
+        setOpacity(bar, Math.abs(i - activeBar) <= 2 ? 1 : 0.38);
+        bar.scale.x = i === activeBar ? 1.22 : 1;
       });
-      windowMesh.position.x = (active / (samples.length - 1) - 0.5) * 7.35;
-      label.sub = `样点 ${active + 1}/${samples.length} · 逐点同步`;
+      windowMesh.position.x = count <= 1 ? 0 : (activeBar / (count - 1) - 0.5) * 7.35;
+      label.sub = `样点 ${active + 1}/${samples.length} · ${rate}Hz`;
     };
-    apply(0);
+    apply(0, defaultSamples, 32);
     const update = (input: unknown) => {
       driven = true;
       const state = parseState(input);
-      apply(state.frame);
+      const rawSamples = Array.isArray(state.params.samples)
+        ? state.params.samples.filter((value): value is number => typeof value === "number" && Number.isFinite(value))
+        : [];
+      const samples = rawSamples.length >= 2 ? rawSamples.slice(0, 1024) : defaultSamples;
+      const rawRate = state.params.rate;
+      const rate = typeof rawRate === "number" && Number.isFinite(rawRate) && rawRate > 0 ? rawRate : 32;
+      apply(state.frame, samples, rate);
     };
     const tick = (sec: number) => {
       if (s.reducedMotion) return;
       if (!driven) {
-        const frame = Math.floor(sec * 2.8) % samples.length;
-        if (frame !== currentFrame) apply(frame);
+        const frame = Math.floor(sec * 2.8) % currentSamples.length;
+        if (frame !== currentFrame) apply(frame, currentSamples, currentRate);
       }
       windowMesh.scale.y = 1 + Math.sin(sec * 2.4) * 0.025;
     };
@@ -1000,7 +1132,8 @@ const BUILDERS: Record<string, SceneBuilder> = {
 
   "edu-record-table": (s) => {
     const p = s.palette;
-    const records = DEFAULT_LINKED_RECORDS.slice(0, 24);
+    const fallbackRecords = DEFAULT_LINKED_RECORDS.slice(0, 24);
+    let currentRecords = fallbackRecords;
     const cols = 4;
     const rows = 6;
     box(s.world, 4.85, 0.16, 3.7, p.floor, 0, 0.18, -0.04, 0.04);
@@ -1038,13 +1171,32 @@ const BUILDERS: Record<string, SceneBuilder> = {
 
     const apply = (input: unknown) => {
       const state = parseState(input);
+      currentRecords = Array.isArray(state.params.records)
+        ? linkedRecordsFrom(state.params)
+        : fallbackRecords;
       const activeId = typeof state.params.activeId === "string" ? state.params.activeId : null;
-      let index = activeId ? records.findIndex((record) => record.id === activeId) : -1;
-      if (index < 0 && state.mode === "demo") index = state.frame % records.length;
-      const record = index >= 0 ? records[index] : undefined;
+      let fullIndex = activeId ? currentRecords.findIndex((record) => record.id === activeId) : -1;
+      if (fullIndex < 0 && state.mode === "demo" && currentRecords.length) {
+        fullIndex = state.frame % currentRecords.length;
+      }
+      const windowSize = rows * cols;
+      const windowStart = currentRecords.length <= windowSize
+        ? 0
+        : clamp(
+            (fullIndex >= 0 ? fullIndex : 0) - Math.floor(windowSize / 2),
+            0,
+            currentRecords.length - windowSize,
+          );
+      const visibleRecords = currentRecords.slice(windowStart, windowStart + windowSize);
+      const index = fullIndex >= 0 ? fullIndex - windowStart : -1;
+      const record = index >= 0 ? visibleRecords[index] : undefined;
       activeRow = record ? Math.floor(index / cols) : -1;
       activeFace = undefined;
       drawers.forEach(({ body, face, row, home }, i) => {
+        const exists = i < visibleRecords.length;
+        body.visible = exists;
+        face.visible = exists;
+        if (!exists) return;
         const active = i === index;
         const inActiveRow = row === activeRow;
         const pulled = active ? 0.2 : 0;
@@ -1062,7 +1214,7 @@ const BUILDERS: Record<string, SceneBuilder> = {
         label.sub = `${record.id} · 第 ${activeRow + 1} 行 / 第 ${index % cols + 1} 列`;
         label.accent = p.warnCss;
       } else {
-        label.sub = "交互：未选中记录";
+        label.sub = currentRecords.length ? "交互：未选中记录" : "暂无记录";
         label.accent = p.accentCss;
       }
     };
@@ -1076,10 +1228,10 @@ const BUILDERS: Record<string, SceneBuilder> = {
     const tick = (sec: number) => {
       if (s.reducedMotion) return;
       if (!driven) {
-        const frame = Math.floor(sec * 1.3) % records.length;
+        const frame = currentRecords.length ? Math.floor(sec * 1.3) % currentRecords.length : 0;
         if (frame !== currentFrame) {
           currentFrame = frame;
-          apply({ mode: "demo", frame });
+          apply({ mode: "demo", frame, params: { records: currentRecords } });
         }
       }
       if (rowMarker.visible) rowMarker.scale.x = 1 + Math.sin(sec * 2.4) * 0.015;
@@ -1447,7 +1599,6 @@ const BUILDERS: Record<string, SceneBuilder> = {
 
   "edu-association": (s) => {
     const p = s.palette;
-    const records = DEFAULT_BASKET_RECORDS;
     const nodeRing = new T.Mesh(
       new T.TorusGeometry(2.0, 0.075, 10, 64),
       new T.MeshStandardMaterial({
@@ -1486,6 +1637,7 @@ const BUILDERS: Record<string, SceneBuilder> = {
 
     const apply = (input: unknown) => {
       const state = parseState(input);
+      const records = basketRecordsFrom(state.params);
       const antecedent = paramString(state.params, "antecedent", "甲");
       const consequent = paramString(state.params, "consequent", "乙");
       const rawScope = paramString(state.params, "scope", "all");
@@ -1495,13 +1647,28 @@ const BUILDERS: Record<string, SceneBuilder> = {
       try {
         result = analyzeAssociation(records, antecedent, consequent, scope, activeId);
       } catch {
-        result = analyzeAssociation(records, "甲", "乙", "all", null);
+        const fallbackItems = Array.from(new Set(records.flatMap((record) => record.items)));
+        const fallbackAntecedent = fallbackItems[0] ?? "甲";
+        const fallbackConsequent =
+          fallbackItems.find((item) => item !== fallbackAntecedent) ?? "乙";
+        result = analyzeAssociation(
+          records,
+          fallbackAntecedent,
+          fallbackConsequent,
+          "all",
+          null,
+        );
       }
-      const items = Array.from(new Set([
+      const allItems = Array.from(new Set([
         ...records.flatMap((record) => record.items),
         result.antecedent,
         result.consequent,
-      ])).slice(0, 8);
+      ]));
+      const items = [
+        result.antecedent,
+        result.consequent,
+        ...allItems.filter((item) => item !== result.antecedent && item !== result.consequent),
+      ].filter((item, index, list) => list.indexOf(item) === index).slice(0, 8);
       const positions = items.map((_, i) => {
         const angle = Math.PI * 0.5 + (i / Math.max(1, items.length)) * Math.PI * 2;
         return new T.Vector3(Math.cos(angle) * 2.0, 1.35, Math.sin(angle) * 2.0);
@@ -1520,8 +1687,16 @@ const BUILDERS: Record<string, SceneBuilder> = {
         mesh.scale.setScalar(isAnt || isCons ? 1.2 : 0.88);
       });
       const shownIds = new Set(result.shownRecords.map((record) => record.id));
-      records.slice(0, 10).forEach((record, i) => {
-        const token = recordTokens[i];
+      const visibleTokenCount = Math.min(10, records.length);
+      const tokenSpacing =
+        visibleTokenCount > 1 ? Math.min(0.42, 4.0 / (visibleTokenCount - 1)) : 0.42;
+      recordTokens.forEach((token, i) => {
+        const record = records[i];
+        if (!record) {
+          token.visible = false;
+          return;
+        }
+        token.visible = true;
         const hasA = record.items.includes(result.antecedent);
         const hasB = record.items.includes(result.consequent);
         const shown = shownIds.has(record.id);
@@ -1529,7 +1704,11 @@ const BUILDERS: Record<string, SceneBuilder> = {
         const color = hasA && hasB ? p.done : hasA ? p.warn : hasB ? p.accent2 : p.muted;
         paint(token, active ? p.warn : color);
         setOpacity(token, active ? 1 : shown ? 0.84 : 0.2);
-        token.position.y = active ? 0.72 : 0.5;
+        token.position.set(
+          (i - (visibleTokenCount - 1) / 2) * tokenSpacing,
+          active ? 0.72 : 0.5,
+          1.5,
+        );
         token.scale.setScalar(active ? 1.25 : 1);
       });
       const from = positions[antIndex];
@@ -1598,7 +1777,8 @@ const BUILDERS: Record<string, SceneBuilder> = {
 
   "edu-cleaning": (s) => {
     const p = s.palette;
-    const records = DEFAULT_CLEAN_RECORDS;
+    const fallbackRecords = DEFAULT_CLEAN_RECORDS;
+    let currentRecords = fallbackRecords;
     box(s.world, 6.4, 0.16, 3.1, p.floor, 0, 0.2, 0, 0.04);
     const stationXs = [-1.65, -0.3, 2.4];
     const cartridges = stationXs.map((x, i) => {
@@ -1609,7 +1789,12 @@ const BUILDERS: Record<string, SceneBuilder> = {
     const codePlate = box(s.world, 0.24, 0.85, 1.35, p.warn, 1.04, 0.84, 0, 0.18);
     const maskCover = box(s.world, 0.12, 1.2, 1.7, p.accent2, 2.86, 0.9, 0, 0.2, 0.18);
     const discardTray = box(s.world, 1.2, 0.22, 0.7, p.err, -0.3, 0.38, 1.48, 0.15, 0.22);
-    const tokens = records.map(() => signalBall(s.world, 0.16, p.accent, 0, 0.9, 0));
+    const tokens: T.Mesh[] = [];
+    const ensureTokens = (count: number) => {
+      while (tokens.length < count) {
+        tokens.push(signalBall(s.world, 0.16, p.accent, 0, 0.9, 0));
+      }
+    };
     const label = {
       pos: new T.Vector3(0, 2.65, 0),
       title: "三层数据清洗台",
@@ -1623,6 +1808,10 @@ const BUILDERS: Record<string, SceneBuilder> = {
 
     const apply = (input: unknown) => {
       const state = parseState(input);
+      currentRecords = Array.isArray(state.params.records)
+        ? cleanRecordsFrom(state.params)
+        : fallbackRecords;
+      ensureTokens(currentRecords.length);
       const fillMissing = paramBool(state.params, "fillMissing", false);
       const dedupe = paramBool(state.params, "dedupe", false);
       const mask = paramBool(state.params, "mask", false);
@@ -1636,16 +1825,32 @@ const BUILDERS: Record<string, SceneBuilder> = {
       const stage = state.mode === "demo" ? clamp(state.frame, 0, 4) : flagStage;
       const seenCodes = new Set<string>();
       let duplicateCount = 0;
+      let divertedCount = 0;
+      const count = currentRecords.length;
+      const zSpan = Math.min(2.6, Math.max(0, (count - 1) * 0.34));
       tokens.forEach((token, i) => {
-        const record = records[i];
+        const record = currentRecords[i];
+        if (!record) {
+          token.visible = false;
+          return;
+        }
+        token.visible = true;
         const duplicate = seenCodes.has(record.code);
         seenCodes.add(record.code);
         if (duplicate) duplicateCount++;
         const missing = record.score === null;
         const diverted = duplicate && dedupe && stage >= 2;
         const leadingZero = codeType === "number" && /^0/.test(record.code) && stage >= 3;
-        const x = diverted ? -0.3 + (duplicateCount % 2) * 0.3 : -3.05 + stage * 1.47;
-        const z = diverted ? 1.48 : (i - (records.length - 1) / 2) * 0.34;
+        let x: number;
+        let z: number;
+        if (diverted) {
+          const slot = divertedCount++;
+          x = -0.3 + ((slot % 3) - 1) * 0.32;
+          z = 1.48 + Math.floor(slot / 3) * 0.2;
+        } else {
+          x = -3.05 + stage * 1.47;
+          z = count > 1 ? (i / (count - 1) - 0.5) * zSpan : 0;
+        }
         token.position.set(x, diverted ? 0.68 : 1.02, z);
         let color = p.accent;
         if (missing) color = fillMissing && stage >= 1 ? p.done : p.warn;
@@ -1663,7 +1868,7 @@ const BUILDERS: Record<string, SceneBuilder> = {
       maskCover.visible = mask;
       setOpacity(maskCover, stage >= 4 ? 0.52 : 0.16);
       paint(discardTray, dedupe && stage >= 2 ? p.err : p.muted, dedupe ? 0.32 : 0.08);
-      const result = cleanRecords(records, { fillMissing, dedupe, codeType, mask });
+      const result = cleanRecords(currentRecords, { fillMissing, dedupe, codeType, mask });
       label.sub = `${fillMissing ? "补齐" : "保留缺失"} · ${dedupe ? "去重" : "保留重复"} · ${mask ? "脱敏" : "明文"}`;
       label.accent = mask ? p.accentCss : dedupe ? p.warnCss : p.doneCss;
       const discardLabel = {
@@ -1698,6 +1903,7 @@ const BUILDERS: Record<string, SceneBuilder> = {
             mode: "demo",
             frame: next,
             params: {
+              records: currentRecords,
               fillMissing: next >= 1,
               dedupe: next >= 2,
               codeType: next >= 3 && next < 4 ? "number" : "text",
@@ -1717,7 +1923,6 @@ const BUILDERS: Record<string, SceneBuilder> = {
 
   "edu-stream-sampling": (s) => {
     const p = s.palette;
-    const events = DEFAULT_STREAM_EVENTS;
     box(s.world, 5.15, 0.18, 1.05, p.muted, -1.45, 1.02, 0, 0.08);
     for (let i = 0; i < 19; i++) {
       signalBox(s.world, 0.035, 0.035, 0.12, p.accent2, -3.75 + i * 0.25, 1.14, 0.53, 0.64);
@@ -1728,7 +1933,7 @@ const BUILDERS: Record<string, SceneBuilder> = {
       signalBox(s.world, 0.11, 0.11, 1.2, p.accent, 0.68, 2.55, 0, 0.88),
     ];
     const gateLamp = signalBall(s.world, 0.1, p.warn, 0.68, 2.68, 0, 0.95);
-    const tokens = events.map(() => signalBall(s.world, 0.135, p.muted, 0, 0, 0, 0.4));
+    const tokens: T.Mesh[] = [];
     const slots = Array.from({ length: 8 }, (_, i) =>
       signalBox(s.world, 0.3, 0.3, 0.16, p.muted, 1.82 + (i % 4) * 0.42, 1.22 + Math.floor(i / 4) * 0.48, 0, 0.82),
     );
@@ -1751,69 +1956,82 @@ const BUILDERS: Record<string, SceneBuilder> = {
     s.labels.push(label, cacheLabel);
     let driven = false;
     let currentFrame = 0;
-    let currentParams = { rate: 3, capacity: 1, policy: "uniform" as "uniform" | "biased" };
+    let currentParams = {
+      events: DEFAULT_STREAM_EVENTS.slice(),
+      rate: 3,
+      capacity: 1,
+      policy: "uniform" as "uniform" | "biased",
+    };
 
     const apply = (frame: number, next: typeof currentParams) => {
       currentParams = next;
+      const events = next.events;
       const frames = simulateStream(events, next.rate, next.capacity, next.policy);
       const activeFrame = clamp(frame, 0, frames.length - 1);
       currentFrame = activeFrame;
       const snapshot = frames[activeFrame];
-      const arrivedIds = new Set(events.slice(0, snapshot.arrivedCount).map((event) => event.id));
-      const rankByGroup = new Map<string, number>();
-      let keptIndex = 0;
-      let queuedIndex = 0;
-      let droppedIndex = 0;
+      while (tokens.length < events.length) {
+        tokens.push(signalBall(s.world, 0.135, p.muted, 0, 0, 0, 0.4));
+      }
+      const statusById = new Map(snapshot.eventStates.map((event) => [event.id, event.status]));
+      const retainedOrder = new Map(snapshot.retainedIds.map((id, index) => [id, index]));
+      const discardedOrder = new Map(snapshot.discardedIds.map((id, index) => [id, index]));
+      const keptSpacing = snapshot.retainedIds.length > 1
+        ? Math.min(0.34, 4.9 / (snapshot.retainedIds.length - 1))
+        : 0.34;
+      const droppedSpacing = snapshot.discardedIds.length > 1
+        ? Math.min(0.25, 4.8 / (snapshot.discardedIds.length - 1))
+        : 0.25;
       events.forEach((event, i) => {
         const token = tokens[i];
-        const arrived = arrivedIds.has(event.id);
-        const bin = snapshot.bins.find((item) => item.group === event.group);
-        let state: "unarrived" | "kept" | "dropped" | "queued" = "unarrived";
-        if (arrived && bin) {
-          const rank = rankByGroup.get(event.group) ?? 0;
-          rankByGroup.set(event.group, rank + 1);
-          if (rank < bin.keptCount) state = "kept";
-          else if (rank < bin.keptCount + bin.droppedCount) state = "dropped";
-          else state = "queued";
-        }
-        if (state === "kept") {
-          token.position.set(-3.45 + keptIndex * 0.34, 0.68, -0.82);
-          keptIndex++;
+        token.visible = true;
+        const state = statusById.get(event.id) ?? "unarrived";
+        if (state === "retained") {
+          const order = retainedOrder.get(event.id) ?? 0;
+          token.position.set(-3.15 + order * keptSpacing, 0.68, -0.82);
           paint(token, p.done);
           setOpacity(token, 0.96);
           token.scale.setScalar(0.94);
-        } else if (state === "dropped") {
-          token.position.set(-3.35 + i * 0.25, 0.44, 1.02 + (droppedIndex % 2) * 0.12);
-          droppedIndex++;
+        } else if (state === "discarded") {
+          const order = discardedOrder.get(event.id) ?? 0;
+          token.position.set(-3.1 + order * droppedSpacing, 0.44, 1.02 + (order % 2) * 0.12);
           paint(token, p.err);
           setOpacity(token, 0.86);
           token.scale.setScalar(0.86);
         } else if (state === "queued") {
-          token.position.set(0.25 + queuedIndex * 0.17, 1.28, (queuedIndex % 2) * 0.2 - 0.1);
-          queuedIndex++;
+          const order = Math.max(0, snapshot.queuedIds.indexOf(event.id));
+          token.position.set(0.25 + order * 0.17, 1.28, (order % 2) * 0.2 - 0.1);
           paint(token, p.warn);
           setOpacity(token, 1);
           token.scale.setScalar(1.04);
         } else {
-          token.position.set(-3.55 + i * 0.24, 1.28, 0);
+          const laneX = events.length > 1 ? -3.55 + (i / (events.length - 1)) * 4.0 : -1.55;
+          token.position.set(laneX, 1.28, 0);
           paint(token, p.muted);
           setOpacity(token, 0.18);
           token.scale.setScalar(0.72);
         }
       });
+      tokens.forEach((token, i) => {
+        if (i >= events.length) token.visible = false;
+      });
       slots.forEach((slot, i) => {
         const exists = i < next.capacity;
         slot.visible = exists;
         if (!exists) return;
-        const filled = i < snapshot.queuedIds.length;
+        const eventId = snapshot.queuedIds[i] ?? "";
+        slot.userData.eventId = eventId;
+        const filled = !!eventId;
         paint(slot, filled ? p.warn : p.muted);
         setOpacity(slot, filled ? 0.98 : 0.26);
         slot.scale.setScalar(filled ? 1.06 : 0.92);
       });
-      gatePosts.forEach((post) => paint(post, snapshot.droppedCount ? p.err : p.accent));
+      gatePosts.forEach((post) => paint(post, snapshot.discardedIds.length ? p.err : p.accent));
       label.sub = `${next.policy === "biased" ? "偏置" : "均匀"} · 速率 ${next.rate} · 缓存 ${next.capacity} · 留 ${snapshot.keptCount}/丢 ${snapshot.droppedCount}`;
-      label.accent = snapshot.droppedCount ? p.warnCss : p.doneCss;
-      cacheLabel.sub = `${snapshot.queuedIds.length}/${next.capacity}`;
+      label.accent = snapshot.discardedIds.length ? p.warnCss : p.doneCss;
+      cacheLabel.sub = snapshot.queuedIds.length
+        ? `${shortText(snapshot.queuedIds.join("、"), 13)} · ${snapshot.queuedIds.length}/${next.capacity}`
+        : `0/${next.capacity}`;
       cacheLabel.accent = snapshot.queuedIds.length ? p.warnCss : p.accentCss;
     };
 
@@ -1822,6 +2040,7 @@ const BUILDERS: Record<string, SceneBuilder> = {
       driven = true;
       const state = parseState(input);
       const next = {
+        events: streamEventsFrom(state.params),
         rate: Math.round(paramNumber(state.params, "rate", 3, 1, 8)),
         capacity: Math.round(paramNumber(state.params, "capacity", 1, 1, 8)),
         policy: paramString(state.params, "policy", "uniform") === "biased" ? "biased" as const : "uniform" as const,
@@ -1831,7 +2050,12 @@ const BUILDERS: Record<string, SceneBuilder> = {
     const tick = (sec: number) => {
       if (s.reducedMotion) return;
       if (!driven) {
-        const total = simulateStream(events, currentParams.rate, currentParams.capacity, currentParams.policy).length;
+        const total = simulateStream(
+          currentParams.events,
+          currentParams.rate,
+          currentParams.capacity,
+          currentParams.policy,
+        ).length;
         const next = Math.floor(sec * 2.3) % total;
         if (next !== currentFrame) apply(next, currentParams);
       }
@@ -1843,28 +2067,33 @@ const BUILDERS: Record<string, SceneBuilder> = {
 
   "edu-pathfinding": (s) => {
     const p = s.palette;
-    const nodes = DEFAULT_PATH_NODES;
-    const xMin = Math.min(...nodes.map((node) => node.x));
-    const xMax = Math.max(...nodes.map((node) => node.x));
-    const yMin = Math.min(...nodes.map((node) => node.y));
-    const yMax = Math.max(...nodes.map((node) => node.y));
-    const nodePos = new Map(nodes.map((node) => [
-      node.id,
-      new T.Vector3(
-        -2.65 + ((node.x - xMin) / Math.max(1, xMax - xMin)) * 5.3,
-        2.85 - ((node.y - yMin) / Math.max(1, yMax - yMin)) * 1.8,
-        0.28,
-      ),
-    ]));
+    const fallbackNodes = DEFAULT_PATH_NODES;
+    let currentNodes = fallbackNodes;
+    let nodePos = new Map<string, T.Vector3>();
+    const layoutNodes = (nodes: typeof currentNodes) => {
+      const xMin = Math.min(...nodes.map((node) => node.x));
+      const xMax = Math.max(...nodes.map((node) => node.x));
+      const yMin = Math.min(...nodes.map((node) => node.y));
+      const yMax = Math.max(...nodes.map((node) => node.y));
+      return new Map(nodes.map((node) => [
+        node.id,
+        new T.Vector3(
+          -2.65 + ((node.x - xMin) / Math.max(1, xMax - xMin)) * 5.3,
+          2.85 - ((node.y - yMin) / Math.max(1, yMax - yMin)) * 1.8,
+          0.28,
+        ),
+      ]));
+    };
     box(s.world, 5.85, 2.95, 0.08, p.accent2, 0, 1.96, 0, 0.1, 0.12);
-    const pedestals = nodes.map((node) => {
-      const pos = nodePos.get(node.id)!;
-      const mesh = box(s.world, 0.72, 0.1, 0.72, p.floor, pos.x, pos.y - 0.33, 0.14, 0.06);
+    const pedestals = Array.from({ length: 20 }, () => {
+      const mesh = box(s.world, 0.72, 0.1, 0.72, p.floor, 0, 0, 0.14, 0.06);
+      mesh.visible = false;
       return mesh;
     });
-    const nodeMeshes = nodes.map((node) => {
-      const pos = nodePos.get(node.id)!;
-      return signalBall(s.world, 0.27, p.muted, pos.x, pos.y, pos.z);
+    const nodeMeshes = Array.from({ length: 20 }, () => {
+      const mesh = signalBall(s.world, 0.27, p.muted, 0, 0, 0.28);
+      mesh.visible = false;
+      return mesh;
     });
     const edgeMeshes = Array.from({ length: 40 }, () => unitLink(s.world, p.muted, false, 0.62));
     const pulse = signalBall(s.world, 0.11, p.warn, 0, 0, 0.44);
@@ -1882,37 +2111,32 @@ const BUILDERS: Record<string, SceneBuilder> = {
     let currentTraceLength = 1;
     let currentFrame = 0;
     let currentEdges = DEFAULT_PATH_EDGES;
+    let currentStartId = "A";
+    let currentGoalId = "C";
     let selectedEdgeId: string | null = null;
 
     const apply = (input: unknown) => {
       const state = parseState(input);
-      const rawEdges = state.params.edges;
-      const parsedEdges = Array.isArray(rawEdges)
-        ? rawEdges
-            .filter(isObject)
-            .filter((item) =>
-              typeof item.id === "string" &&
-              typeof item.from === "string" &&
-              typeof item.to === "string" &&
-              (item.weight === null || (typeof item.weight === "number" && Number.isFinite(item.weight) && item.weight >= 0))
-            )
-            .map((item) => ({
-              id: item.id as string,
-              from: item.from as string,
-              to: item.to as string,
-              weight: item.weight === null ? null : item.weight as number,
-            }))
-        : DEFAULT_PATH_EDGES;
-      const edges = parsedEdges.length ? parsedEdges : DEFAULT_PATH_EDGES;
-      currentEdges = edges;
+      let nodes = pathNodesFrom(state.params);
+      let edges = pathEdgesFrom(state.params);
+      let startId = paramString(state.params, "startId", nodes[0]?.id ?? "A");
+      let goalId = paramString(state.params, "goalId", nodes.at(-1)?.id ?? "C");
       selectedEdgeId = typeof state.params.selectedEdgeId === "string" ? state.params.selectedEdgeId : null;
       let trace: ReturnType<typeof dijkstraTrace>;
       try {
-        trace = dijkstraTrace(nodes, edges, "A", "C");
+        trace = dijkstraTrace(nodes, edges, startId, goalId);
       } catch {
-        trace = dijkstraTrace(nodes, DEFAULT_PATH_EDGES, "A", "C");
-        currentEdges = DEFAULT_PATH_EDGES;
+        nodes = fallbackNodes;
+        edges = DEFAULT_PATH_EDGES;
+        startId = "A";
+        goalId = "C";
+        trace = dijkstraTrace(nodes, edges, startId, goalId);
       }
+      currentNodes = nodes;
+      currentEdges = edges;
+      currentStartId = startId;
+      currentGoalId = goalId;
+      nodePos = layoutNodes(nodes);
       currentTraceLength = trace.length;
       const activeFrame = clamp(state.frame, 0, trace.length - 1);
       currentFrame = activeFrame;
@@ -1939,11 +2163,22 @@ const BUILDERS: Record<string, SceneBuilder> = {
         );
         setOpacity(mesh, broken ? 0.34 : inPath || active ? 1 : selected ? 0.92 : 0.48);
       });
+      pedestals.forEach((pedestal, i) => {
+        const node = nodes[i];
+        pedestal.visible = !!node;
+        if (!node) return;
+        const pos = nodePos.get(node.id)!;
+        pedestal.position.set(pos.x, pos.y - 0.33, 0.14);
+      });
       nodeMeshes.forEach((mesh, i) => {
         const node = nodes[i];
+        mesh.visible = !!node;
+        if (!node) return;
+        const pos = nodePos.get(node.id)!;
+        mesh.position.copy(pos);
         const current = f.currentNode === node.id;
-        const isStart = node.id === "A";
-        const isGoal = node.id === "C";
+        const isStart = node.id === startId;
+        const isGoal = node.id === goalId;
         paint(
           mesh,
           current ? p.warn : visited.has(node.id) ? p.accent : isStart ? p.accent2 : isGoal && f.reachable ? p.done : p.muted,
@@ -1972,13 +2207,16 @@ const BUILDERS: Record<string, SceneBuilder> = {
       primary.title = f.done ? (f.reachable ? "最短路径完成" : "终点不可达") : "最短路径松弛";
       primary.sub = `帧 ${activeFrame + 1}/${trace.length} · 代价 ${f.totalCost ?? "--"}`;
       primary.accent = f.done && !f.reachable ? p.errCss : f.done ? p.doneCss : p.warnCss;
-      const nodeLabels = nodes.map((node) => {
+      const labelledNodes = nodes.length <= 8
+        ? nodes
+        : nodes.filter((node) => node.id === f.currentNode || node.id === startId || node.id === goalId);
+      const nodeLabels = labelledNodes.map((node) => {
         const pos = nodePos.get(node.id)!;
         return {
           pos: new T.Vector3(pos.x, pos.y + 0.34, pos.z),
           title: node.id,
           sub: shortText(node.label.replace(node.id, "").trim(), 6) || undefined,
-          accent: cssColor(node.id === "A" ? p.accent2 : node.id === "C" ? p.done : p.accent),
+          accent: cssColor(node.id === startId ? p.accent2 : node.id === goalId ? p.done : p.accent),
           level: "hint" as const,
         };
       });
@@ -1997,7 +2235,17 @@ const BUILDERS: Record<string, SceneBuilder> = {
       s.labels.splice(0, s.labels.length, primary, ...nodeLabels, ...(edgeLabel ? [edgeLabel] : []));
     };
 
-    apply({ mode: "interactive", frame: 0, params: { edges: DEFAULT_PATH_EDGES, selectedEdgeId: "E_AC" } });
+    apply({
+      mode: "interactive",
+      frame: 0,
+      params: {
+        nodes: fallbackNodes,
+        edges: DEFAULT_PATH_EDGES,
+        startId: "A",
+        goalId: "C",
+        selectedEdgeId: "E_AC",
+      },
+    });
     const update = (input: unknown) => {
       driven = true;
       apply(input);
@@ -2006,7 +2254,19 @@ const BUILDERS: Record<string, SceneBuilder> = {
       if (s.reducedMotion) return;
       if (!driven) {
         const next = Math.floor(sec * 1.35) % currentTraceLength;
-        if (next !== currentFrame) apply({ mode: "demo", frame: next, params: { edges: currentEdges, selectedEdgeId } });
+        if (next !== currentFrame) {
+          apply({
+            mode: "demo",
+            frame: next,
+            params: {
+              nodes: currentNodes,
+              edges: currentEdges,
+              startId: currentStartId,
+              goalId: currentGoalId,
+              selectedEdgeId,
+            },
+          });
+        }
       }
       const total = pulseRoutes.reduce((sum, route) => sum + route.from.distanceTo(route.to), 0);
       if (pulseRoutes.length && total > 1e-4) {
@@ -2312,6 +2572,7 @@ const BUILDERS: Record<string, SceneBuilder> = {
 
   "edu-encoding": (s) => {
     const p = s.palette;
+    const defaultDots = [1, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1];
     box(s.world, 5.9, 0.12, 2.6, p.floor, 0, 0.26, 0, 0.04);
     box(s.world, 0.08, 2.5, 0.18, p.muted, 0, 1.62, 0, 0.08);
     const drawers = Array.from({ length: 24 }, (_, i) => {
@@ -2355,7 +2616,15 @@ const BUILDERS: Record<string, SceneBuilder> = {
     s.labels.push(primary, byteLabel, bitmapLabel);
     let selectedFront: T.Mesh | undefined;
     let driven = false;
-    let currentParams = { adapter: "utf8" as "utf8" | "bitmap", text: "中", width: 4, height: 4, bitDepth: 1 as 1 | 8 | 24, selectedByte: 0 };
+    let currentParams = {
+      adapter: "utf8" as "utf8" | "bitmap",
+      text: "中",
+      width: 4,
+      height: 4,
+      bitDepth: 1 as 1 | 8 | 24,
+      selectedByte: 0,
+      dots: defaultDots.slice(),
+    };
 
     const apply = (next: typeof currentParams) => {
       currentParams = next;
@@ -2367,9 +2636,14 @@ const BUILDERS: Record<string, SceneBuilder> = {
       }
       let bitmap: ReturnType<typeof inspectBitmap>;
       try {
-        bitmap = inspectBitmap(next.width, next.height, next.bitDepth);
+        bitmap = inspectBitmap(
+          next.width,
+          next.height,
+          next.bitDepth,
+          next.bitDepth === 1 ? next.dots : undefined,
+        );
       } catch {
-        bitmap = inspectBitmap(4, 4, 1);
+        bitmap = inspectBitmap(4, 4, 1, defaultDots);
       }
       const selectedByte = clamp(next.selectedByte, 0, Math.max(0, utf8.bytes.length - 1));
       selectedFront = undefined;
@@ -2414,7 +2688,10 @@ const BUILDERS: Record<string, SceneBuilder> = {
         const sample = bitmap.sampleBytes[(row * cols + col) % Math.max(1, bitmap.sampleBytes.length)] ?? 0;
         let on = ((sample >> ((row + col) % 8)) & 1) === 1;
         if (bitmap.bitDepth === 1) {
-          on = col === 0 || col === cols - 1 || row === 0 || row === rows - 1;
+          const dotIndex = row * cols + col;
+          on = dotIndex < next.dots.length
+            ? next.dots[dotIndex] === 1
+            : col === 0 || col === cols - 1 || row === 0 || row === rows - 1;
         }
         const color =
           next.adapter !== "bitmap"
@@ -2449,6 +2726,7 @@ const BUILDERS: Record<string, SceneBuilder> = {
         height: Math.round(paramNumber(state.params, "height", 4, 1, 64)),
         bitDepth,
         selectedByte: Math.round(paramNumber(state.params, "selectedByte", 0, 0, 1024)),
+        dots: pixelDotsFrom(state.params) ?? currentParams.dots.slice(),
       });
     };
     const tick = (sec: number) => {
@@ -3764,7 +4042,7 @@ const BUILDERS: Record<string, SceneBuilder> = {
       level: "hint" as const,
     }));
     s.labels.push(primary, queryLabel, ...ruleLabels);
-    let matchedIndex = -1;
+    let matchedIndexes: number[] = [];
     let counterexampleActive = false;
 
     const apply = (input: unknown) => {
@@ -3772,26 +4050,28 @@ const BUILDERS: Record<string, SceneBuilder> = {
       const query = paramString(state.params, "query", "空调不制冷且指示灯闪烁");
       const counterexample = paramBool(state.params, "counterexample", false);
       const result = evaluateQaRules(query, counterexample);
-      matchedIndex = result.matchedRule
-        ? DEFAULT_QA_RULES.findIndex((rule) => rule.id === result.matchedRule?.id)
-        : -1;
+      const hitsByRule = new Map(result.hits.map((hit) => [hit.ruleId, hit]));
+      matchedIndexes = DEFAULT_QA_RULES.flatMap((rule, index) =>
+        hitsByRule.has(rule.id) ? [index] : [],
+      );
       counterexampleActive = counterexample;
       const matchedColor = counterexample ? p.err : p.done;
       paint(
         queryOrb,
-        result.refused ? (matchedIndex >= 0 ? p.err : p.warn) : p.done,
+        result.refused ? (matchedIndexes.length ? p.err : p.warn) : p.done,
         0.46,
       );
       queryOrb.scale.setScalar(result.refused ? 0.92 : 1.08);
       DEFAULT_QA_RULES.forEach((rule, i) => {
-        const matched = i === matchedIndex;
+        const hit = hitsByRule.get(rule.id);
+        const matched = !!hit;
         paint(rulePanels[i], matched ? matchedColor : p.muted, matched ? 0.42 : 0.08);
         setOpacity(rulePanels[i], matched ? 1 : 0.72);
         rule.keywords.forEach((keyword, slot) => {
           const mesh = keywordSlots[i][slot];
           mesh.visible = slot < rule.keywords.length;
           if (!mesh.visible) return;
-          const lit = matched && result.matchedKeywords.includes(keyword);
+          const lit = !!hit && hit.matchedSlots.includes(slot);
           paint(mesh, lit ? matchedColor : p.muted);
           setOpacity(mesh, lit ? 1 : 0.32);
         });
@@ -3802,18 +4082,16 @@ const BUILDERS: Record<string, SceneBuilder> = {
         evidenceBars[i].position.z = matched ? 0.34 : 0.18;
         crossA[i].visible = matched && counterexample;
         crossB[i].visible = matched && counterexample;
-        ruleLabels[i].sub = matched
-          ? counterexample
-            ? "反例失效"
-            : "命中条件"
-          : matchedIndex < 0 && result.refused
+        ruleLabels[i].sub = hit
+          ? `槽 ${hit.matchedSlots.join(",")} ${counterexample ? "失效" : "命中"}`
+          : result.refused && !result.hits.length
             ? "未命中"
             : "未触发";
         ruleLabels[i].accent = cssColor(matched ? matchedColor : p.muted);
       });
       primary.title = result.refused ? "规则拒答" : "规则命中";
-      primary.sub = `命中 ${result.matchedRule?.id ?? "无"} · ${result.refused ? "拒答" : "回答"}`;
-      primary.accent = result.refused ? (matchedIndex >= 0 ? p.errCss : p.warnCss) : p.doneCss;
+      primary.sub = `命中 ${result.hits.map((hit) => hit.ruleId).join("+") || "无"} · ${result.refused ? "拒答" : "回答"}`;
+      primary.accent = result.refused ? (result.hits.length ? p.errCss : p.warnCss) : p.doneCss;
       queryLabel.sub = shortText(query || "空问句", 11);
       queryLabel.accent = result.refused ? p.warnCss : p.doneCss;
     };
@@ -3822,14 +4100,14 @@ const BUILDERS: Record<string, SceneBuilder> = {
     const update = (input: unknown) => apply(input);
     const tick = (sec: number) => {
       if (s.reducedMotion) return;
-      queryOrb.scale.setScalar((matchedIndex >= 0 && !counterexampleActive ? 1.08 : 0.92) + Math.sin(sec * 3.5) * 0.06);
-      if (matchedIndex >= 0) {
-        evidenceBars[matchedIndex].position.z = 0.34 + Math.sin(sec * 3) * 0.04;
+      queryOrb.scale.setScalar((matchedIndexes.length && !counterexampleActive ? 1.08 : 0.92) + Math.sin(sec * 3.5) * 0.06);
+      matchedIndexes.forEach((index) => {
+        evidenceBars[index].position.z = 0.34 + Math.sin(sec * 3 + index * 0.7) * 0.04;
         if (counterexampleActive) {
-          crossA[matchedIndex].rotation.z = Math.PI / 4 + Math.sin(sec * 4) * 0.08;
-          crossB[matchedIndex].rotation.z = -Math.PI / 4 - Math.sin(sec * 4) * 0.08;
+          crossA[index].rotation.z = Math.PI / 4 + Math.sin(sec * 4 + index * 0.5) * 0.08;
+          crossB[index].rotation.z = -Math.PI / 4 - Math.sin(sec * 4 + index * 0.5) * 0.08;
         }
-      }
+      });
     };
     return Object.assign(tick, { update });
   },

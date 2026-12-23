@@ -131,7 +131,10 @@ export function evaluateWorkflow(opts: {
     };
   });
 
-  const criticalIds = results.filter((r) => r.critical).map((r) => r.id);
+  const criticalIds = results
+    .filter((r) => r.critical)
+    .sort((a, b) => a.es - b.es)
+    .map((r) => r.id);
   const summary = `总工期 ${totalDuration} 分钟 · 关键路径：${criticalIds.join(" → ")}（缩短非关键工序无法缩短总工期）。`;
 
   return {

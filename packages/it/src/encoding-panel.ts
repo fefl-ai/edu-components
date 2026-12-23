@@ -16,6 +16,7 @@ export interface EncodingState {
     height: number;
     bitDepth: 1 | 8 | 24;
     selectedByte: number;
+    dots?: number[];
   };
 }
 
@@ -30,6 +31,7 @@ export interface EncodingInput {
     width?: number;
     height?: number;
     bitDepth?: 1 | 8 | 24;
+    dots?: number[];
   };
   state?: EncodingState;
 }
@@ -209,6 +211,7 @@ export class EncodingPanel extends withErrorCard(LitElement) {
         height: this.height,
         bitDepth: this.bitDepth,
         selectedByte: this.selectedByte,
+        dots: this.dots.slice(),
       },
     };
   }
@@ -242,9 +245,10 @@ export class EncodingPanel extends withErrorCard(LitElement) {
     const nextW = v.state?.params.width ?? v.data.width ?? 4;
     const nextH = v.state?.params.height ?? v.data.height ?? 4;
     const nextDepth = v.state?.params.bitDepth ?? v.data.bitDepth ?? 1;
+    const nextDots = (v.state?.params.dots ?? v.data.dots ?? DEFAULT_DOTS).slice();
     try {
       inspectUtf8(nextText);
-      inspectBitmap(nextW, nextH, nextDepth);
+      inspectBitmap(nextW, nextH, nextDepth, nextDots);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "编码参数非法";
       this.errorText = msg;
@@ -263,6 +267,7 @@ export class EncodingPanel extends withErrorCard(LitElement) {
     this.height = nextH;
     this.bitDepth = nextDepth;
     this.selectedByte = v.state?.params.selectedByte ?? 0;
+    this.dots = nextDots;
     this.errorText = "";
     if (this.playing) this.schedule();
   }
@@ -270,7 +275,12 @@ export class EncodingPanel extends withErrorCard(LitElement) {
   private commit(action: string, next: EncodingState) {
     try {
       inspectUtf8(next.params.text);
-      inspectBitmap(next.params.width, next.params.height, next.params.bitDepth);
+      inspectBitmap(
+        next.params.width,
+        next.params.height,
+        next.params.bitDepth,
+        next.params.dots,
+      );
     } catch (e) {
       const msg = e instanceof Error ? e.message : "编码输入非法";
       this.errorText = msg;
@@ -290,6 +300,7 @@ export class EncodingPanel extends withErrorCard(LitElement) {
     this.height = next.params.height;
     this.bitDepth = next.params.bitDepth;
     this.selectedByte = next.params.selectedByte;
+    if (next.params.dots) this.dots = next.params.dots.slice();
     this.emit("change", action, this.snapshot());
   }
 
@@ -305,10 +316,10 @@ export class EncodingPanel extends withErrorCard(LitElement) {
     const params =
       this.mode === "demo"
         ? frame === 0
-          ? { adapter: "utf8" as const, text: "中", width: 4, height: 4, bitDepth: 1 as const, selectedByte: 0 }
+          ? { adapter: "utf8" as const, text: "中", width: 4, height: 4, bitDepth: 1 as const, selectedByte: 0, dots: DEFAULT_DOTS.slice() }
           : frame === 1
-            ? { adapter: "bitmap" as const, text: "中", width: 4, height: 4, bitDepth: 1 as const, selectedByte: 0 }
-            : { adapter: "bitmap" as const, text: "中", width: 8, height: 8, bitDepth: 24 as const, selectedByte: 0 }
+            ? { adapter: "bitmap" as const, text: "中", width: 4, height: 4, bitDepth: 1 as const, selectedByte: 0, dots: DEFAULT_DOTS.slice() }
+            : { adapter: "bitmap" as const, text: "中", width: 8, height: 8, bitDepth: 24 as const, selectedByte: 0, dots: DEFAULT_DOTS.slice() }
         : this.snapshot().params;
     this.commit("seek", { mode: this.mode, frame, params });
   }
@@ -345,7 +356,7 @@ export class EncodingPanel extends withErrorCard(LitElement) {
   reset() {
     this.epoch++;
     this.pause();
-    this.dots = DEFAULT_DOTS.slice();
+    this.dots = (this.source?.data.dots ?? DEFAULT_DOTS).slice();
     this.commit("reset", {
       mode: this.source?.config.mode ?? "interactive",
       frame: 0,
@@ -356,6 +367,7 @@ export class EncodingPanel extends withErrorCard(LitElement) {
         height: this.source?.data.height ?? 4,
         bitDepth: this.source?.data.bitDepth ?? 1,
         selectedByte: 0,
+        dots: this.dots.slice(),
       },
     });
   }
@@ -498,7 +510,10 @@ export class EncodingPanel extends withErrorCard(LitElement) {
                       @click=${() => {
                         const next = this.dots.slice();
                         next[idx] = v ? 0 : 1;
-                        this.dots = next;
+                        this.commit("dots", {
+                          ...this.snapshot(),
+                          params: { ...this.snapshot().params, dots: next },
+                        });
                       }}
                     >
                       ${v}

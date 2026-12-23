@@ -17,6 +17,11 @@ const material = z.strictObject({
   roughness: number.min(0).max(1).optional(),
   metalness: number.min(0).max(1).optional(),
 });
+const pixelDots = z
+  .array(z.union([z.literal(0), z.literal(1)]))
+  .min(1)
+  .max(4096)
+  .optional();
 export type BeltMaterial = z.infer<typeof material>;
 function envelope<K extends string, D extends z.ZodType>(kind: K, data: D) {
   return z.strictObject({
@@ -363,6 +368,7 @@ const schemasInternal = {
       width: integer(1, 64),
       height: integer(1, 64),
       bitDepth: z.union([z.literal(1), z.literal(8), z.literal(24)]).optional(),
+      dots: pixelDots,
     }),
   ).extend({
     state: state(
@@ -373,6 +379,7 @@ const schemasInternal = {
         height: z.int().min(1).max(64),
         bitDepth: z.union([z.literal(1), z.literal(8), z.literal(24)]),
         selectedByte: z.int().nonnegative(),
+        dots: pixelDots,
       }),
     ).optional(),
   }),

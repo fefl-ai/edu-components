@@ -424,32 +424,42 @@ export class Structure3DStage extends Edu3DStage {
     plumbFoot.renderOrder = 9;
     this.world.add(plumbFoot);
 
-    // 侧向推力保持水平世界方向，避免被结构倾角误读成杆件轴力。
+    // 侧向推力水平作用于重心高度，同时参与倾覆判据与四边形剪切变形。
     if (lateralForce > 0) {
       const len = clamp(lateralForce * 0.025, 0.6, 2.4);
-      const origin = new T.Vector3(tlWorld.x - len - 0.18, tlWorld.y, 0.04);
+      const origin = new T.Vector3(cgWorld.x - len - 0.24, cgWorld.y, 0.04);
       const arrow = new T.ArrowHelper(new T.Vector3(1, 0, 0), origin, len, p.err, 0.3, 0.2);
       this.world.add(arrow);
       this.labels.push({
         pos: new T.Vector3(origin.x + len / 2, origin.y + 0.34, 0.04),
         title: `侧推力 ${lateralForce} N`,
-        sub:
-          frameType === "truss"
-            ? "桁架无剪切变形"
-            : `四边形剪切 ${res.shearDeg.toFixed(1)}°`,
+        sub: `作用于重心高度 · 参与倾覆 · 剪切 ${res.shearDeg.toFixed(1)}°`,
         accent: p.errCss,
         level: "secondary",
       });
     }
 
+    const plumbOutside =
+      cgWorld.x < supportLeft - 1e-6 || cgWorld.x > supportRight + 1e-6;
+    const forceDriven = res.tipped && res.criticalAngleDeg <= 0;
+    const frameName = frameType === "truss" ? "三角形桁架" : "四边形框架";
+    const stateName = forceDriven
+      ? "推力致倾"
+      : res.tipped
+        ? "已倾倒"
+        : frameType === "truss"
+          ? "抗剪稳固"
+          : res.shearDeg > 0
+            ? "受剪变形"
+            : "无剪切";
     this.labels.push(
       {
         pos: new T.Vector3(topCenter.x, topCenter.y + 0.6, 0.04),
-        title: `${frameType === "truss" ? "三角形桁架" : "四边形框架"} · ${
-          res.tipped ? "已倾倒" : frameType === "truss" ? "抗剪稳固" : res.shearDeg > 0 ? "受剪变形" : "无剪切"
-        }`,
-        sub: res.tipped
-          ? `倾角 ${tiltDeg.toFixed(1)}° > 临界 ${res.criticalAngleDeg.toFixed(1)}° · 重心垂线出界`
+        title: `${frameName} · ${stateName}`,
+        sub: forceDriven
+          ? `临界 ${res.criticalAngleDeg.toFixed(1)}° · 裕度 ${res.marginDeg.toFixed(1)}° · 推力驱动矩已达倾覆条件`
+          : res.tipped
+            ? `倾角 ${tiltDeg.toFixed(1)}° > 临界 ${res.criticalAngleDeg.toFixed(1)}° · 裕度 ${res.marginDeg.toFixed(1)}° · 重心垂线出界`
           : `倾角 ${tiltDeg.toFixed(1)}° ≤ 临界 ${res.criticalAngleDeg.toFixed(1)}° · 裕度 +${res.marginDeg.toFixed(1)}°`,
         accent: res.tipped ? p.errCss : frameType === "truss" ? p.doneCss : p.warnCss,
         alert: res.tipped,
@@ -457,7 +467,9 @@ export class Structure3DStage extends Edu3DStage {
       },
       {
         pos: new T.Vector3(cgWorld.x, 0.2, 0.04),
-        title: `重心垂足 · ${res.tipped ? "落出支撑面" : "在支撑面内"}`,
+        title: `重心垂足 · ${
+          plumbOutside ? "落出支撑面" : forceDriven ? "面内，推力致倾" : "在支撑面内"
+        }`,
         accent: res.tipped ? p.errCss : p.doneCss,
         alert: res.tipped,
         level: "hint",

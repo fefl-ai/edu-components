@@ -59,7 +59,7 @@ const LESSONS: TechLesson[] = [
           config: { mode: "interactive" },
           data: {
             frameType: "truss",
-            lateralForce: 40,
+            lateralForce: 10,
             baseWidth: 100,
             cgHeight: 40,
             tiltDeg: 30,

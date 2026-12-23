@@ -105,13 +105,13 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-23T06:07:19.934Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（HF09 · 2026-12-23T06:30:12.935Z）</div>
     </header>
 
     <div class="summary-grid">
       <div class="stat-card">
         <div class="stat-num">100%</div>
-        <div class="stat-label">总体完成率（93 / 93）</div>
+        <div class="stat-label">总体完成率（94 / 94）</div>
         <div class="bar-track"><div class="bar-fill"></div></div>
       </div>
       <div class="stat-card">
@@ -132,17 +132,17 @@
       <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- packages/core/src/core-3d.ts packages/physics/src/core-3d.ts packages/it/src/core-3d.ts packages/tech/src/core-3d.ts packages/math/src/core-3d.ts packages/physics/src/circuit-3d.ts packages/physics/src/kinematics-3d.ts packages/tech/src/structure-3d.ts packages/tech/src/structure-panel.ts packages/tech/src/workflow-3d.ts packages/math/src/function-3d.ts packages/math/src/sampling-3d.ts packages/math/src/simpson-3d.ts packages/math/src/sampling-panel.ts packages/it/src/scenes-3d.ts packages/it/src/knn-3d.ts museum-3d.ts main.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- packages/tech/src/structure.ts packages/tech/src/structure-3d.ts packages/tech/src/workflow.ts packages/math/src/sampling.ts packages/math/src/sampling-panel.ts packages/math/src/sampling-3d.ts packages/math/src/function.ts packages/math/src/function-3d.ts packages/math/src/function-panel.ts packages/it/src/qa-rules.ts packages/it/src/qa-rules-panel.ts packages/it/src/stream.ts packages/it/src/stream-panel.ts packages/it/src/record-table.ts packages/it/src/association-panel.ts packages/it/src/cleaning-panel.ts packages/it/src/pathfinding-panel.ts packages/it/src/encoding-panel.ts packages/it/src/waveform.ts packages/it/src/contracts.ts packages/it/src/scenes-3d.ts examples/tech-lessons.ts tests/tech-kernel.mjs tests/math-kernel.mjs tests/kernel.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
     
 
     <div class="controls">
-      <button class="filter-btn is-active" data-filter="all">全部 (93)</button>
+      <button class="filter-btn is-active" data-filter="all">全部 (94)</button>
       <button class="filter-btn" data-filter="active">进行中 (0)</button>
       <button class="filter-btn" data-filter="todo">待办 (0)</button>
-      <button class="filter-btn" data-filter="done">已完成 (93)</button>
+      <button class="filter-btn" data-filter="done">已完成 (94)</button>
       <button class="filter-btn" data-filter="blocked">阻塞 (0)</button>
       <input class="search-input" id="searchInput" type="search" placeholder="搜索编号、组件或知识点..." />
     </div>
@@ -825,9 +825,16 @@
 <section class="cluster">
   <div class="cluster-head">
     <h2>阶段 K：3D 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）</h2>
-    <span class="cluster-stat">6 / 6 完成</span>
+    <span class="cluster-stat">7 / 7 完成</span>
   </div>
-  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="hf04 core 材质工厂与物理 3d。2026-12-23 完成。matglass 半透明无折射、matobject/matstructure 降档；电路补绕线（漆包线）/滑片/香蕉头/绝缘软线/双电池，运动学补车轮胎面与光电门。[实拍](hf-rollout/readme.md)。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
+  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="hf09 内核与快照边界修复。2026-12-23 完成。structure 侧推力力矩判据（g=20 n 文档化）、workflow 拓扑序、sampling domainmax、function 常函数文案、qa-rules hits、stream 逐事件身份、it 六件自定义数据进 3d（encoding 契约加性 dots、waveform 走 viewsnapshot）。反例先行红灯转绿，内核 69 项与全量回归通过。[边界修复明细](hf-rollout/readme.md)。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
+  <div class="task-head">
+    <span class="task-id">HF09</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">内核与快照边界修复。2026-12-23 完成。structure 侧推力力矩判据（G=20 N 文档化）、workflow 拓扑序、sampling domainMax、function 常函数文案、qa-rules hits、stream 逐事件身份、IT 六件自定义数据进 3D（encoding 契约加性 dots、waveform 走 viewSnapshot）。反例先行红灯转绿，内核 69 项与全量回归通过。[边界修复明细](hf-rollout/README.md)。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="hf04 core 材质工厂与物理 3d。2026-12-23 完成。matglass 半透明无折射、matobject/matstructure 降档；电路补绕线（漆包线）/滑片/香蕉头/绝缘软线/双电池，运动学补车轮胎面与光电门。[实拍](hf-rollout/readme.md)。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
   <div class="task-head">
     <span class="task-id">HF04</span>
     <span class="badge badge-done">已完成</span>
@@ -952,7 +959,8 @@
 <li>2026-12-21 · 3D 美术馆展台居中交互弹窗与程序化 PBR 贴图完成。点击展台后在屏幕中央弹出大尺寸毛玻璃 `#museum-modal`（移出 `#museum-home` 层叠上下文以高于顶部切换栏），弹窗内直接挂载真实可交互组件（数学/物理/技术 8 件与 `edu-sorter` 为完整组件，其余 IT 展品为大尺寸 `mountIt3DStage` 3D 互动舞台），支持 `关闭 ×` / `Esc` / 遮罩关闭并自动释放 WebGL；同时为 [museum-3d.ts](../museum-3d.ts) 新增 6 套离线程序化 PBR 纹理（拉丝金属、PCB 电路板、玻璃刻度、传送带防滑纹、碳纤维斜纹、大理石展台纹）。已实拍确认零报错渲染。</li>
 <li>2026-12-23 · HF03 完成。三件标杆去镜面反光：非信号材质 envMapIntensity 降至 0.25–0.5、金属粗糙度提高、清漆移除；暗色 bloom 由 0.28/0.35/1.05 调整为 0.12/0.2/1.15（金属高光此前被 bloom 放大成白团，是旋转看不清的主因），core 副本经 sync-core 同步；透镜玻璃改淡蓝半透明无折射采样。透镜光屏改独立器材：可拖动、离焦弥散光斑、一键找像、清晰度读数，契约新增可选 screenDistance（9–35 cm），演示与旧宿主保持自动贴像平面。分拣机补抓取前判定与原因反馈、改参数不重置时间轴、光束长度修正；K 近邻补完整票数与近邻编号、演示文案实时生成、模式切换保留进度、3D 方位角限制 ±75°。课堂 720/768/1080 投影无溢出。子代理并行完成分拣机与 K 近邻。[实拍与说明](hf03/README.md)。定向 ESLint、构建、62 项内核与浏览器回归、打包与宿主通过；真实课堂设备帧率未测。</li>
 <li>2026-12-23 · 三件标杆复盘完成。[复盘与推广方案](retrospective-3d.md) 固化 HF01–HF03 时间线、根因目录（bloom 阈值、transmission smear、HDR 叠加、光屏自动跟随、帧重置、课堂溢出）、单件验收清单与其余 3D 面盘点；阶段 K 队列 HF04–HF08 已挂入，待领取。</li>
-<li>2026-12-23 · 全库 3D 推广 HF04–HF08 完成。按标杆流程以既有 model-audit 设计条目与 target.png 为依据（用户纠正：不另生成概念图）。core 材质工厂去折射降清漆；物理/技术/数学/IT 25 builder/美术馆按逐件精模条目升级；修复 IT 舞台同步根因（24 舞台无面板 source）、主题残留、结构倾角/重心与内核不同源、流程弧线不按 deps、数学切线镜像与阈值不一致；电路绕线白团改漆包线介质。子代理四路并行，主线复核修五处类型错误并补弹窗异步令牌。[推广存档与未修边界](hf-rollout/README.md)。定向 ESLint、tsc、构建、62 项内核、全量浏览器与课堂三档、打包与宿主通过；真机帧率未测。</li></ul>
+<li>2026-12-23 · 全库 3D 推广 HF04–HF08 完成。按标杆流程以既有 model-audit 设计条目与 target.png 为依据（用户纠正：不另生成概念图）。core 材质工厂去折射降清漆；物理/技术/数学/IT 25 builder/美术馆按逐件精模条目升级；修复 IT 舞台同步根因（24 舞台无面板 source）、主题残留、结构倾角/重心与内核不同源、流程弧线不按 deps、数学切线镜像与阈值不一致；电路绕线白团改漆包线介质。子代理四路并行，主线复核修五处类型错误并补弹窗异步令牌。[推广存档与未修边界](hf-rollout/README.md)。定向 ESLint、tsc、构建、62 项内核、全量浏览器与课堂三档、打包与宿主通过；真机帧率未测。</li>
+<li>2026-12-23 · HF09 边界修复完成并提交前置验证。三路子代理按包并行（tech/math/it），主线修 waveform 受控回写隐患（samples 数组误入数值 snapshot，改 viewSnapshot）与 tech-lessons 稳定夹具推力 40→10 N。内核 69 项、全量浏览器与课堂三档、打包与宿主通过；manifest 仅 encoding 加性 dots 变更。</li></ul>
     </section>
   </div>
 
