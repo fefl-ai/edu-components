@@ -110,6 +110,69 @@ test("PHY01 透镜成像与遮挡反例：焦平面不成像、实/虚像及遮�
   assert.equal(virtual.magnification, 2);
 });
 
+test("HF01 光具座在焦面平行，遮挡不改变像点，虚像沿反向延长线相交", async () => {
+  const { computeOpticsModel } = await import("../packages/physics/src/optics-geometry.ts");
+  const model = (objectDistance, occludedHalf = false) =>
+    computeOpticsModel(evaluateOptics({
+      focalLength: 10, objectDistance, objectHeight: 4, occludedHalf,
+    }), objectDistance, 4, occludedHalf);
+  const slope = ([a, b]) => (b.y - a.y) / (b.x - a.x);
+  const focus = model(10);
+  assert.ok(focus.rays.length >= 2);
+  for (const ray of focus.rays) {
+    assert.ok(Math.abs(slope(ray.outgoing) - slope(focus.rays[0].outgoing)) < 1e-6);
+  }
+  const clear = model(20);
+  const half = model(20, true);
+  assert.ok(half.rays.some((ray) => ray.blocked));
+  assert.ok(half.rays.some((ray) => !ray.blocked));
+  for (const ray of half.rays.filter((r) => !r.blocked)) {
+    const [a] = ray.outgoing;
+    assert.ok(Math.abs(a.y + slope(ray.outgoing) * (clear.imageRawX - a.x) - clear.imageRawY) < 1e-6);
+  }
+  const virtual = model(5);
+  for (const ray of virtual.rays) {
+    assert.ok(ray.extension[1].x < 0);
+    assert.ok(Math.abs(slope(ray.outgoing) - slope(ray.extension)) < 1e-6);
+  }
+});
+
+test("HF03 光屏独立对焦：离焦光斑、光线止于屏面、一键找像与契约兼容", async () => {
+  const { computeOpticsModel, screenFocus } = await import("../packages/physics/src/optics-geometry.ts");
+  const res = evaluateOptics({ focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false });
+  const auto = computeOpticsModel(res, 20, 4, false);
+  assert.equal(auto.screenManual, false);
+  assert.ok(Math.abs(auto.screenX - auto.imageRawX) < 1e-9);
+  assert.equal(auto.sharpness, 1);
+
+  const manual = computeOpticsModel(res, 20, 4, false, 25);
+  assert.equal(manual.screenManual, true);
+  assert.ok(Math.abs(manual.screenCm - 25) < 1e-9);
+  assert.ok(manual.defocusCm > 4.9);
+  assert.equal(manual.sharpness, 0);
+  assert.ok(manual.blurRadiusWorld > 0.1);
+  for (const ray of manual.rays) {
+    assert.ok(Math.abs(ray.outgoing[1].x - manual.screenX) < 1e-6);
+  }
+
+  assert.equal(screenFocus(res, 20).sharpness, 1);
+  assert.ok(screenFocus(res, 20.5).sharpness > 0.9);
+  const virtual = evaluateOptics({ focalLength: 10, objectDistance: 5, objectHeight: 4, occludedHalf: false });
+  const vmodel = computeOpticsModel(virtual, 5, 4, false, 20);
+  assert.equal(vmodel.screenVisible, true);
+  assert.equal(vmodel.sharpness, 0);
+
+  const base = { version: 1, id: "p-screen", kind: "edu-phy-optics", config: { mode: "interactive" } };
+  assert.equal(
+    validatePhysicsInput({ ...base, data: { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false, screenDistance: 25 } }, "edu-phy-optics"),
+    null,
+  );
+  assert.equal(
+    validatePhysicsInput({ ...base, data: { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false, screenDistance: 99 } }, "edu-phy-optics")?.code,
+    "SCHEMA",
+  );
+});
+
 test("PHY01 物理严格契约：合法信封通过、未知字段与越界值拒收", () => {
   assert.equal(
     validatePhysicsInput(

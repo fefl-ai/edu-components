@@ -1,136 +1,70 @@
 import * as T from "three";
-import { Brush, Evaluator, SUBTRACTION } from "three-bvh-csg";
 import { Edu3DStage, type Edu3DTheme } from "./core-3d.ts";
 import type { OpticsResult } from "./optics.ts";
+import {
+  clamp,
+  clipSegmentX,
+  computeOpticsModel,
+  OPTICS_BENCH as B,
+  type OpticsSceneModel,
+  type Point2,
+} from "./optics-geometry.ts";
+import { createOpticsMaterials, type OpticsMaterials } from "./optics-materials.ts";
+import {
+  buildBench,
+  buildFocalMarkers,
+  buildLensAssembly,
+  buildOpticalAxis,
+  buildScreenAssembly,
+  buildShutter,
+  buildSourceAssembly,
+  buildStudio,
+  type ScreenParts,
+  type SourceParts,
+} from "./optics-parts.ts";
 
 export interface OpticsStageCallbacks {
   onObjectDistanceDrag?: (cm: number, final: boolean) => void;
+  onScreenDistanceDrag?: (cm: number, final: boolean) => void;
   on2D?: () => void;
 }
 
-/** 为材质注入 GPU 三平面程序化微表面噪声（无需外部贴图、无 UV 拉伸） */
-function applyProceduralMicroSurface(mat: T.MeshStandardMaterial | T.MeshPhysicalMaterial, scale = 18, strength = 0.14) {
-  mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vWorldPos;")
-      .replace(
-        "#include <worldpos_vertex>",
-        "#include <worldpos_vertex>\nvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;",
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-        varying vec3 vWorldPos;
-        float hash31(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.yzx + 33.33); return fract((p.x + p.y) * p.z); }
-        float noise3(vec3 x){
-          vec3 i = floor(x); vec3 f = fract(x); f = f*f*(3.0-2.0*f);
-          return mix(mix(mix(hash31(i), hash31(i+vec3(1,0,0)), f.x),
-                         mix(hash31(i+vec3(0,1,0)), hash31(i+vec3(1,1,0)), f.x), f.y),
-                     mix(mix(hash31(i+vec3(0,0,1)), hash31(i+vec3(1,0,1)), f.x),
-                         mix(hash31(i+vec3(0,1,1)), hash31(i+vec3(1,1,1)), f.x), f.y), f.z);
-        }`,
-      )
-      .replace(
-        "#include <roughnessmap_fragment>",
-        `#include <roughnessmap_fragment>
-        float microN = noise3(vWorldPos * ${scale.toFixed(1)}) * 0.65 + noise3(vWorldPos * ${(scale * 3.1).toFixed(1)}) * 0.35;
-        roughnessFactor = clamp(roughnessFactor + (microN - 0.5) * ${strength.toFixed(2)}, 0.04, 1.0);`,
-      );
-  };
-  return mat;
+const SOURCE_FACE_OFFSET = 0.462;
+const SCREEN_FACE_OFFSET = 0.069;
+
+function disposeObject(root: T.Object3D) {
+  root.traverse((obj) => {
+    const mesh = obj as T.Mesh;
+    if (mesh.isMesh || (obj as T.Line).isLine) {
+      mesh.geometry?.dispose();
+      const mat = mesh.material;
+      if (Array.isArray(mat)) mat.forEach((item) => item.dispose());
+      else mat?.dispose();
+    }
+  });
 }
 
-/** 生成光具座高清刻度尺贴图（-40 ~ +40 cm） */
-function makeRulerTexture(dark: boolean) {
-  const c = document.createElement("canvas");
-  c.width = 1024;
-  c.height = 128;
-  const g = c.getContext("2d")!;
-  g.fillStyle = dark ? "rgb(26,36,54)" : "rgb(203,213,225)";
-  g.fillRect(0, 0, 1024, 128);
-  g.strokeStyle = dark ? "rgba(226,232,240,0.7)" : "rgba(15,23,42,0.7)";
-  g.fillStyle = dark ? "rgba(226,232,240,0.9)" : "rgba(15,23,42,0.9)";
-  g.font = "600 18px ui-monospace, Consolas, monospace";
-  g.textAlign = "center";
-  for (let cm = -42; cm <= 42; cm++) {
-    const x = ((cm + 43.6) / 87.2) * 1024;
-    const major = cm % 10 === 0;
-    const mid = cm % 5 === 0;
-    const h = major ? 34 : mid ? 22 : 12;
-    g.lineWidth = major ? 2.5 : 1.2;
-    g.beginPath();
-    g.moveTo(x, 128);
-    g.lineTo(x, 128 - h);
-    g.stroke();
-    if (major && Math.abs(cm) <= 40) g.fillText(`${Math.abs(cm)}`, x, 82);
-  }
-  const tex = new T.CanvasTexture(c);
-  tex.colorSpace = T.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-function makeWaxTexture() {
-  const c = document.createElement("canvas");
-  c.width = 64;
-  c.height = 256;
-  const g = c.getContext("2d")!;
-  const grad = g.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, "rgb(255,247,237)");
-  grad.addColorStop(0.18, "rgb(253,230,138)");
-  grad.addColorStop(0.48, "rgb(254,243,199)");
-  grad.addColorStop(1, "rgb(223,211,184)");
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 64, 256);
-  const tex = new T.CanvasTexture(c);
-  tex.colorSpace = T.SRGBColorSpace;
-  return tex;
-}
-
-function makeGlowTexture(hex: string) {
-  const c = document.createElement("canvas");
-  c.width = 128;
-  c.height = 128;
-  const g = c.getContext("2d")!;
-  const grad = g.createRadialGradient(64, 64, 2, 64, 64, 62);
-  grad.addColorStop(0, "rgb(255,255,255)");
-  grad.addColorStop(0.25, hex);
-  grad.addColorStop(1, "rgba(0,0,0,0)");
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 128, 128);
-  const tex = new T.CanvasTexture(c);
-  tex.colorSpace = T.SRGBColorSpace;
-  return tex;
+function toVector3(point: Point2, z = 0) {
+  return new T.Vector3(point.x, point.y, z);
 }
 
 /**
- * 薄凸透镜成像 3D 舞台 v2（CSG 布尔建模 + GPU 程序化微表面 PBR）：
- * - three-bvh-csg 布尔开槽：T 型槽光具座导轨、咬合式滑块卡扣、凹槽蜡池；
- * - GPU 三平面微表面噪声：各向异性拉丝金属 + 透光蜡质；
- * - LatheGeometry 双凸透镜 + 水滴形双层火焰 + 真实点光源 + 光子流。
+ * 薄透镜成像精密光学平台：
+ * - 暖白重型光具座、T 型槽、滚花滑座、镀铬立柱、精密刻度和橡胶底脚；
+ * - 发光物屏光源、Lathe 双凸透镜、磨砂投影光屏与独立遮挡板；
+ * - 所有主光线由薄透镜近轴关系直接计算，支持实像、虚像、u=f 与半透镜遮挡反例；
+ * - 全程序化贴图与几何，不依赖外部资源，可离线运行。
  */
 export class Optics3DStage extends Edu3DStage {
   private built = false;
-  private axisY = 1.48;
-  private scaleCm = 0.11;
-  private csg = new Evaluator();
-
-  private candleGroup = new T.Group();
-  private candleBody!: T.Mesh;
-  private candleDrips!: T.Group;
-  private candleWick!: T.Mesh;
-  private candleFlame!: T.Group;
-  private flameLight!: T.PointLight;
-  private flameGlow!: T.Sprite;
-  private lensGroup = new T.Group();
-  private shutter!: T.Mesh;
-  private screenGroup = new T.Group();
-  private screenImg!: T.Mesh;
-  private screenFlame!: T.Mesh;
+  private mats: OpticsMaterials | null = null;
+  private source: SourceParts | null = null;
+  private readonly framing: ResizeObserver;
+  private screen: ScreenParts | null = null;
+  private shutter: T.Group | null = null;
   private fMarkers: T.Mesh[] = [];
   private f2Markers: T.Mesh[] = [];
-  private rayMeshes: T.Mesh[] = [];
+  private rayObjects: T.Object3D[] = [];
   private photonDots: { mesh: T.Mesh; pts: T.Vector3[]; phase: number }[] = [];
   private callbacks: OpticsStageCallbacks;
 
@@ -141,323 +75,235 @@ export class Optics3DStage extends Edu3DStage {
   ) {
     super(container, {
       theme,
-      cameraPos: [0, 3.5, 8.8],
-      target: [0, 1.25, 0],
-      gridSize: 18,
-      floorRadius: 10,
-      hint: "拖动蜡烛改变物距 · 滚轮缩放",
+      cameraPos: [-2.08, 2.18, 5.02],
+      target: [-0.32, 1.27, 0],
+      fov: 34,
+      gridSize: 16,
+      floorRadius: 9,
+      hint: "拖动光源改物距 · 拖动光屏找清晰的像 · 滚轮缩放",
       on2D: callbacks.on2D,
       views: [
-        { label: "正视", pos: [0, 1.48, 9.4], target: [0, 1.48, 0] },
-        { label: "特写", pos: [1.7, 2.15, 4.0], target: [0, 1.48, 0] },
+        { label: "正视", pos: [0, 1.43, 7.3], target: [0, 1.43, 0] },
+        { label: "特写", pos: [-1.15, 2.02, 3.28], target: [0, 1.58, 0] },
       ],
-      onTick: (sec) => this.animatePhotons(sec),
+      onTick: (sec) => this.animate(sec),
     });
     this.callbacks = callbacks;
-  }
-
-  private metalMat(color?: number) {
-    return applyProceduralMicroSurface(
-      new T.MeshPhysicalMaterial({
-        color: color ?? this.palette.structure,
-        roughness: 0.32,
-        metalness: 0.86,
-        anisotropy: 0.75,
-        clearcoat: 0.15,
-      }),
-      26,
-      0.16,
-    );
-  }
-
-  /** CSG 咬合式滑座：下表面挖出导轨凹槽，带滚花锁紧旋钮 */
-  private buildSaddle(metal: T.Material) {
-    const g = new T.Group();
-    const block = new Brush(new T.BoxGeometry(0.48, 0.2, 0.82), metal);
-    block.position.y = 0.2;
-    block.updateMatrixWorld();
-    const cutout = new Brush(new T.BoxGeometry(0.54, 0.17, 0.56), metal);
-    cutout.position.y = 0.085;
-    cutout.updateMatrixWorld();
-    const saddleMesh = this.csg.evaluate(block, cutout, SUBTRACTION);
-    g.add(saddleMesh);
-
-    const knob = new T.Mesh(new T.CylinderGeometry(0.065, 0.065, 0.1, 20), metal);
-    knob.rotation.x = Math.PI / 2;
-    knob.position.set(0, 0.22, 0.45);
-    const stem = new T.Mesh(new T.CylinderGeometry(0.045, 0.055, 0.35, 16), metal);
-    stem.position.y = 0.42;
-    g.add(knob, stem);
-    return g;
+    const fit = () => {
+      const aspect = container.clientWidth / Math.max(1, container.clientHeight);
+      if (!aspect) return;
+      this.camera.zoom = Math.min(0.83, aspect / 2.48);
+      // On narrow screens the panel already provides the same numerical readout.
+      const labels = container.querySelector<HTMLElement>(".e3d-labels");
+      if (labels) labels.hidden = container.clientWidth < 740;
+      this.camera.updateProjectionMatrix();
+      this.invalidate();
+    };
+    this.framing = new ResizeObserver(fit);
+    this.framing.observe(container);
+    fit();
   }
 
   private buildScene() {
     if (this.built) return;
     this.built = true;
-    const p = this.palette;
-    const dark = this.theme === "dark";
-    const metal = this.metalMat();
+    const mats = createOpticsMaterials(this.theme);
+    this.mats = mats;
+    // 防止核心舞台把光屏自发光误判为旧式全发光材质并压暗。
+    mats.screenPanel.userData.tamed = true;
 
-    // 1. CSG T 型槽光具座导轨
-    const railBase = new Brush(new T.BoxGeometry(9.6, 0.16, 0.68), metal);
-    railBase.position.y = 0.08;
-    railBase.updateMatrixWorld();
-    const tSlot = new Brush(new T.BoxGeometry(9.62, 0.07, 0.14), metal);
-    tSlot.position.set(0, 0.145, -0.1);
-    tSlot.updateMatrixWorld();
-    const rail = this.csg.evaluate(railBase, tSlot, SUBTRACTION);
-    this.world.add(rail);
+    this.world.add(buildStudio(mats), buildBench(mats), buildOpticalAxis(), buildLensAssembly(mats));
 
-    // 导轨前侧高清刻度尺
-    const ruler = new T.Mesh(
-      new T.PlaneGeometry(9.6, 0.22),
-      new T.MeshStandardMaterial({
-        map: makeRulerTexture(dark),
-        roughness: 0.45,
-        metalness: 0.25,
-      }),
-    );
-    ruler.rotation.x = -Math.PI / 2;
-    ruler.position.set(0, 0.162, 0.16);
-    this.world.add(ruler);
+    this.source = buildSourceAssembly(mats);
+    this.world.add(this.source.root);
 
-    // 主光轴
-    const axis = new T.Mesh(
-      new T.CylinderGeometry(0.01, 0.01, 9.4, 8),
-      new T.MeshBasicMaterial({ color: p.structure, transparent: true, opacity: 0.4 }),
-    );
-    axis.rotation.z = Math.PI / 2;
-    axis.position.y = this.axisY;
-    this.world.add(axis);
+    this.screen = buildScreenAssembly(mats);
+    this.world.add(this.screen.root);
 
-    // 2. LatheGeometry 真实双凸透镜 + CSG 金属镜框 + 滑座
-    const lensPts: T.Vector2[] = [];
-    const R = 0.96;
-    for (let i = 0; i <= 20; i++) {
-      const t = (i / 20) * R;
-      lensPts.push(new T.Vector2(t, 0.16 * (1 - (t * t) / (R * R))));
-    }
-    for (let i = 20; i >= 0; i--) {
-      const t = (i / 20) * R;
-      lensPts.push(new T.Vector2(t, -0.16 * (1 - (t * t) / (R * R))));
-    }
-    const lensGeo = new T.LatheGeometry(lensPts, 48);
-    lensGeo.rotateZ(Math.PI / 2);
-    const lens = new T.Mesh(lensGeo, this.matGlass(p.signal, 0.94));
-    lens.position.y = this.axisY;
-
-    const rim = new T.Mesh(new T.TorusGeometry(0.97, 0.048, 16, 56), metal);
-    rim.rotation.y = Math.PI / 2;
-    rim.position.y = this.axisY;
-    this.lensGroup.add(lens, rim, this.buildSaddle(metal));
-    this.world.add(this.lensGroup);
-
-    // 半遮挡挡板
-    this.shutter = new T.Mesh(
-      new T.BoxGeometry(0.24, 1.02, 1.9),
-      this.matObject(p.critical, 0.48),
-    );
-    this.shutter.position.set(0.2, this.axisY - 0.51, 0);
+    this.shutter = buildShutter(mats);
     this.shutter.visible = false;
     this.world.add(this.shutter);
 
-    // F / 2F 标记环
-    const ringGeo = new T.TorusGeometry(0.075, 0.016, 10, 24);
-    for (let i = 0; i < 2; i++) {
-      const f = new T.Mesh(ringGeo, this.matObject(p.signal, 0.4));
-      f.rotation.y = Math.PI / 2;
-      f.position.y = this.axisY;
-      this.world.add(f);
-      this.fMarkers.push(f);
+    const focal = buildFocalMarkers(mats);
+    this.fMarkers = focal.fMarkers;
+    this.f2Markers = focal.f2Markers;
+    this.world.add(...this.fMarkers, ...this.f2Markers);
 
-      const f2 = new T.Mesh(ringGeo, metal);
-      f2.rotation.y = Math.PI / 2;
-      f2.position.y = this.axisY;
-      this.world.add(f2);
-      this.f2Markers.push(f2);
-    }
-
-    // 3. 蜡烛（CSG 凹槽蜡池 + 透光微表面蜡身 + 黄铜烛台 + 水滴形双层火焰 + 真实点光源）
-    const candleSaddle = this.buildSaddle(metal);
-    const brass = this.metalMat(0xd4a359);
-    const cupOuter = new Brush(new T.CylinderGeometry(0.17, 0.14, 0.09, 24), brass);
-    const cupInner = new Brush(new T.CylinderGeometry(0.135, 0.135, 0.07, 24), brass);
-    cupInner.position.y = 0.03;
-    cupInner.updateMatrixWorld();
-    const holderCup = this.csg.evaluate(cupOuter, cupInner, SUBTRACTION);
-    holderCup.position.y = 0.58;
-
-    const waxMat = applyProceduralMicroSurface(
-      new T.MeshPhysicalMaterial({
-        map: makeWaxTexture(),
-        roughness: 0.36,
-        metalness: 0,
-        transmission: 0.28,
-        thickness: 0.55,
-        clearcoat: 0.22,
-      }),
-      32,
-      0.14,
-    );
-    const waxOuter = new Brush(new T.CylinderGeometry(0.122, 0.128, 0.96, 32), waxMat);
-    waxOuter.position.y = 0.48;
-    waxOuter.updateMatrixWorld();
-    const waxPool = new Brush(new T.SphereGeometry(0.095, 20, 14), waxMat);
-    waxPool.scale.set(1, 0.55, 1);
-    waxPool.position.y = 0.96;
-    waxPool.updateMatrixWorld();
-    this.candleBody = this.csg.evaluate(waxOuter, waxPool, SUBTRACTION);
-    this.candleBody.geometry.computeBoundingBox();
-    const minY = this.candleBody.geometry.boundingBox?.min.y ?? 0;
-    this.candleBody.geometry.translate(0, -minY, 0);
-
-    this.candleDrips = new T.Group();
-    const dripAngles = [0.4, 2.1, 4.3, 5.4];
-    const dripLens = [0.22, 0.34, 0.16, 0.27];
-    dripAngles.forEach((a, i) => {
-      const len = dripLens[i];
-      const drip = new T.Mesh(new T.CapsuleGeometry(0.016, len, 6, 10), waxMat);
-      drip.position.set(Math.cos(a) * 0.122, -len / 2 - 0.02, Math.sin(a) * 0.122);
-      this.candleDrips.add(drip);
-    });
-
-    this.candleWick = new T.Mesh(
-      new T.CylinderGeometry(0.008, 0.01, 0.08, 8),
-      this.matObject(0x1e293b, 0.9),
-    );
-
-    const flamePts = [
-      new T.Vector2(0, 0),
-      new T.Vector2(0.055, 0.05),
-      new T.Vector2(0.072, 0.11),
-      new T.Vector2(0.045, 0.19),
-      new T.Vector2(0.012, 0.26),
-      new T.Vector2(0, 0.29),
-    ];
-    const flameGeo = new T.LatheGeometry(flamePts, 24);
-    this.candleFlame = new T.Group();
-    const outerFlame = new T.Mesh(flameGeo, this.matSignal(0xff922b, 0.85));
-    const innerFlame = new T.Mesh(flameGeo, this.matSignal(0xfff3bf, 0.95));
-    innerFlame.scale.set(0.55, 0.65, 0.55);
-    innerFlame.position.y = 0.02;
-    this.candleFlame.add(outerFlame, innerFlame);
-
-    this.flameLight = new T.PointLight(0xffb347, 0.75, 3.2, 2);
-    this.flameGlow = new T.Sprite(
-      new T.SpriteMaterial({
-        map: makeGlowTexture("rgb(251,191,36)"),
-        transparent: true,
-        opacity: 0.32,
-        blending: T.AdditiveBlending,
-        depthWrite: false,
-      }),
-    );
-    this.flameGlow.scale.set(0.48, 0.48, 1);
-    this.candleGroup.add(
-      candleSaddle,
-      holderCup,
-      this.candleBody,
-      this.candleDrips,
-      this.candleWick,
-      this.candleFlame,
-      this.flameLight,
-      this.flameGlow,
-    );
-    this.world.add(this.candleGroup);
-
-    this.addDraggable(this.candleGroup, {
+    const minRootX = B.objectMinX - SOURCE_FACE_OFFSET;
+    const maxRootX = B.objectMaxX - SOURCE_FACE_OFFSET;
+    this.addDraggable(this.source.root, {
       axis: "x",
-      min: -4.4,
-      max: -0.33,
-      hint: "拖动蜡烛改变物距 u",
-      onDrag: (x) => {
-        const cm = Math.max(3, Math.min(50, Math.round(-x / this.scaleCm)));
+      min: minRootX,
+      max: maxRootX,
+      hint: "拖动光源改变物距 u",
+      onDrag: (rootX) => {
+        const objectX = rootX + SOURCE_FACE_OFFSET;
+        const cm = clamp(Math.round(-objectX / B.scaleCm), 3, 50);
         this.callbacks.onObjectDistanceDrag?.(cm, false);
       },
-      onEnd: (x) => {
-        const cm = Math.max(3, Math.min(50, Math.round(-x / this.scaleCm)));
+      onEnd: (rootX) => {
+        const objectX = rootX + SOURCE_FACE_OFFSET;
+        const cm = clamp(Math.round(-objectX / B.scaleCm), 3, 50);
         this.callbacks.onObjectDistanceDrag?.(cm, true);
       },
     });
 
-    // 4. CSG 金属边框磨砂光屏
-    const sSaddle = this.buildSaddle(metal);
-    const fw = 1.62;
-    const fh = 2.22;
-    const frameOuter = new Brush(new T.BoxGeometry(0.08, fh, fw), metal);
-    frameOuter.position.y = this.axisY;
-    frameOuter.updateMatrixWorld();
-    const frameInner = new Brush(new T.BoxGeometry(0.12, fh - 0.12, fw - 0.12), metal);
-    frameInner.position.y = this.axisY;
-    frameInner.updateMatrixWorld();
-    const frame = this.csg.evaluate(frameOuter, frameInner, SUBTRACTION);
-
-    const screen = new T.Mesh(
-      new T.BoxGeometry(0.04, fh - 0.12, fw - 0.12),
-      this.matGlass(0xffffff, 0.42),
-    );
-    screen.position.y = this.axisY;
-    this.screenImg = new T.Mesh(
-      new T.CylinderGeometry(0.065, 0.075, 1.0, 20),
-      this.matObject(0xfef3c7, 0.55),
-    );
-    this.screenFlame = new T.Mesh(
-      new T.ConeGeometry(0.065, 0.2, 16),
-      this.matSignal(p.ok),
-    );
-    this.screenGroup.add(sSaddle, frame, screen, this.screenImg, this.screenFlame);
-    this.world.add(this.screenGroup);
+    this.addDraggable(this.screen.root, {
+      axis: "x",
+      min: B.imageMinX + SCREEN_FACE_OFFSET,
+      max: B.imageMaxX + SCREEN_FACE_OFFSET,
+      hint: "拖动光屏寻找清晰的像",
+      onDrag: (rootX) => {
+        const cm = clamp(Math.round(((rootX - SCREEN_FACE_OFFSET) / B.scaleCm) * 2) / 2, B.screenMinCm, B.screenMaxCm);
+        this.callbacks.onScreenDistanceDrag?.(cm, false);
+      },
+      onEnd: (rootX) => {
+        const cm = clamp(Math.round(((rootX - SCREEN_FACE_OFFSET) / B.scaleCm) * 2) / 2, B.screenMinCm, B.screenMaxCm);
+        this.callbacks.onScreenDistanceDrag?.(cm, true);
+      },
+    });
   }
 
   private clearRays() {
-    for (const m of this.rayMeshes) {
-      this.world.remove(m);
-      m.geometry.dispose();
-      (m.material as T.Material).dispose();
+    for (const obj of this.rayObjects) {
+      this.world.remove(obj);
+      disposeObject(obj);
     }
-    for (const d of this.photonDots) {
-      this.world.remove(d.mesh);
-      d.mesh.geometry.dispose();
-      (d.mesh.material as T.Material).dispose();
-    }
-    this.rayMeshes = [];
+    this.rayObjects = [];
     this.photonDots = [];
   }
 
-  private addRayTube(pts: T.Vector3[], color: number, opacity: number) {
-    const curve = new T.CatmullRomCurve3(pts);
-    const tube = new T.Mesh(
-      new T.TubeGeometry(curve, 24, 0.015, 8, false),
-      this.matSignal(color, opacity * 0.85),
-    );
-    tube.userData.noShadow = true;
-    this.world.add(tube);
-    this.rayMeshes.push(tube);
-
-    const dot = new T.Mesh(
-      new T.SphereGeometry(0.048, 10, 8),
-      this.matSignal(color, Math.min(1, opacity + 0.2)),
-    );
-    dot.userData.noShadow = true;
-    this.world.add(dot);
-    this.photonDots.push({ mesh: dot, pts, phase: this.photonDots.length * 0.35 });
+  private addRayMaterial(color: number, opacity: number, additive = false) {
+    return new T.MeshBasicMaterial({
+      color,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      toneMapped: false,
+      blending: additive ? T.AdditiveBlending : T.NormalBlending,
+      fog: false,
+    });
   }
 
-  private animatePhotons(sec: number) {
-    if (this.candleFlame) {
-      const sway = Math.sin(sec * 5.5) * 0.06 + Math.sin(sec * 11.3) * 0.03;
-      const pulse = 1 + Math.sin(sec * 7.2) * 0.05;
-      this.candleFlame.rotation.z = sway;
-      this.candleFlame.scale.set(1, pulse, 1);
-      if (this.flameLight) this.flameLight.intensity = 0.75 + Math.sin(sec * 6.5) * 0.06;
+  private addBeamSegment(
+    a: Point2,
+    b: Point2,
+    color: number,
+    opacity: number,
+    radius: number,
+    additive = false,
+  ) {
+    const start = toVector3(a, 0.015);
+    const end = toVector3(b, 0.015);
+    const dir = end.clone().sub(start);
+    const len = dir.length();
+    if (len < 1e-5) return;
+    const mesh = new T.Mesh(
+      new T.CylinderGeometry(radius, radius, len, 8, 1, false),
+      this.addRayMaterial(color, opacity, additive),
+    );
+    mesh.position.copy(start).add(end).multiplyScalar(0.5);
+    mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize());
+    mesh.userData.noShadow = true;
+    mesh.renderOrder = additive ? 5 : 4;
+    this.world.add(mesh);
+    this.rayObjects.push(mesh);
+  }
+
+  private addDashedLine(a: Point2, b: Point2, color: number, opacity: number) {
+    const geometry = new T.BufferGeometry().setFromPoints([toVector3(a, 0.018), toVector3(b, 0.018)]);
+    const line = new T.Line(
+      geometry,
+      new T.LineDashedMaterial({
+        color,
+        transparent: true,
+        opacity,
+        dashSize: 0.13,
+        gapSize: 0.085,
+        depthWrite: false,
+        toneMapped: false,
+        fog: false,
+      }),
+    );
+    line.computeLineDistances();
+    line.userData.noShadow = true;
+    line.renderOrder = 4;
+    this.world.add(line);
+    this.rayObjects.push(line);
+  }
+
+  private addVirtualMarker(model: OpticsSceneModel, color: number) {
+    if (model.imageX === null || model.imageY === null) return;
+    const endY = clamp(model.imageY, B.axisY - 1.05, B.axisY + 1.15);
+    if (Math.abs(endY - B.axisY) < 0.025) return;
+    this.addDashedLine({ x: model.imageX, y: B.axisY }, { x: model.imageX, y: endY }, color, 0.86);
+
+    const upward = endY > B.axisY;
+    const arrow = new T.Mesh(
+      new T.ConeGeometry(0.05, 0.125, 18),
+      this.addRayMaterial(color, 0.92),
+    );
+    arrow.position.set(model.imageX, endY - (upward ? 0.055 : -0.055), 0.018);
+    arrow.rotation.z = upward ? 0 : Math.PI;
+    arrow.userData.noShadow = true;
+    arrow.renderOrder = 5;
+    this.world.add(arrow);
+    this.rayObjects.push(arrow);
+  }
+
+  private addRays(model: OpticsSceneModel, res: OpticsResult, occludedHalf: boolean) {
+    const dark = this.theme === "dark";
+    const boost = dark ? 1.0 : 1.02;
+    const warm = new T.Color(dark ? 0xffb449 : 0xc45d12).multiplyScalar(boost).getHex();
+    const virtualColor = new T.Color(dark ? 0x63b8ff : 0x2563eb).multiplyScalar(dark ? 1.28 : 1).getHex();
+    const coreOpacity = occludedHalf ? 0.55 : 0.9;
+    const glowOpacity = occludedHalf ? 0.03 : 0.05;
+
+    for (const ray of model.rays) {
+      if (ray.blocked) continue;
+      this.addBeamSegment(ray.incoming[0], ray.incoming[1], warm, coreOpacity, 0.0065);
+      this.addBeamSegment(ray.incoming[0], ray.incoming[1], warm, glowOpacity, 0.018, true);
+      this.addBeamSegment(ray.outgoing[0], ray.outgoing[1], warm, coreOpacity, 0.0065);
+      this.addBeamSegment(ray.outgoing[0], ray.outgoing[1], warm, glowOpacity, 0.018, true);
+
+      if (ray.extension) {
+        const [a, b] = clipSegmentX(ray.extension[0], ray.extension[1], -B.benchHalfLength + 0.08, B.benchHalfLength - 0.08);
+        this.addDashedLine(a, b, virtualColor, 0.86);
+      }
+
+      const dot = new T.Mesh(
+        new T.SphereGeometry(0.019, 12, 10),
+        this.addRayMaterial(warm, occludedHalf ? 0.7 : 0.85, true),
+      );
+      dot.userData.noShadow = true;
+      dot.renderOrder = 6;
+      this.world.add(dot);
+      this.rayObjects.push(dot);
+      this.photonDots.push({
+        mesh: dot,
+        pts: [toVector3(ray.incoming[0], 0.025), toVector3(ray.incoming[1], 0.025), toVector3(ray.outgoing[1], 0.025)],
+        phase: this.photonDots.length * 0.29,
+      });
     }
-    for (const d of this.photonDots) {
-      if (d.pts.length < 2) continue;
-      const t = (sec * 0.45 + d.phase) % 1;
-      const segs = d.pts.length - 1;
-      const f = t * segs;
-      const idx = Math.min(segs - 1, Math.floor(f));
-      d.mesh.position.lerpVectors(d.pts[idx], d.pts[idx + 1], f - idx);
+
+    if (res.imageType === "virtual") {
+      this.addVirtualMarker(model, virtualColor);
+    }
+  }
+
+  private animate(sec: number) {
+    if (this.reducedMotion) return;
+    if (this.source) {
+      const pulse = 0.5 + 0.5 * Math.sin(sec * 6.4);
+      this.source.emitterHalo.material.opacity = 0.4 + pulse * 0.06;
+      this.source.lampLight.intensity = (this.theme === "dark" ? 2.0 : 1.25) + pulse * 0.14;
+    }
+    for (const dot of this.photonDots) {
+      if (dot.pts.length < 2) continue;
+      const t = (sec * 0.3 + dot.phase) % 1;
+      const scaled = t * (dot.pts.length - 1);
+      const index = Math.min(dot.pts.length - 2, Math.floor(scaled));
+      dot.mesh.position.lerpVectors(dot.pts[index], dot.pts[index + 1], scaled - index);
     }
   }
 
@@ -467,98 +313,201 @@ export class Optics3DStage extends Edu3DStage {
     objectDistance: number,
     objectHeight: number,
     occludedHalf: boolean,
+    screenDistanceCm?: number,
   ) {
     this.buildScene();
+    const mats = this.mats!;
+    const source = this.source!;
+    const screen = this.screen!;
     const p = this.palette;
+    const model = computeOpticsModel(res, objectDistance, objectHeight, occludedHalf, screenDistanceCm);
 
-    const fX = focalLength * this.scaleCm;
-    this.fMarkers[0].visible = fX <= 4.65;
-    this.fMarkers[1].visible = fX <= 4.65;
-    this.f2Markers[0].visible = fX * 2 <= 4.65;
-    this.f2Markers[1].visible = fX * 2 <= 4.65;
-    this.ease(this.fMarkers[0], "position", [-Math.min(4.65, fX), this.axisY, 0]);
-    this.ease(this.fMarkers[1], "position", [Math.min(4.65, fX), this.axisY, 0]);
-    this.ease(this.f2Markers[0], "position", [-Math.min(4.65, fX * 2), this.axisY, 0]);
-    this.ease(this.f2Markers[1], "position", [Math.min(4.65, fX * 2), this.axisY, 0]);
+    // 光源、物屏与光屏的发光/成像面分别对齐到各自物像坐标。
+    source.root.position.set(model.objectX - SOURCE_FACE_OFFSET, 0, 0);
+    const headY = B.axisY + model.objectHeightWorld / 2;
+    this.ease(source.head, "position", [0, headY, 0]);
+    this.ease(source.filament, "scale", [1, model.objectHeightWorld, 1]);
+    source.filament.position.set(SOURCE_FACE_OFFSET, 0, 0);
+    source.emitterHalo.position.set(0.51, 0, 0.02);
+    source.emitterHalo.scale.setScalar(0.72 + model.objectHeightWorld * 0.22);
 
-    this.shutter.visible = occludedHalf;
+    this.shutter!.visible = occludedHalf;
 
-    const objX = Math.max(-4.3, -objectDistance * this.scaleCm);
-    const objH = Math.max(0.45, Math.min(1.15, objectHeight * 0.17));
-    const waxBottom = 0.58;
-    const waxScale = (this.axisY + objH - waxBottom) / 0.96;
-    this.ease(this.candleGroup, "position", [objX, 0, 0]);
-    this.ease(this.candleBody, "scale", [1, waxScale, 1]);
-    this.ease(this.candleBody, "position", [0, waxBottom, 0]);
-    this.ease(this.candleDrips, "position", [0, this.axisY + objH - 0.02, 0]);
-    this.ease(this.candleWick, "position", [0, this.axisY + objH, 0]);
-    this.ease(this.candleFlame, "position", [0, this.axisY + objH + 0.03, 0]);
-    this.ease(this.flameLight, "position", [0, this.axisY + objH + 0.18, 0]);
-    this.ease(this.flameGlow, "position", [0, this.axisY + objH + 0.16, 0]);
+    screen.root.position.set(model.screenX + SCREEN_FACE_OFFSET, 0, 0);
+    screen.root.visible = model.screenVisible;
+    mats.screenPanel.emissiveIntensity =
+      this.theme === "dark"
+        ? 0.18 + res.brightnessRatio * 0.72
+        : 0.05 + res.brightnessRatio * 0.24;
+    mats.marker.opacity = 0.5 + res.brightnessRatio * 0.48;
+
+    const realImage = res.imageType === "real";
+    const sharpness = realImage ? model.sharpness : 0;
+    mats.imageMarker.opacity = (0.3 + 0.68 * res.brightnessRatio) * sharpness;
+    mats.screenGlow.opacity = (this.theme === "dark" ? 0.82 : 0.46) * res.brightnessRatio * sharpness;
+
+    const showImage =
+      realImage && !model.outOfFrame && model.imageY !== null && model.imageHeightWorld !== null && sharpness > 0.04;
+    const showBlur =
+      realImage &&
+      model.defocusCm > 0.4 &&
+      model.imageRawX !== null &&
+      model.imageHeightWorld !== null &&
+      !model.outOfFrame;
+    screen.image.visible = showImage || showBlur;
+    if (showImage && model.imageHeightWorld !== null) {
+      // 出框只裁剪像标记，不缩放像高。
+      const clippedH = clamp(model.imageHeightWorld, -B.screenHalfHeight, B.screenHalfHeight);
+      const hasMarker = Math.abs(clippedH) > 0.018;
+      screen.bar.visible = hasMarker;
+      screen.arrow.visible = hasMarker;
+      screen.glow.visible = hasMarker;
+      screen.bar.scale.set(1, Math.max(0.02, Math.abs(clippedH)), 1);
+      screen.bar.position.y = clippedH / 2;
+      const direction = clippedH >= 0 ? 1 : -1;
+      screen.arrow.position.y = clippedH - direction * 0.065;
+      screen.arrow.rotation.z = direction < 0 ? Math.PI : 0;
+      screen.glow.position.y = clippedH;
+      screen.glow.scale.setScalar(0.66 + (this.theme === "dark" ? 0.26 : 0.1) * res.brightnessRatio);
+    } else {
+      screen.bar.visible = false;
+      screen.arrow.visible = false;
+      screen.glow.visible = false;
+    }
+    // 离焦时屏上叠加弥散光斑：偏离像平面越远，光斑越大、像标记越淡。
+    screen.blur.visible = showBlur;
+    if (showBlur && model.imageRawX !== null && model.imageHeightWorld !== null) {
+      const chiefY = (model.imageHeightWorld * model.screenX) / model.imageRawX;
+      screen.blur.position.y = clamp(chiefY, -B.screenHalfHeight, B.screenHalfHeight);
+      const size = 0.3 + model.blurRadiusWorld * 2.6;
+      screen.blur.scale.set(size, size, 1);
+      mats.screenBlur.opacity =
+        (this.theme === "dark" ? 0.62 : 0.42) * res.brightnessRatio * (1 - sharpness * 0.7);
+    }
+
+    const safeF = Math.min(model.fX, B.benchHalfLength - 0.12);
+    const safe2F = Math.min(model.f2X, B.benchHalfLength - 0.12);
+    this.fMarkers[0].visible = model.fX <= B.benchHalfLength - 0.1;
+    this.fMarkers[1].visible = model.fX <= B.benchHalfLength - 0.1;
+    this.f2Markers[0].visible = model.f2X <= B.benchHalfLength - 0.1;
+    this.f2Markers[1].visible = model.f2X <= B.benchHalfLength - 0.1;
+    this.ease(this.fMarkers[0], "position", [-safeF, B.axisY, 0]);
+    this.ease(this.fMarkers[1], "position", [safeF, B.axisY, 0]);
+    this.ease(this.f2Markers[0], "position", [-safe2F, B.axisY, 0]);
+    this.ease(this.f2Markers[1], "position", [safe2F, B.axisY, 0]);
 
     this.clearRays();
+    this.addRays(model, res, occludedHalf);
     this.labels = [];
 
-    if (res.imageDistance !== null && res.imageHeight !== null) {
-      const rawImgX = res.imageDistance * this.scaleCm;
-      const rawImgH = res.imageHeight * 0.17;
-      const imgX = Math.max(-4.3, Math.min(4.3, rawImgX));
-      const imgH = Math.max(-1.25, Math.min(1.25, rawImgH));
-      const rayColor = res.imageType === "virtual" ? p.signal2 : p.signal;
-      const opacity = Math.max(0.35, res.brightnessRatio);
+    const objectLabelY = clamp(model.objectTopY + 0.43, 2.34, 2.51);
+    const rawObjectX = -objectDistance * B.scaleCm;
+    const objectOffRail = rawObjectX < B.objectMinX - 1e-6 || rawObjectX > B.objectMaxX + 1e-6;
+    const objectNearLimit = rawObjectX > B.objectMaxX + 1e-6;
+    this.labels.push({
+      pos: new T.Vector3(model.objectX, objectLabelY, 0),
+      title: objectOffRail ? (objectNearLimit ? "物距 · 近端限位" : "物距 · 导轨限位") : "物距",
+      sub: `u = ${objectDistance} cm${objectOffRail ? " · 已裁剪至座端" : ""}`,
+      accent: objectOffRail ? p.errCss : p.focusCss,
+      alert: objectOffRail,
+      level: "secondary",
+    });
+    this.labels.push({
+      pos: new T.Vector3(safeF, B.axisY - 0.74, 0),
+      title: `F = ${focalLength} cm`,
+      level: "hint",
+    });
 
-      const clipRay = (a: T.Vector3, b: T.Vector3) => {
-        const dx = b.x - a.x;
-        if (Math.abs(dx) < 1e-4) return b;
-        const tMax = Math.min(1, dx > 0 ? (4.4 - a.x) / dx : (-4.4 - a.x) / dx);
-        return a.clone().lerp(b, Math.max(0, tMax));
-      };
-
-      const objTop = new T.Vector3(objX, this.axisY + objH, 0);
-      const lensTop = new T.Vector3(0, this.axisY + objH, 0);
-      const rawImgTop = new T.Vector3(rawImgX, this.axisY + rawImgH, 0);
-      this.addRayTube([objTop, lensTop, clipRay(lensTop, rawImgTop)], rayColor, opacity);
-      const center = new T.Vector3(0, this.axisY, 0);
-      this.addRayTube([objTop, center, clipRay(center, rawImgTop)], rayColor, opacity);
-
-      this.screenGroup.visible = res.imageType === "real";
-      this.ease(this.screenGroup, "position", [imgX, 0, 0]);
-      this.ease(this.screenImg, "scale", [1, Math.max(0.15, Math.abs(imgH)), 1]);
-      this.ease(this.screenImg, "position", [0, this.axisY + imgH / 2, 0]);
-      this.ease(this.screenFlame, "position", [0, this.axisY + imgH + (imgH >= 0 ? 0.12 : -0.12), 0]);
-      this.screenFlame.rotation.x = imgH < 0 ? Math.PI : 0;
-
+    const screenLabelY = B.axisY - 1.02;
+    if (realImage) {
+      const focused = model.defocusCm <= 0.4;
       this.labels.push({
-        pos: new T.Vector3(imgX, this.axisY + (imgH >= 0 ? imgH + 0.45 : imgH - 0.45), 0),
-        title: res.imageType === "real" ? "实像" : "虚像",
-        sub: `v = ${res.imageDistance.toFixed(1)} cm · 亮度 ${Math.round(res.brightnessRatio * 100)}%`,
-        accent: p.doneCss,
+        pos: new T.Vector3(model.screenX, screenLabelY, 0),
+        title: `光屏 v′ = ${model.screenCm.toFixed(1)} cm`,
+        sub: focused
+          ? "像清晰 · 屏在像平面"
+          : `模糊 · 离焦 ${model.defocusCm.toFixed(1)} cm · 移动光屏或点「一键找像」`,
+        accent: focused ? p.doneCss : p.focusCss,
+        alert: !focused,
+        level: "secondary",
+      });
+    } else {
+      this.labels.push({
+        pos: new T.Vector3(model.screenX, screenLabelY, 0),
+        title: `光屏 v′ = ${model.screenCm.toFixed(1)} cm`,
+        sub: res.imageType === "virtual" ? "虚像不能呈在光屏上 · 透过透镜观察" : "出射光平行 · 光屏承接不到像",
+        accent: p.signalCss,
+        level: "secondary",
+      });
+    }
+
+    if (res.imageDistance !== null && res.imageHeight !== null && model.imageX !== null && model.imageY !== null) {
+      const isReal = res.imageType === "real";
+      const labelY = 2.58;
+      const magnification = res.magnification?.toFixed(2) ?? "-";
+      this.labels.push({
+        pos: new T.Vector3(clamp(model.imageX, -2.9, 2.9), labelY, 0),
+        title: isReal
+          ? model.outOfFrame
+            ? "倒立实像 · 出框裁剪"
+            : "倒立实像"
+          : "正立虚像（同侧）",
+        sub: isReal
+          ? `v = ${res.imageDistance.toFixed(1)} cm · m = ${magnification} · 亮度 ${Math.round(res.brightnessRatio * 100)}%${model.outOfFrame ? " · 像点越界" : ""}`
+          : `|v| = ${Math.abs(res.imageDistance).toFixed(1)} cm · m = ${magnification} · 亮度 ${Math.round(res.brightnessRatio * 100)}%`,
+        accent: model.outOfFrame ? p.errCss : isReal ? p.doneCss : p.signalCss,
+        alert: model.outOfFrame,
         level: "primary",
       });
     } else {
-      this.screenGroup.visible = false;
       this.labels.push({
-        pos: new T.Vector3(2.2, this.axisY + 0.6, 0),
-        title: "焦点 u = f 不成像",
-        sub: "出射为平行光",
+        pos: new T.Vector3(1.45, B.axisY + 0.62, 0),
+        title: "焦点 u = f · 不成像",
+        sub: "出射光互相平行",
         accent: p.errCss,
         alert: true,
         level: "primary",
       });
     }
+  }
 
-    this.labels.push(
-      {
-        pos: new T.Vector3(objX, this.axisY + objH + 0.45, 0),
-        title: "物距",
-        sub: `u = ${objectDistance} cm`,
-        accent: p.focusCss,
-      },
-      {
-        pos: new T.Vector3(fX, this.axisY - 0.25, 0),
-        title: `F = ${focalLength} cm`,
-        level: "hint",
-      },
-    );
+  private releaseMaps() {
+    if (!this.mats) return;
+    const maps = new Set<T.Texture>();
+    for (const material of Object.values(this.mats)) {
+      if (material?.map?.isTexture) maps.add(material.map);
+    }
+    for (const map of maps) map.dispose();
+  }
+
+  setTheme(theme: Edu3DTheme) {
+    if (this.theme === theme) return;
+    this.releaseMaps();
+    this.world.traverse((obj) => {
+      const sprite = obj as T.Sprite;
+      if (sprite.isSprite) sprite.material.dispose();
+    });
+    this.clearWorld();
+    this.rayObjects = [];
+    this.photonDots = [];
+    this.fMarkers = [];
+    this.f2Markers = [];
+    this.source = null;
+    this.screen = null;
+    this.shutter = null;
+    this.mats = null;
+    this.built = false;
+    super.setTheme(theme);
+  }
+
+  dispose() {
+    this.framing.disconnect();
+    this.releaseMaps();
+    this.clearRays();
+    this.world.traverse((obj) => {
+      const sprite = obj as T.Sprite;
+      if (sprite.isSprite) sprite.material.dispose();
+    });
+    super.dispose();
   }
 }

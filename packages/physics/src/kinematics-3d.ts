@@ -37,7 +37,7 @@ export class Kinematics3DStage extends Edu3DStage {
     // 3D 轨道
     const rail = new T.Mesh(
       new T.BoxGeometry(8.6, 0.14, 1.1),
-      new T.MeshStandardMaterial({ color: p.muted, roughness: 0.45, metalness: 0.5 }),
+      new T.MeshStandardMaterial({ color: p.muted, roughness: 0.52, metalness: 0.45, envMapIntensity: 0.4 }),
     );
     rail.position.set(0, 0.07, 1.1);
     this.world.add(rail);
@@ -59,19 +59,51 @@ export class Kinematics3DStage extends Edu3DStage {
         color: p.accent,
         emissive: p.accent,
         emissiveIntensity: 0.28,
-        roughness: 0.22,
-        metalness: 0.35,
+        roughness: 0.45,
+        metalness: 0.3,
+        envMapIntensity: 0.35,
       }),
     );
     body.position.y = 0.32;
     const cabin = new T.Mesh(
       new T.BoxGeometry(0.45, 0.22, 0.48),
-      new T.MeshStandardMaterial({ color: p.accent2, roughness: 0.2, metalness: 0.5 }),
+      new T.MeshStandardMaterial({ color: p.accent2, roughness: 0.45, metalness: 0.45, envMapIntensity: 0.4 }),
     );
     cabin.position.set(0, 0.58, 0);
+    const wheelMat = new T.MeshStandardMaterial({ color: 0x14161a, roughness: 0.85, metalness: 0.05 });
+    const hubMat = new T.MeshStandardMaterial({ color: p.muted, roughness: 0.5, metalness: 0.6, envMapIntensity: 0.4 });
+    for (const wx of [-0.3, 0.3]) {
+      for (const wz of [-0.3, 0.3]) {
+        const wheel = new T.Mesh(new T.CylinderGeometry(0.14, 0.14, 0.1, 18), wheelMat);
+        wheel.rotation.x = Math.PI / 2;
+        wheel.position.set(wx, 0.14, wz);
+        const hub = new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 0.12, 12), hubMat);
+        hub.rotation.x = Math.PI / 2;
+        hub.position.set(wx, 0.14, wz);
+        car.add(wheel, hub);
+      }
+    }
     car.add(body, cabin);
     car.position.set(carX, 0.14, 1.1);
     this.world.add(car);
+
+    // 光电门：门架跨轨，内侧琥珀传感点，与原点标记柱区分。
+    const gateMat = new T.MeshStandardMaterial({ color: p.muted, roughness: 0.52, metalness: 0.45, envMapIntensity: 0.4 });
+    const gateX = 1.7;
+    for (const gz of [0.62, 1.58]) {
+      const post = new T.Mesh(new T.BoxGeometry(0.08, 0.95, 0.08), gateMat);
+      post.position.set(gateX, 0.6, gz);
+      this.world.add(post);
+    }
+    const gateTop = new T.Mesh(new T.BoxGeometry(0.1, 0.1, 1.06), gateMat);
+    gateTop.position.set(gateX, 1.1, 1.1);
+    this.world.add(gateTop);
+    const gateEye = new T.Mesh(
+      new T.SphereGeometry(0.045, 12, 10),
+      new T.MeshStandardMaterial({ color: p.warn, emissive: p.warn, emissiveIntensity: 0.68 }),
+    );
+    gateEye.position.set(gateX, 0.62, 0.68);
+    this.world.add(gateEye);
 
     // 瞬时速度 3D 箭头
     if (Math.abs(res.velocity) > 0.15) {

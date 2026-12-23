@@ -73,17 +73,17 @@ export class Circuit3DStage extends Edu3DStage {
     this.built = true;
     const p = this.palette;
     const metal = applyMicroSurface(
-      new T.MeshPhysicalMaterial({ color: p.structure, roughness: 0.34, metalness: 0.84, anisotropy: 0.7 }),
+      new T.MeshPhysicalMaterial({ color: p.structure, roughness: 0.5, metalness: 0.75, anisotropy: 0.25, envMapIntensity: 0.4 }),
       24,
       0.15,
     );
     const copper = applyMicroSurface(
-      new T.MeshPhysicalMaterial({ color: 0xc87d55, roughness: 0.26, metalness: 0.88, anisotropy: 0.65 }),
+      new T.MeshPhysicalMaterial({ color: 0xc87d55, roughness: 0.58, metalness: 0.55, anisotropy: 0.2, envMapIntensity: 0.3 }),
       28,
       0.12,
     );
     const boardMat = applyMicroSurface(
-      new T.MeshPhysicalMaterial({ color: p.floor, roughness: 0.78, metalness: 0.08, clearcoat: 0.12 }),
+      new T.MeshPhysicalMaterial({ color: p.floor, roughness: 0.78, metalness: 0.08, clearcoat: 0.05, envMapIntensity: 0.3 }),
       14,
       0.16,
     );
@@ -110,26 +110,64 @@ export class Circuit3DStage extends Edu3DStage {
       new T.Vector3(2.6, 0.36, 1.3),
     ];
     this.loopCurve = new T.CatmullRomCurve3(loopPts, true, "catmullrom", 0.12);
-    const wire = new T.Mesh(new T.TubeGeometry(this.loopCurve, 72, 0.06, 14, true), copper);
-    this.world.add(wire);
+    // 绝缘软线：红去黑回，电子珠仍沿完整回路流动。
+    const redLead = new T.CatmullRomCurve3([loopPts[0], loopPts[1], loopPts[2]], false, "catmullrom", 0.12);
+    const blackLead = new T.CatmullRomCurve3([loopPts[2], loopPts[3], loopPts[0]], false, "catmullrom", 0.12);
+    const redMat = applyMicroSurface(
+      new T.MeshPhysicalMaterial({ color: 0xb3352c, roughness: 0.6, metalness: 0.05, envMapIntensity: 0.3 }),
+      30,
+      0.1,
+    );
+    const blackMat = applyMicroSurface(
+      new T.MeshPhysicalMaterial({ color: 0x14161a, roughness: 0.65, metalness: 0.05, envMapIntensity: 0.3 }),
+      30,
+      0.1,
+    );
+    this.world.add(
+      new T.Mesh(new T.TubeGeometry(redLead, 48, 0.055, 12, false), redMat),
+      new T.Mesh(new T.TubeGeometry(blackLead, 48, 0.055, 12, false), blackMat),
+    );
+    // 香蕉头接线端：绝缘座+滚花 nut+金属插杆。
+    const bananaAt = (x: number, z: number, red: boolean) => {
+      const g = new T.Group();
+      const insulator = new T.Mesh(new T.CylinderGeometry(0.09, 0.11, 0.16, 16), red ? redMat : blackMat);
+      insulator.position.y = 0.08;
+      const nut = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 0.08, 6), metal);
+      nut.position.y = 0.2;
+      const pin = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 0.14, 10), copper);
+      pin.position.y = 0.3;
+      g.add(insulator, nut, pin);
+      g.position.set(x, 0.18, z);
+      this.world.add(g);
+    };
+    bananaAt(-2.2, 1.3, true);
+    bananaAt(-2.2, -1.3, false);
+    bananaAt(2.2, -1.3, true);
+    bananaAt(2.2, 1.3, false);
 
     // 3. CSG 电池卡座 + 金属电池
     const cradleBase = new Brush(new T.BoxGeometry(0.86, 0.24, 1.4), metal);
     cradleBase.position.set(-2.6, 0.26, 0);
     cradleBase.updateMatrixWorld();
-    const cradleCut = new Brush(new T.CylinderGeometry(0.34, 0.34, 1.22, 24), metal);
-    cradleCut.rotation.x = Math.PI / 2;
-    cradleCut.position.set(-2.6, 0.56, 0);
-    cradleCut.updateMatrixWorld();
-    this.world.add(this.csg.evaluate(cradleBase, cradleCut, SUBTRACTION));
-
-    const batBody = new T.Mesh(new T.CylinderGeometry(0.31, 0.31, 1.14, 24), metal);
-    batBody.rotation.x = Math.PI / 2;
-    batBody.position.set(-2.6, 0.56, 0);
-    const batCap = new T.Mesh(new T.CylinderGeometry(0.14, 0.14, 0.14, 18), copper);
-    batCap.rotation.x = Math.PI / 2;
-    batCap.position.set(-2.6, 0.56, -0.63);
-    this.world.add(batBody, batCap);
+    let cradle = cradleBase;
+    for (const z of [-0.36, 0.36]) {
+      const cut = new Brush(new T.CylinderGeometry(0.3, 0.3, 0.66, 20), metal);
+      cut.rotation.x = Math.PI / 2;
+      cut.position.set(-2.6, 0.56, z);
+      cut.updateMatrixWorld();
+      cradle = this.csg.evaluate(cradle, cut, SUBTRACTION);
+    }
+    this.world.add(cradle);
+    const cellBody = new T.MeshPhysicalMaterial({ color: 0x1a1d22, roughness: 0.5, metalness: 0.3, envMapIntensity: 0.35 });
+    for (const z of [-0.36, 0.36]) {
+      const body = new T.Mesh(new T.CylinderGeometry(0.27, 0.27, 0.6, 20), cellBody);
+      body.rotation.x = Math.PI / 2;
+      body.position.set(-2.6, 0.56, z);
+      const cap = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 0.1, 16), copper);
+      cap.rotation.x = Math.PI / 2;
+      cap.position.set(-2.6, 0.56, z - 0.34);
+      this.world.add(body, cap);
+    }
 
     // 4. 玻璃灯泡 R1（上臂）
     const socket = new T.Mesh(new T.CylinderGeometry(0.24, 0.28, 0.24, 24), copper);
@@ -141,7 +179,7 @@ export class Circuit3DStage extends Edu3DStage {
       new T.Vector2(0.16, 0.72),
       new T.Vector2(0, 0.76),
     ];
-    const bulb = new T.Mesh(new T.LatheGeometry(glassPts, 28), this.matGlass(0xffffff, 0.9));
+    const bulb = new T.Mesh(new T.LatheGeometry(glassPts, 28), this.matGlass(0xfff2dc, 0.55));
     bulb.position.set(0, 0.42, -1.3);
     this.filament = new T.Mesh(new T.TorusGeometry(0.1, 0.025, 10, 20), this.matSignal(p.focus));
     this.filament.position.set(0, 0.78, -1.3);
@@ -150,23 +188,45 @@ export class Circuit3DStage extends Edu3DStage {
     this.world.add(socket, bulb, this.filament, this.bulbLight);
 
     // 5. 滑动变阻器 R2（下臂，CSG 滑块）
-    const coil = new T.Mesh(
-      new T.CylinderGeometry(0.24, 0.24, 1.8, 24),
-      applyMicroSurface(new T.MeshPhysicalMaterial({ color: p.object, roughness: 0.55 }), 36, 0.18),
+    // 瓷芯 + 铜绕线：螺旋管表现电阻丝，滑片接触点落在绕线上方。
+    const core = new T.Mesh(
+      new T.CylinderGeometry(0.2, 0.2, 1.8, 20),
+      applyMicroSurface(new T.MeshPhysicalMaterial({ color: 0xd8d2c2, roughness: 0.6, metalness: 0.05, envMapIntensity: 0.3 }), 36, 0.18),
     );
-    coil.rotation.z = Math.PI / 2;
-    coil.position.set(0, 0.48, 1.3);
+    core.rotation.z = Math.PI / 2;
+    core.position.set(0, 0.48, 1.3);
+    const helixPts: T.Vector3[] = [];
+    const turns = 26;
+    for (let i = 0; i <= turns * 12; i++) {
+      const t = i / (turns * 12);
+      const a = t * turns * Math.PI * 2;
+      helixPts.push(new T.Vector3(-0.85 + t * 1.7, 0.48 + Math.cos(a) * 0.24, 1.3 + Math.sin(a) * 0.24));
+    }
+    // 漆包线：介质漆面而非裸金属，避免密集螺旋高光叠加触发 bloom。
+    const enamel = applyMicroSurface(
+      new T.MeshPhysicalMaterial({ color: 0xc87d55, roughness: 0.5, metalness: 0.15, envMapIntensity: 0.25, clearcoat: 0.04 }),
+      40,
+      0.08,
+    );
+    const winding = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(helixPts), turns * 12, 0.022, 8, false), enamel);
+    winding.name = "rheostat-winding";
+    this.world.add(core, winding);
     const slideBar = new T.Mesh(new T.CylinderGeometry(0.03, 0.03, 2.0, 12), metal);
     slideBar.rotation.z = Math.PI / 2;
     slideBar.position.set(0, 0.82, 1.3);
 
-    const knobOuter = new Brush(new T.BoxGeometry(0.26, 0.24, 0.36), this.matSignal(p.focus));
+    const knobOuter = new Brush(new T.BoxGeometry(0.26, 0.24, 0.36), metal);
     const knobHole = new Brush(new T.CylinderGeometry(0.04, 0.04, 0.32, 12), metal);
     knobHole.rotation.z = Math.PI / 2;
     knobHole.updateMatrixWorld();
     this.sliderKnob = this.csg.evaluate(knobOuter, knobHole, SUBTRACTION);
     this.sliderKnob.position.set(0, 0.82, 1.3);
-    this.world.add(coil, slideBar, this.sliderKnob);
+    const contact = new T.Mesh(new T.BoxGeometry(0.06, 0.12, 0.1), copper);
+    contact.position.set(0, -0.16, 0);
+    const knobCap = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, 0.06, 16), this.matSignal(p.focus));
+    knobCap.position.set(0, 0.15, 0);
+    this.sliderKnob.add(contact, knobCap);
+    this.world.add(slideBar, this.sliderKnob);
 
     // 6. 发光电子珠
     const eGeo = new T.SphereGeometry(0.065, 12, 10);

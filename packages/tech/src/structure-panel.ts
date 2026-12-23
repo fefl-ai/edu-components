@@ -235,7 +235,7 @@ export class TechStructurePanel extends withErrorCard(LitElement) {
       }
     }
     if (this.lastRes) {
-      this.stage3d.setData(this.lastRes, this.frameType, this.lateralForce, this.baseWidth, this.cgHeight);
+      this.stage3d.setData(this.lastRes, this.frameType, this.lateralForce, this.baseWidth, this.cgHeight, this.tiltDeg);
     }
   }
 

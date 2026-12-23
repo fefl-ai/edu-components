@@ -29,6 +29,7 @@ export class MathSamplingPanel extends withErrorCard(LitElement) {
     .stage-3d { position: relative; height: clamp(280px, 42vw, 440px); border-radius: 16px; overflow: hidden; border: 1px solid var(--_edu-border); background: var(--_edu-stage); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
     .stage-3d-toggle { display: inline-flex; gap: 4px; align-items: center; }
     .stage-3d-toggle button { min-height: 28px; padding: 2px 9px; font-size: 12px; }
+    label.slider.inactive { opacity: 0.48; }
     :host([data-classroom]) .stage-3d { height: 220px; }
     :host([data-classroom]) .panel { padding: 10px 12px; gap: 6px; }
     :host([data-classroom]) .metrics { display: none; }
@@ -357,7 +358,7 @@ export class MathSamplingPanel extends withErrorCard(LitElement) {
             />
             <output>${this.populationMean}</output>
           </label>
-          <label class="slider">
+          <label class=${this.policy === "biased" ? "slider" : "slider inactive"}>
             <span>偏置强度</span>
             <input
               type="range"
@@ -365,6 +366,8 @@ export class MathSamplingPanel extends withErrorCard(LitElement) {
               max="30"
               step="1"
               .value=${String(this.biasStrength)}
+              ?disabled=${this.policy !== "biased"}
+              title=${this.policy === "uniform" ? "切换到偏置抽样后生效" : "偏置抽样时向高值偏移"}
               @input=${(e: Event) =>
                 this.commit("biasStrength", {
                   ...this.snapshot(),
@@ -374,7 +377,7 @@ export class MathSamplingPanel extends withErrorCard(LitElement) {
                   },
                 })}
             />
-            <output>+${this.biasStrength}</output>
+            <output>${this.policy === "biased" ? `+${this.biasStrength}` : "仅偏置"}</output>
           </label>
           <label class="slider">
             <span>样本量</span>

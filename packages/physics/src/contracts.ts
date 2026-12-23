@@ -48,6 +48,7 @@ export const schemas = {
       objectDistance: finiteNumber.min(2).max(100),
       objectHeight: finiteNumber.min(2).max(10),
       occludedHalf: z.boolean(),
+      screenDistance: finiteNumber.min(9).max(35).optional(),
     }),
   ),
 };

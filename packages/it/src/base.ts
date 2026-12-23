@@ -421,6 +421,9 @@ export abstract class Panel<D = Record<string, number>> extends withErrorCard(Li
       :host([data-classroom]) aside { padding: 10px; }
       :host([data-classroom]) aside p { margin: 4px 0; }
       :host([data-classroom]) .stage svg { max-height: 38vh; }
+      :host([data-classroom]) .stage canvas { max-height: 30vh; }
+      :host([data-classroom]) .stage + .row { margin: 6px 0; }
+      :host([data-classroom]) .decision { margin: 4px 0; padding: 6px 10px; font-size: 12px; }
     }
   `;
   render() {
