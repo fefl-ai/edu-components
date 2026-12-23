@@ -1,3 +1,4 @@
+import { experiments } from "./packages/chemistry/src/kernels";
 import { pilotStep } from "./pilot";
 
 const sources: Record<string, string> = {
@@ -227,7 +228,8 @@ export function bindLesson(
 ) {
   const get = (id: string) => document.getElementById(id)!;
   const teach = get("teach");
-  const notes = examples[name];
+  const chemistry=experiments[name as keyof typeof experiments];
+  const notes = chemistry ? ["观察实验开始时的装置。",chemistry.question,"改变一个条件，比较实验结果。"] : examples[name];
   teach.hidden = !notes;
   if (!notes) return;
   const player = component as Player;

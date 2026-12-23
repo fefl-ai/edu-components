@@ -179,9 +179,15 @@ export class Circuit3DStage extends Edu3DStage {
       new T.Vector2(0.16, 0.72),
       new T.Vector2(0, 0.76),
     ];
-    const bulb = new T.Mesh(new T.LatheGeometry(glassPts, 28), this.matGlass(0xfff2dc, 0.55));
+    const bulb = new T.Mesh(new T.LatheGeometry(glassPts, 28), this.matGlass(0xffe9c4, 0.35));
     bulb.position.set(0, 0.42, -1.3);
-    this.filament = new T.Mesh(new T.TorusGeometry(0.1, 0.025, 10, 20), this.matSignal(p.focus));
+    // 灯丝用阈值下暖色自发光，避免 bloom 把灯泡罩成白蘑菇。
+    const filamentMat = new T.MeshBasicMaterial({
+      color: new T.Color(0xffc266).multiplyScalar(1.2),
+      fog: false,
+    });
+    filamentMat.userData.signal = true;
+    this.filament = new T.Mesh(new T.TorusGeometry(0.1, 0.025, 10, 20), filamentMat);
     this.filament.position.set(0, 0.78, -1.3);
     this.bulbLight = new T.PointLight(0xfbbf24, 0.9, 3.8, 2);
     this.bulbLight.position.set(0, 0.85, -1.3);

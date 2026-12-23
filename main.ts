@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+import {experiments,registerChemistry} from "./packages/chemistry/src/index";
 import { register2D } from "./packages/it/src/index";
 import { registerMath } from "./packages/math/src/index";
 import { registerTech } from "./packages/tech/src/index";
@@ -22,6 +24,7 @@ register2D();
 registerMath();
 registerTech();
 registerPhysics();
+registerChemistry();
 const entries = [
   [
     "signal",
@@ -295,6 +298,7 @@ const entries = [
     "#e6fcf5",
     "#099268",
   ],
+  ...Object.entries(experiments).map(([name,e])=>[name,e.title,e.question,"拖动器材调节参数，拖动背景旋转视角。"+e.question,"#dff7f5","#0c807c"]),
 ].map(([name, title, desc, hint, bg, color], i) => ({
   name,
   title,
@@ -304,7 +308,7 @@ const entries = [
   color,
   tag: "edu-" + name,
   group: i >= 23 && i < 26 ? 2 : 1,
-  subject: name.startsWith("math-")
+  subject: name.startsWith("chem-") ? "chemistry" : name.startsWith("math-")
     ? "math"
     : name.startsWith("tech-")
       ? "tech"
@@ -312,6 +316,74 @@ const entries = [
         ? "physics"
         : "it",
 }));
+const RETAINED_3D_NAMES = [
+  
+  "phy-optics",
+  "sorter",
+  "phy-circuit",
+  "phy-kinematics",
+  "tech-structure",
+  ...Object.keys(experiments),
+] as const;
+const RETAINED_3D = new Set<string>(RETAINED_3D_NAMES);
+const retained3DEntries = RETAINED_3D_NAMES.map(
+  (name) => entries.find((it) => it.name === name)!,
+);
+// 长廊内部按既有 34 个展位初始化，不做 corridor.ts 改动，循环填充保留件。
+const corridorEntries = entries.slice(0,34).map(
+  (_, i) => retained3DEntries[i % retained3DEntries.length],
+);
+const chemistryPreviews = import.meta.glob<string>("./docs/chemistry/previews/*-panel.png",{eager:true,import:"default",query:"?url"});
+function cardArt(name:string){
+ const src=chemistryPreviews["./docs/chemistry/previews/"+name+"-panel.png"];
+ return src ? '<img loading="lazy" alt="" src="'+src+'">' : art(name);
+}
+const SUBJECT_NAMES: Record<string, string> = {
+  it: "信息科技",
+  math: "数学",
+  chemistry:"化学",
+  physics: "物理",
+  tech: "通用技术",
+};
+const has3D = (name: string) => RETAINED_3D.has(name);
+
+/** 展示层收口：非保留件在详情页/美术馆弹窗中只呈现 2D 实验台。 */
+function enforce2DDisplay(component: HTMLElement, name: string) {
+  if (!["math-simpson", "math-sampling", "math-function", "tech-workflow"].includes(name)) {
+    return;
+  }
+  type ShadowPanel = HTMLElement & {
+    view3d?: boolean;
+    webglFailed?: boolean;
+    mount3D?: () => void;
+    updateComplete?: Promise<unknown>;
+  };
+  const panel = component as ShadowPanel;
+  if ("view3d" in panel) panel.view3d = false;
+  if (name === "math-simpson") {
+    // Simpson 面板没有 view3d 开关，展示层在挂载前阻止其无条件创建 3D 舞台。
+    panel.webglFailed = true;
+    panel.mount3D = () => {};
+  }
+  const hide3D = () => {
+    const root = panel.shadowRoot;
+    if (!root) return;
+    const css = ".stage-3d, .stage-3d-toggle { display: none !important; }";
+    try {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(css);
+      root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+    } catch {
+      const style = document.createElement("style");
+      style.textContent = css;
+      root.append(style);
+    }
+  };
+  const settled = panel.updateComplete;
+  if (settled) void settled.then(hide3D, hide3D);
+  else queueMicrotask(hide3D);
+}
+
 const el = (id: string) => document.getElementById(id)!;
 el("lab-count").textContent = String(entries.length);
 
@@ -395,14 +467,15 @@ if (corridorCanvas && corridorWrap) {
 
   const corridor = mountCorridor({
     container: corridorCanvas,
-    entries,
+    entries: corridorEntries,
     onSelect: (entry) => {
       location.hash = "#" + entry.name;
     },
     onFocusChange: ({ index, entry, room, progress }) => {
       if (hudRoom) hudRoom.innerHTML = `<span>${room.numeral}</span> · ${room.label}`;
       if (hudCounter) {
-        hudCounter.innerHTML = `${String(index + 1).padStart(2, "0")} <span>/ ${entries.length}</span>`;
+        const retainedIndex = index % retained3DEntries.length;
+        hudCounter.innerHTML = `${String(retainedIndex + 1).padStart(2, "0")} <span>/ ${retained3DEntries.length}</span>`;
       }
       if (hudTitle) hudTitle.textContent = entry.title;
       if (hudDesc) hudDesc.textContent = entry.desc;
@@ -490,6 +563,7 @@ const GRADE_MAP: Record<string, string[]> = {
   "tech-workflow": ["senior"],
   "phy-kinematics": ["junior", "senior"],
   "phy-circuit": ["junior", "senior"],
+  ...Object.fromEntries(Object.keys(experiments).map(name=>[name,["junior"] as ["junior"]])),
   "phy-optics": ["junior", "senior"],
 };
 
@@ -508,14 +582,12 @@ let grade = "";
 let subject = "";
 function list() {
   const q = search.value.trim().toLowerCase();
-  const has3D = (it: (typeof entries)[number]) =>
-    it.name !== "playback" && it.name !== "parameter";
   const items = entries.filter(
     (it) =>
-      (!group || it.group === group || (group === 3 && has3D(it))) &&
+      (!group || it.group === group || (group === 3 && has3D(it.name))) &&
       (!grade || (GRADE_MAP[it.name]?.includes(grade) ?? false)) &&
       (!subject || it.subject === subject) &&
-      [it.title, it.desc, it.tag, has3D(it) ? "3d 2d" : "2d"]
+      [it.title, it.desc, it.tag, it.subject==="chemistry"?"3d 化学":has3D(it.name) ? "3d 2d" : "2d"]
         .join(" ")
         .toLowerCase()
         .includes(q),
@@ -523,7 +595,7 @@ function list() {
   el("cards").innerHTML = items
     .map(
       (it) =>
-        `<a class="card" data-subject="${it.subject}" href="#${it.name}"><div class="art" style="background:${it.bg};color:${it.color}">${art(it.name)}<span>${it.name === "sorter" ? "3D" : "2D+3D"}</span></div><div class="copy"><div class="line"><strong>${it.title}</strong><span class="arrow">↗</span></div><p>${it.desc}</p><code>&lt;${it.tag}&gt;</code></div></a>`,
+        `<a class="card" data-subject="${it.subject}" href="#${it.name}"><div class="art" style="background:${it.bg};color:${it.color}">${cardArt(it.name)}<span>${has3D(it.name) ? ((it.name === "sorter" || it.subject==="chemistry") ? "3D" : "2D+3D") : "2D"}</span></div><div class="copy"><div class="line"><strong>${it.title}</strong><span class="arrow">↗</span></div><p>${it.desc}</p><code>&lt;${it.tag}&gt;</code></div></a>`,
     )
     .join("");
   el("empty").hidden = !!items.length;
@@ -571,7 +643,6 @@ el("theme").onclick = () => {
   (
     preview.firstElementChild as HTMLElement & { refreshTheme?: () => void }
   )?.refreshTheme?.();
-  refreshIt3DTheme?.();
 };
 el("copy").onclick = async () => {
   const code = el("snippet");
@@ -598,16 +669,11 @@ el("copy-ai").onclick = async () => {
 };
 let disposeLesson: (() => void) | undefined;
 let currentHomeMode: "museum" | "corridor" | "sandbox" = "museum";
-let disposeIt3D: (() => void) | undefined;
-let refreshIt3DTheme: (() => void) | undefined;
 let revision = 0;
 let scroll = 0;
 async function route() {
   disposeLesson?.();
   disposeLesson = undefined;
-  disposeIt3D?.();
-  disposeIt3D = undefined;
-  refreshIt3DTheme = undefined;
   const rev = ++revision;
   const i = entries.findIndex((it) => location.hash === "#" + it.name),
     it = entries[i];
@@ -619,6 +685,7 @@ async function route() {
     museumPlaque.hidden = true;
     disposeHomeSandbox?.();
     disposeHomeSandbox = undefined;
+    sandboxSeq++;
   }
   el("gallery").hidden = !!it;
   el("detail").hidden = !it;
@@ -632,14 +699,8 @@ async function route() {
     return;
   }
   window.scrollTo(0, 0);
-  const subjectNames: Record<string, string> = {
-    it: "信息科技",
-    math: "数学",
-    physics: "物理",
-    tech: "通用技术",
-  };
   document.body.dataset.subject = it.subject;
-  el("subject-badge").textContent = subjectNames[it.subject] ?? "信息科技";
+  el("subject-badge").textContent = SUBJECT_NAMES[it.subject] ?? "信息科技";
   el("tag").textContent = "<" + it.tag + ">";
   el("title").textContent = it.title;
   el("hint").textContent = it.hint;
@@ -649,8 +710,9 @@ async function route() {
   el("copy").textContent = "复制代码";
   el("copy-ai").textContent = "复制给 AI 的提示词";
   document.querySelector("details")!.open = false;
-  const is3D = it.name === "sorter";
-  const [path, register] = is3D
+  const isSorter3D = it.name === "sorter";
+  const hasModel3D = has3D(it.name);
+  const [path, register] = it.subject==="chemistry"?["","registerChemistry"]:isSorter3D
     ? ["/sorter", "register3D"]
     : it.name === "parameter"
       ? ["/controls", "registerParameter"]
@@ -711,7 +773,7 @@ async function route() {
                                                             : it.name === "phy-optics"
                                                               ? ["/optics", "registerPhysicsOptics"]
                                                               : ["", "register2D"];
-  const pkg =
+  const pkg = it.subject==="chemistry"?"@cleverfengliang/chemistry":
     it.subject === "math"
       ? "@cleverfengliang/math"
       : it.subject === "tech"
@@ -809,18 +871,18 @@ async function route() {
                                                                 : {},
   };
   el("snippet").textContent =
-    `${is3D ? "// 需要 three 0.180.0 和 WebGL2\n" : ""}import { ${register} } from '${pkg}${path}'
+    `${hasModel3D ? "// 需要 three 0.180.0 和 WebGL2\n" : ""}import { ${register} } from '${pkg}${path}'
 ${register}()
 const component = document.createElement('${it.tag}')
 component.input = ${JSON.stringify(input, null, 2)}
 document.body.append(component)`;
   lastAiPrompt = `请使用 ${pkg} 中的 <${it.tag}> 组件（${it.title}）制作一页可交互教学页面：
-- 可选 3D 视图需安装 three@0.180.0${it.subject === "it" && !is3D ? "，并通过 @cleverfengliang/it/scenes-3d 按需加载 3D 舞台" : ""}；
+- ${hasModel3D ? "包含 3D 视图，运行环境需安装 three@0.180.0 并支持 WebGL2" : "为 2D 实验台，不提供 3D 视图"}；
 - 先读取 packages/${it.subject}/manifest.json 校验字段范围；
 - 校验失败时请检查组件顶部 [data-edu-error] 错误卡和 console.warn 的 hint 字段自修正；
 - 最小合法示例 input：
 ${JSON.stringify(input, null, 2)}`;
-  if (is3D) {
+  if (isSorter3D) {
     preview.textContent = "正在加载三维场景…";
     try {
       (await import("./packages/it/src/sorter")).register3D();
@@ -833,104 +895,9 @@ ${JSON.stringify(input, null, 2)}`;
   if (rev !== revision) return;
   const component = document.createElement(it.tag);
   Object.assign(component, { input });
+  if (!hasModel3D) enforce2DDisplay(component, it.name);
   preview.replaceChildren(component);
   disposeLesson = bindLesson(it.name, it.title, component, input);
-
-  // 为信息科技全部 25 件 2D 组件提供「左右分屏 / 2D 实验台 / 3D 全景」真实布局切换（按需动态加载 Three.js）
-  const hasIt3D =
-    it.subject === "it" &&
-    !is3D &&
-    it.name !== "playback" &&
-    it.name !== "parameter";
-  if (hasIt3D) {
-    const saved = localStorage.getItem("edu-it-layout");
-    let layout: "split" | "2d" | "3d" =
-      saved === "2d" || saved === "3d" || saved === "split" ? saved : "split";
-
-    const layoutBar = document.createElement("div");
-    layoutBar.className = "it-layout-bar";
-    const tabs = document.createElement("div");
-    tabs.className = "it-layout-tabs";
-    const tabButtons = (
-      [
-        ["split", "左右分屏"],
-        ["2d", "2D 实验台"],
-        ["3d", "3D 全景"],
-      ] as const
-    ).map(([mode, label]) => {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.textContent = label;
-      b.setAttribute("aria-pressed", String(mode === layout));
-      b.onclick = () => {
-        layout = mode;
-        localStorage.setItem("edu-it-layout", mode);
-        grid.dataset.layout = mode;
-        tabButtons.forEach(([m, btn]) =>
-          btn.setAttribute("aria-pressed", String(m === mode)),
-        );
-        resetBtn.style.display = mode === "2d" ? "none" : "inline-block";
-      };
-      tabs.append(b);
-      return [mode, b] as const;
-    });
-
-    const resetBtn = document.createElement("button");
-    resetBtn.type = "button";
-    resetBtn.textContent = "复位 3D 视角";
-    resetBtn.style.cssText =
-      "padding:4px 10px;border-radius:8px;border:1px solid rgba(45,212,191,.35);background:transparent;color:#e2e8f0;font-size:12px;cursor:pointer;";
-    resetBtn.style.display = layout === "2d" ? "none" : "inline-block";
-    layoutBar.append(tabs, resetBtn);
-
-    const grid = document.createElement("div");
-    grid.className = "it-split-grid";
-    grid.dataset.layout = layout;
-
-    const wrap = document.createElement("div");
-    wrap.className = "it-3d-wrap";
-    const bar = document.createElement("div");
-    bar.style.cssText =
-      "display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 12px;border-bottom:1px solid rgba(45,212,191,.18);font-size:12px;color:#94a3b8;";
-    bar.innerHTML =
-      '<strong style="color:#5eead4">3D 实时舞台 · 拖拽旋转 · 滚轮缩放</strong>';
-    const stageBox = document.createElement("div");
-    stageBox.className = "it-3d-stage";
-    stageBox.style.cssText = "position:relative;height:clamp(300px,38vw,420px);width:100%;border-radius:16px;overflow:hidden;";
-    wrap.append(stageBox);
-
-    grid.append(component, wrap);
-    preview.replaceChildren(layoutBar, grid);
-
-    try {
-      const { mountIt3DStage } = await import("./packages/it/src/scenes-3d.ts");
-      if (rev !== revision) {
-        layoutBar.remove();
-        wrap.remove();
-        return;
-      }
-      const themeNow = () => (preview.classList.contains("alt") ? "light" : "dark");
-      const stage =
-        it.name === "knn"
-          ? mountIt3DStage(stageBox, it.tag, themeNow(), component)
-          : mountIt3DStage(stageBox, it.tag, themeNow());
-      if (!stage) {
-        layoutBar.remove();
-        wrap.remove();
-      } else {
-        resetBtn.onclick = () => stage.resetCamera();
-        refreshIt3DTheme = () => stage.setTheme(themeNow());
-        disposeIt3D = () => {
-          stage.dispose();
-          layoutBar.remove();
-          wrap.remove();
-        };
-      }
-    } catch {
-      layoutBar.remove();
-      wrap.remove();
-    }
-  }
 }
 document.querySelectorAll<HTMLButtonElement>("[data-hero-subject]").forEach((btn) => {
   btn.addEventListener("mouseenter", () => {
@@ -949,6 +916,7 @@ document.querySelectorAll<HTMLButtonElement>("[data-hero-subject]").forEach((btn
 });
 // 首页：3D 美术馆 / 3D 长廊 / 实时 3D 沙盘 三模式切换
 let disposeHomeSandbox: (() => void) | undefined;
+let sandboxSeq = 0;
 let activeMuseum: { teleportZone: (z: "center" | "it" | "math" | "physics" | "tech") => void; dispose: () => void } | undefined;
 const modeMuseum = el("mode-museum");
 const modeCorridor = el("mode-corridor");
@@ -971,7 +939,14 @@ function closeMuseumModal() {
 }
 
 async function openMuseumModal(
-  ex: { name: string; tag: string; title: string; desc: string; subject: "it" | "math" | "physics" | "tech" },
+  ex: {
+    name: string;
+    tag: string;
+    title: string;
+    desc: string;
+    subject: "it" | "math" | "physics" | "tech";
+    mode: "3d" | "2d";
+  },
   label: string,
   color: string,
 ) {
@@ -984,8 +959,9 @@ async function openMuseumModal(
   museumModal.hidden = false;
   museumPlaque.hidden = true;
 
-  if (ex.subject === "math" || ex.subject === "physics" || ex.subject === "tech") {
+  if (ex.mode === "2d") {
     const comp = document.createElement(ex.tag);
+    enforce2DDisplay(comp, ex.name);
     mmBody.replaceChildren(comp);
     disposeModalContent = () => {
       (comp as HTMLElement & { dispose?: () => void }).dispose?.();
@@ -1009,20 +985,12 @@ async function openMuseumModal(
     return;
   }
 
-  const box = document.createElement("div");
-  box.className = "mm-3d-box";
-  const desc = document.createElement("p");
-  desc.className = "mm-desc";
-  desc.textContent = `${ex.desc}（支持鼠标拖拽旋转、滚轮缩放；点击右上角「打开完整实验台」可联动 2D 参数面板。）`;
-  mmBody.replaceChildren(box, desc);
-  try {
-    const { mountIt3DStage } = await import("./packages/it/src/scenes-3d.ts");
-    if (seq !== modalSeq || museumModal.hidden) return;
-    const stage = mountIt3DStage(box, ex.tag, "dark");
-    if (stage) disposeModalContent = () => stage.dispose();
-  } catch {
-    if (seq === modalSeq) box.textContent = "3D 预览需要 WebGL 支持。";
-  }
+  const comp = document.createElement(ex.tag) as HTMLElement & { view3d?: boolean };
+  if ("view3d" in comp) comp.view3d = true;
+  mmBody.replaceChildren(comp);
+  disposeModalContent = () => {
+    (comp as HTMLElement & { dispose?: () => void }).dispose?.();
+  };
 }
 
 el("mm-close").addEventListener("click", closeMuseumModal);
@@ -1043,6 +1011,7 @@ function setHomeMode(mode: "museum" | "corridor" | "sandbox") {
   sandboxHome.hidden = mode !== "sandbox";
   document.body.classList.toggle("is-sandbox", mode === "sandbox");
   if (mode !== "sandbox") {
+    sandboxSeq++;
     disposeHomeSandbox?.();
     disposeHomeSandbox = undefined;
   }
@@ -1088,53 +1057,66 @@ document.querySelectorAll<HTMLButtonElement>("[data-museum-zone]").forEach((btn)
     activeMuseum?.teleportZone(z);
   }),
 );
-const SANDBOX_INFO: Record<string, { title: string; desc: string; tag: string }> = {
-  network: {
-    title: "路由器星型拓扑",
-    desc: "数据包从终端发往中心路由器再转发到目标节点，支持拖拽旋转与滚轮缩放。",
-    tag: "edu-network",
-  },
-  clustering: {
-    title: "K-Means 聚类空间",
-    desc: "三个发光质心星环与所属样本球云，直观呈现簇群划分与中心位置。",
-    tag: "edu-clustering",
-  },
-  pathfinding: {
-    title: "最短路径避障光带",
-    desc: "立体障碍墙体与高亮绿色最短路径，从起点绕过墙体抵达目标。",
-    tag: "edu-pathfinding",
-  },
-  "control-loop": {
-    title: "闭环控制反馈环",
-    desc: "脉冲光球沿传感器 → 控制器 → 执行器闭环持续循环流动。",
-    tag: "edu-control-loop",
-  },
-  binary: {
-    title: "8 位二进制 LED 灯塔",
-    desc: "高亮点亮代表 1、低暗熄灭代表 0，一眼建立位权与字节直觉。",
-    tag: "edu-binary",
-  },
-};
+const SANDBOX_INFO: Record<
+  string,
+  { name: string; title: string; desc: string; tag: string; subject: string }
+> = Object.fromEntries(
+  retained3DEntries.map((it) => [
+    it.name,
+    {
+      name: it.name,
+      title: it.title,
+      desc: `${it.desc} 支持拖拽旋转与滚轮缩放。`,
+      tag: it.tag,
+      subject: it.subject,
+    },
+  ]),
+);
+const sandboxPicks = el("sandbox-picks");
+sandboxPicks.replaceChildren(
+  ...retained3DEntries.map((it, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.sandbox = it.name;
+    btn.dataset.subj = it.subject;
+    btn.setAttribute("aria-pressed", String(i === 0));
+    btn.textContent = `${it.title} · ${SUBJECT_NAMES[it.subject] ?? it.subject}`;
+    return btn;
+  }),
+);
 
 async function mountHomeSandbox(name: string) {
+  const seq = ++sandboxSeq;
   disposeHomeSandbox?.();
   disposeHomeSandbox = undefined;
-  const info = SANDBOX_INFO[name] ?? SANDBOX_INFO.network;
+  const fallbackName = retained3DEntries[0].name;
+  const info = SANDBOX_INFO[name] ?? SANDBOX_INFO[fallbackName];
   el("sandbox-title").textContent = info.title;
   el("sandbox-desc").textContent = info.desc;
-  el("sandbox-enter").setAttribute("href", "#" + name);
+  el("sandbox-enter").setAttribute("href", "#" + info.name);
+  document.body.dataset.subject = info.subject;
   document.querySelectorAll<HTMLButtonElement>("#sandbox-picks button").forEach((b) =>
-    b.setAttribute("aria-pressed", String(b.dataset.sandbox === name)),
+    b.setAttribute("aria-pressed", String(b.dataset.sandbox === info.name)),
   );
   const host = el("sandbox-canvas");
   host.replaceChildren();
-  try {
-    const { mountIt3DStage } = await import("./packages/it/src/scenes-3d.ts");
-    const stage = mountIt3DStage(host, info.tag, "dark");
-    if (stage) disposeHomeSandbox = () => stage.dispose();
-  } catch {
-    host.textContent = "3D 沙盘需要 WebGL 支持。";
+  if (info.name === "sorter") {
+    host.textContent = "正在加载三维分拣站…";
+    try {
+      (await import("./packages/it/src/sorter")).register3D();
+    } catch {
+      if (seq === sandboxSeq && currentHomeMode === "sandbox") {
+        host.textContent = "三维模块加载失败，请刷新后重试。";
+      }
+      return;
+    }
+    if (seq !== sandboxSeq || currentHomeMode !== "sandbox" || el("gallery").hidden) {
+      return;
+    }
   }
+  const component = document.createElement(info.tag) as HTMLElement & { dispose?: () => void };
+  host.replaceChildren(component);
+  disposeHomeSandbox = () => component.dispose?.();
 }
 
 modeCorridor.addEventListener("click", () => {
@@ -1142,11 +1124,11 @@ modeCorridor.addEventListener("click", () => {
 });
 modeSandbox.addEventListener("click", () => {
   setHomeMode("sandbox");
-  void mountHomeSandbox("network");
+  void mountHomeSandbox(retained3DEntries[0].name);
 });
 document.querySelectorAll<HTMLButtonElement>("#sandbox-picks button").forEach((b) =>
   b.addEventListener("click", () => {
-    void mountHomeSandbox(b.dataset.sandbox ?? "network");
+    void mountHomeSandbox(b.dataset.sandbox ?? retained3DEntries[0].name);
   }),
 );
 void route();

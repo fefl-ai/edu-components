@@ -105,13 +105,13 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（HF09 · 2026-12-23T06:30:12.935Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（CH03 · 2026-12-23T09:49:31.353Z）</div>
     </header>
 
     <div class="summary-grid">
       <div class="stat-card">
         <div class="stat-num">100%</div>
-        <div class="stat-label">总体完成率（94 / 94）</div>
+        <div class="stat-label">总体完成率（98 / 98）</div>
         <div class="bar-track"><div class="bar-fill"></div></div>
       </div>
       <div class="stat-card">
@@ -132,17 +132,17 @@
       <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- packages/tech/src/structure.ts packages/tech/src/structure-3d.ts packages/tech/src/workflow.ts packages/math/src/sampling.ts packages/math/src/sampling-panel.ts packages/math/src/sampling-3d.ts packages/math/src/function.ts packages/math/src/function-3d.ts packages/math/src/function-panel.ts packages/it/src/qa-rules.ts packages/it/src/qa-rules-panel.ts packages/it/src/stream.ts packages/it/src/stream-panel.ts packages/it/src/record-table.ts packages/it/src/association-panel.ts packages/it/src/cleaning-panel.ts packages/it/src/pathfinding-panel.ts packages/it/src/encoding-panel.ts packages/it/src/waveform.ts packages/it/src/contracts.ts packages/it/src/scenes-3d.ts examples/tech-lessons.ts tests/tech-kernel.mjs tests/math-kernel.mjs tests/kernel.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- tests/browser.mjs tests/chem-drag.mjs packages/chemistry/src/panel.ts packages/chemistry/src/stage.ts packages/chemistry/src/c04-scene.ts tests/chem-c04.mjs packages/chemistry/src/c05-scene.ts tests/chem-c05.mjs packages/chemistry/src/c08-scene.ts tests/chem-c08.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
     
 
     <div class="controls">
-      <button class="filter-btn is-active" data-filter="all">全部 (94)</button>
+      <button class="filter-btn is-active" data-filter="all">全部 (98)</button>
       <button class="filter-btn" data-filter="active">进行中 (0)</button>
       <button class="filter-btn" data-filter="todo">待办 (0)</button>
-      <button class="filter-btn" data-filter="done">已完成 (94)</button>
+      <button class="filter-btn" data-filter="done">已完成 (98)</button>
       <button class="filter-btn" data-filter="blocked">阻塞 (0)</button>
       <input class="search-input" id="searchInput" type="search" placeholder="搜索编号、组件或知识点..." />
     </div>
@@ -825,9 +825,37 @@
 <section class="cluster">
   <div class="cluster-head">
     <h2>阶段 K：3D 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）</h2>
-    <span class="cluster-stat">7 / 7 完成</span>
+    <span class="cluster-stat">11 / 11 完成</span>
   </div>
-  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="hf09 内核与快照边界修复。2026-12-23 完成。structure 侧推力力矩判据（g=20 n 文档化）、workflow 拓扑序、sampling domainmax、function 常函数文案、qa-rules hits、stream 逐事件身份、it 六件自定义数据进 3d（encoding 契约加性 dots、waveform 走 viewsnapshot）。反例先行红灯转绿，内核 69 项与全量回归通过。[边界修复明细](hf-rollout/readme.md)。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
+  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="ch03 化学标杆器材定向拖动、吸附反馈和模型精修。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
+  <div class="task-head">
+    <span class="task-id">CH03</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">化学标杆器材定向拖动、吸附反馈和模型精修。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="ch02 化学实验对照、器材操作反馈与质量守恒、集气、过滤场景精修。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
+  <div class="task-head">
+    <span class="task-id">CH02</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">化学实验对照、器材操作反馈与质量守恒、集气、过滤场景精修。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="ch01 化学八项实验建模、交互与教学回放，按 [逐件方案](chemistry-plan.md) 验收。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
+  <div class="task-head">
+    <span class="task-id">CH01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">化学八项实验建模、交互与教学回放，按 [逐件方案](chemistry-plan.md) 验收。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="hf10 3d 必要性收敛。2026-12-23 完成。按 [评估](3d-necessity.md) 移除 29 件平面知识的 3d（it 25 builder、knn 3d、数学三件与流程内置 3d），保留 5 件并改进（电路灯丝阈值下暖光、运动学 x-t 背板网格、结构相机收紧）；展示层/美术馆/长廊/沙盘收敛到保留件；scenes-3d deprecated 保兼容（mountit3dstage 返回 null、it_3d_tags 空）。内核 68 项与全量浏览器/课堂/打包/宿主通过。化学调研 8 件清单与逐件交互/内核/边界见 [chemistry-plan.md](chemistry-plan.md)；效果图已在 ch01 前补齐。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
+  <div class="task-head">
+    <span class="task-id">HF10</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">3D 必要性收敛。2026-12-23 完成。按 [评估](3d-necessity.md) 移除 29 件平面知识的 3D（IT 25 builder、KNN 3D、数学三件与流程内置 3D），保留 5 件并改进（电路灯丝阈值下暖光、运动学 x-t 背板网格、结构相机收紧）；展示层/美术馆/长廊/沙盘收敛到保留件；scenes-3d deprecated 保兼容（mountIt3DStage 返回 null、IT_3D_TAGS 空）。内核 68 项与全量浏览器/课堂/打包/宿主通过。化学调研 8 件清单与逐件交互/内核/边界见 [chemistry-plan.md](chemistry-plan.md)；效果图已在 CH01 前补齐。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="hf09 内核与快照边界修复。2026-12-23 完成。structure 侧推力力矩判据（g=20 n 文档化）、workflow 拓扑序、sampling domainmax、function 常函数文案、qa-rules hits、stream 逐事件身份、it 六件自定义数据进 3d（encoding 契约加性 dots、waveform 走 viewsnapshot）。反例先行红灯转绿，内核 69 项与全量回归通过。[边界修复明细](hf-rollout/readme.md)。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
   <div class="task-head">
     <span class="task-id">HF09</span>
     <span class="badge badge-done">已完成</span>
@@ -880,7 +908,10 @@
 
     <section class="history-card">
       <div class="next-label">交接与里程碑历史（最新在先）</div>
-      <ul><li>限制：实拍使用桌面浏览器和窄屏模拟，未测真机触控、核显长时帧率与显存。物距超出有限导轨时按限位显示，计算值以面板为准。未发布。</li>
+      <ul><li>2026-12-23 · CH03 完成质量守恒、气体制取和过滤的定向拖动与器材细节精修。[交互说明和实拍](chemistry-plan.md)。133 项自动化测试通过，Edge 鼠标拖动、课堂回归、IT 打包及宿主验证通过。器材沿预设路径移动，未在真实触控设备验收。</li>
+<li>2026-12-23 · CH02 八项化学条件对照、同进度读数及恢复，精修天平、集气管路和滤液路径。[实拍与限制](chemistry-plan.md)。124 项自动化测试通过（化学 56），Edge 交互和课堂、IT 打包及宿主验证通过。对照采用参数重算，未验证教室真机。</li>
+<li>2026-12-23 · CH01 完成化学 8 项本地 Web Components、按需加载的 Three.js 场景、受控输入和课堂回放，目录共 42 件。[实拍和限制](chemistry-plan.md)。112 项测试通过（化学 44），Edge 全目录与课堂回归、IT 打包和宿主验证通过。尚未发布化学包或实测教室设备；器材使用预设参数联动，未实现自由拼装和真实流体。</li>
+<li>限制：实拍使用桌面浏览器和窄屏模拟，未测真机触控、核显长时帧率与显存。物距超出有限导轨时按限位显示，计算值以面板为准。未发布。</li>
 <li>pnpm verify 针对本轮 16 个 JS/TS 文件通过，61 项内核及规范、浏览器回归、离线页、IT 本地包与双宿主通过。附 [9 张实拍](hf01/README.md)。分拣夹指正常与漏抓共采样 142 个时刻，KNN 覆盖 K=5、受控回写 6 和偏差样本，透镜覆盖焦点、虚像和半遮挡。</li>
 <li>AI 本地程序化制作三件实时教具。透镜采用独立近轴光路和 PBR 镜片，分拣沿用固定取件站和教学时序、改用双连杆反解驱动夹爪，K 近邻联动已提交状态与拖动预览。</li>
 <li>2026-12-21 · PHY02 &amp; PHY03 完成。新增物理设计令牌 [tokens.ts](../packages/physics/src/tokens.ts) 与 3 个 Lit Web Components：[kinematics-panel.ts](../packages/physics/src/kinematics-panel.ts)（`edu-phy-kinematics`）、[circuit-panel.ts](../packages/physics/src/circuit-panel.ts)（`edu-phy-circuit`）、[optics-panel.ts](../packages/physics/src/optics-panel.ts)（`edu-phy-optics`）；产出物理离线微课 [physics-lessons.html](../examples/physics-lessons.html)、[physics-lessons.ts](../examples/physics-lessons.ts)（`dist/demos/physics-lessons.html`，零外链、零 Three.js）；新建独立 [edu-physics Skill](../.agents/skills/edu-physics/SKILL.md)；将 3 个物理实验接入官网 3D 长廊第 V 展厅与目录「物理」筛选（总计 34 实验台），[browser.mjs](../tests/browser.mjs) 全库 34 项课堂模式与断网 `file://` 回归及 `pnpm verify` 全部通过。阶段 H 物理首批 3 件全部完成。</li>
@@ -960,7 +991,8 @@
 <li>2026-12-23 · HF03 完成。三件标杆去镜面反光：非信号材质 envMapIntensity 降至 0.25–0.5、金属粗糙度提高、清漆移除；暗色 bloom 由 0.28/0.35/1.05 调整为 0.12/0.2/1.15（金属高光此前被 bloom 放大成白团，是旋转看不清的主因），core 副本经 sync-core 同步；透镜玻璃改淡蓝半透明无折射采样。透镜光屏改独立器材：可拖动、离焦弥散光斑、一键找像、清晰度读数，契约新增可选 screenDistance（9–35 cm），演示与旧宿主保持自动贴像平面。分拣机补抓取前判定与原因反馈、改参数不重置时间轴、光束长度修正；K 近邻补完整票数与近邻编号、演示文案实时生成、模式切换保留进度、3D 方位角限制 ±75°。课堂 720/768/1080 投影无溢出。子代理并行完成分拣机与 K 近邻。[实拍与说明](hf03/README.md)。定向 ESLint、构建、62 项内核与浏览器回归、打包与宿主通过；真实课堂设备帧率未测。</li>
 <li>2026-12-23 · 三件标杆复盘完成。[复盘与推广方案](retrospective-3d.md) 固化 HF01–HF03 时间线、根因目录（bloom 阈值、transmission smear、HDR 叠加、光屏自动跟随、帧重置、课堂溢出）、单件验收清单与其余 3D 面盘点；阶段 K 队列 HF04–HF08 已挂入，待领取。</li>
 <li>2026-12-23 · 全库 3D 推广 HF04–HF08 完成。按标杆流程以既有 model-audit 设计条目与 target.png 为依据（用户纠正：不另生成概念图）。core 材质工厂去折射降清漆；物理/技术/数学/IT 25 builder/美术馆按逐件精模条目升级；修复 IT 舞台同步根因（24 舞台无面板 source）、主题残留、结构倾角/重心与内核不同源、流程弧线不按 deps、数学切线镜像与阈值不一致；电路绕线白团改漆包线介质。子代理四路并行，主线复核修五处类型错误并补弹窗异步令牌。[推广存档与未修边界](hf-rollout/README.md)。定向 ESLint、tsc、构建、62 项内核、全量浏览器与课堂三档、打包与宿主通过；真机帧率未测。</li>
-<li>2026-12-23 · HF09 边界修复完成并提交前置验证。三路子代理按包并行（tech/math/it），主线修 waveform 受控回写隐患（samples 数组误入数值 snapshot，改 viewSnapshot）与 tech-lessons 稳定夹具推力 40→10 N。内核 69 项、全量浏览器与课堂三档、打包与宿主通过；manifest 仅 encoding 加性 dots 变更。</li></ul>
+<li>2026-12-23 · HF09 边界修复完成并提交前置验证。三路子代理按包并行（tech/math/it），主线修 waveform 受控回写隐患（samples 数组误入数值 snapshot，改 viewSnapshot）与 tech-lessons 稳定夹具推力 40→10 N。内核 69 项、全量浏览器与课堂三档、打包与宿主通过；manifest 仅 encoding 加性 dots 变更。</li>
+<li>2026-12-23 · HF10 完成。用户判定多数 3D 只是 2D 换坐标系：逐件评估后移除 29 件、保留 5 件（光具座/分拣/电路/运动学/结构），理由与兼容处理见 [3d-necessity.md](3d-necessity.md)。scenes-3d 由 4605 行缩至 96 行保留 normalize 工具；knn-3d/function-3d/sampling-3d/simpson-3d/workflow-3d 删除；美术馆 10 展座改静态徽标+2D 弹窗；长廊/沙盘改保留件。保留件三处改进落地。化学 8 件调研完成（教材映射标未核验），效果图待图像服务恢复。</li></ul>
     </section>
   </div>
 

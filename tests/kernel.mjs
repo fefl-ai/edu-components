@@ -471,18 +471,6 @@ test("N01 近邻分类：三近邻两甲一乙判甲、平票取最近邻、样�
   assert.throws(() => classifyKnn(DEFAULT_KNN_SAMPLES, DEFAULT_KNN_QUERY, 99), RangeError);
 });
 
-test("HF01 KNN 实验板两个方向等距，不颠倒水平与竖直邻点的远近", async () => {
-  const { knnToBoardPoint } = await import("../packages/it/src/knn-3d.ts");
-  const origin = knnToBoardPoint({ x: 50, y: 50 });
-  const distance = (x, y) => {
-    const point = knnToBoardPoint({ x, y });
-    return Math.hypot(point.x - origin.x, point.y - origin.y, point.z - origin.z);
-  };
-  assert.ok(distance(60, 50) > 0);
-  assert.ok(Math.abs(distance(60, 50) - distance(50, 60)) < 1e-8);
-  assert.ok(distance(60, 50) < distance(50, 61));
-});
-
 test("K01 记录清洗：缺失填充、去重保留全部来源 ID、前导零对照与脱敏导出不含原值", () => {
   const res = cleanRecords(DEFAULT_CLEAN_RECORDS, {
     fillMissing: true,

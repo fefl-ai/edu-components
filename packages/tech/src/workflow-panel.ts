@@ -1,5 +1,3 @@
-import { Workflow3DStage } from "./workflow-3d.ts";
-import { themeFromHost } from "./core-3d.ts";
 import { PlaybackController } from "./core-playback.ts";
 import { withErrorCard } from "./core-error-card.ts";
 import { LitElement, css, html } from "lit";
@@ -40,17 +38,11 @@ const SERIAL_TASKS: WorkflowTaskInput[] = [
 
 export class TechWorkflowPanel extends withErrorCard(LitElement) {
   static styles = [techTokensStyles, css`
-    .stage-3d { position: relative; height: clamp(280px, 42vw, 440px); border-radius: 16px; overflow: hidden; border: 1px solid var(--_edu-border); background: var(--_edu-stage); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
-    .stage-3d-toggle { display: inline-flex; gap: 4px; align-items: center; }
-    .stage-3d-toggle button { min-height: 28px; padding: 2px 9px; font-size: 12px; }
-    :host([data-classroom]) .stage-3d { height: 220px; }
     :host([data-classroom]) .panel { padding: 10px 12px; gap: 6px; }
     :host([data-classroom]) .metrics { display: none; }
   `];
 
   static properties = {
-    view3d: { state: true },
-    webglFailed: { state: true },
     mode: { type: String },
     tasks: { state: true },
     frame: { state: true },
@@ -62,11 +54,6 @@ export class TechWorkflowPanel extends withErrorCard(LitElement) {
 
   private source: TechWorkflowInput | null = null;
   private seq = 0;
-  private stage3d?: Workflow3DStage;
-  private themeObs?: MutationObserver;
-  private lastRes?: ReturnType<typeof evaluateWorkflow>;
-  declare view3d: boolean;
-  declare webglFailed: boolean;
   private playback = new PlaybackController(this, {
     tick: () => {
       if (this.frame >= 2) return false;
@@ -80,8 +67,6 @@ export class TechWorkflowPanel extends withErrorCard(LitElement) {
     this.mode = "interactive";
     this.tasks = structuredClone(PARALLEL_TASKS);
     this.frame = 0;
-    this.view3d = true;
-    this.webglFailed = false;
   }
 
   private get controlled() {
@@ -200,43 +185,8 @@ export class TechWorkflowPanel extends withErrorCard(LitElement) {
     });
   }
 
-  private sync3D() {
-    if (!this.view3d || this.webglFailed) {
-      this.stage3d?.dispose();
-      this.stage3d = undefined;
-      return;
-    }
-    const host = this.renderRoot.querySelector("[data-edu-3d]") as HTMLElement | null;
-    if (!host) return;
-    if (!this.stage3d) {
-      try {
-        this.stage3d = new Workflow3DStage(host, themeFromHost(this), () => { this.view3d = false; });
-      } catch {
-        this.webglFailed = true;
-        return;
-      }
-    }
-    if (this.lastRes) {
-      this.stage3d.setData(this.lastRes);
-    }
-  }
-
-  protected firstUpdated() {
-    this.themeObs = new MutationObserver(() => this.stage3d?.setTheme(themeFromHost(this)));
-    this.themeObs.observe(this, { attributes: true, attributeFilter: ["theme"] });
-    this.sync3D();
-  }
-
-  protected updated() {
-    this.sync3D();
-  }
-
   dispose() {
     this.pause();
-    this.themeObs?.disconnect();
-    this.themeObs = undefined;
-    this.stage3d?.dispose();
-    this.stage3d = undefined;
   }
 
   disconnectedCallback() {
@@ -252,7 +202,7 @@ export class TechWorkflowPanel extends withErrorCard(LitElement) {
   }
 
   render() {
-    const res = this.lastRes = evaluateWorkflow({ tasks: this.tasks });
+    const res = evaluateWorkflow({ tasks: this.tasks });
     const sameTasks = (target: WorkflowTaskInput[]) =>
       this.tasks.length === target.length &&
       this.tasks.every(
@@ -327,10 +277,7 @@ export class TechWorkflowPanel extends withErrorCard(LitElement) {
           )}
         </div>
 
-        ${this.webglFailed ? "" : html`
-          ${this.view3d ? html`<div class="stage-3d"><div data-edu-3d style="width:100%;height:100%"></div></div>` : html`<div class="bar" style="justify-content:flex-end;gap:6px"><div class="stage-3d-toggle"><button @click=${() => { this.view3d = true; }}>3D 视图</button></div></div>`}
-        `}
-        <div class="stage" style=${this.view3d && !this.webglFailed ? "display:none" : "display:grid;gap:10px"}>
+        <div class="stage" style="display:grid;gap:10px">
           ${res.tasks.map((t) => {
             const leftPct = (t.es / res.totalDuration) * 100;
             const widthPct = (t.duration / res.totalDuration) * 100;

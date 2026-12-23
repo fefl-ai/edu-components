@@ -7,6 +7,7 @@ export interface MuseumExhibit {
   title: string;
   desc: string;
   subject: "it" | "math" | "physics" | "tech";
+  mode: "3d" | "2d";
   pos: [number, number]; // x, z on museum floor
   build: (g: T.Group, accent: number) => ((sec: number) => void) | void;
 }
@@ -83,21 +84,7 @@ function makeProceduralTextures() {
     }
   });
 
-  // 3. 科学玻璃刻度纹理（辛普森量筒、柱塔）
-  const graduated = mk(256, 256, (c) => {
-    c.clearRect(0, 0, 256, 256);
-    c.strokeStyle = "rgba(241, 245, 249, 0.72)";
-    for (let y = 16; y < 248; y += 16) {
-      const major = y % 48 === 0;
-      c.lineWidth = major ? 3 : 1.5;
-      c.beginPath();
-      c.moveTo(0, y);
-      c.lineTo(major ? 64 : 34, y);
-      c.stroke();
-    }
-  });
-
-  // 4. 传送带防滑条纹（智能分拣、运动学轨道）
+  // 3. 传送带防滑条纹（智能分拣、运动学轨道）
   const belt = mk(256, 256, (c) => {
     c.fillStyle = "#1e293b";
     c.fillRect(0, 0, 256, 256);
@@ -110,7 +97,7 @@ function makeProceduralTextures() {
     c.fillRect(0, 242, 256, 14);
   });
 
-  // 5. 碳纤维斜纹（结构桁架、安全锁）
+  // 4. 碳纤维斜纹（结构桁架、安全锁）
   const carbon = mk(128, 128, (c) => {
     c.fillStyle = "#1e293b";
     c.fillRect(0, 0, 128, 128);
@@ -122,7 +109,7 @@ function makeProceduralTextures() {
     }
   });
 
-  // 6. 大理石展台细腻纹理
+  // 5. 大理石展台细腻纹理
   const marble = mk(256, 256, (c) => {
     c.fillStyle = "#0f172a";
     c.fillRect(0, 0, 256, 256);
@@ -136,7 +123,7 @@ function makeProceduralTextures() {
     }
   });
 
-  return { brushedMetal, pcb, graduated, belt, carbon, marble };
+  return { brushedMetal, pcb, belt, carbon, marble };
 }
 
 let TEX_CACHE: ReturnType<typeof makeProceduralTextures> | null = null;
@@ -192,6 +179,34 @@ function addRod(g: T.Group, a: T.Vector3, b: T.Vector3, color: number, r = 0.025
   return m;
 }
 
+/** 2D 展品的低面数静态徽标：铭牌基座、金属压边、八面体徽记与低分段环。 */
+function buildStaticBadge(g: T.Group, accent: number) {
+  const tx = getTex();
+  const plaque = new T.Mesh(
+    new T.BoxGeometry(0.72, 0.08, 0.38),
+    matTex(tx.marble, 0xffffff, 0.44, 0.3),
+  );
+  plaque.position.set(0, 0.06, 0.02);
+  const trim = new T.Mesh(
+    new T.BoxGeometry(0.58, 0.025, 0.28),
+    matStd(0xd4b476, 0xd4b476, 0.18, 0.36, 0.9),
+  );
+  trim.position.set(0, 0.115, 0.02);
+  const emblem = new T.Mesh(
+    new T.OctahedronGeometry(0.2, 0),
+    matStd(accent, accent, 0.7, 0.32, 0.16),
+  );
+  emblem.position.set(0, 0.36, 0.02);
+  emblem.rotation.y = Math.PI / 4;
+  const ring = new T.Mesh(
+    new T.TorusGeometry(0.29, 0.022, 4, 12),
+    matStd(0xd4b476, 0xd4b476, 0.22, 0.36, 0.9),
+  );
+  ring.rotation.x = Math.PI / 2;
+  ring.position.set(0, 0.14, 0.02);
+  g.add(plaque, trim, emblem, ring);
+}
+
 export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
   // 北厅 · 数学（靛紫）
   {
@@ -200,20 +215,9 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     title: "辛普森悖论",
     desc: "轻症/重症玻璃量筒倾倒，人数差 10 倍导致合并结论反转。",
     subject: "math",
+    mode: "2d",
     pos: [-4.2, -9.5],
-    build: (g, c) => {
-      const tx = getTex();
-      const c1 = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.38, 24, 1, true), new T.MeshPhysicalMaterial({ color: c, map: tx.graduated, transparent: true, opacity: 0.72, roughness: 0.3, specularIntensity: 0.15, depthWrite: false, side: T.DoubleSide }));
-      c1.position.set(-0.48, 0.22, -0.15);
-      const c2 = new T.Mesh(new T.CylinderGeometry(0.18, 0.18, 0.95, 24, 1, true), new T.MeshPhysicalMaterial({ color: 0xf59e0b, map: tx.graduated, transparent: true, opacity: 0.72, roughness: 0.3, specularIntensity: 0.15, depthWrite: false, side: T.DoubleSide }));
-      c2.position.set(-0.08, 0.5, -0.15);
-      const c3 = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.72, 24, 1, true), new T.MeshPhysicalMaterial({ color: 0xef4444, map: tx.graduated, transparent: true, opacity: 0.68, roughness: 0.3, specularIntensity: 0.15, depthWrite: false, side: T.DoubleSide }));
-      c3.position.set(0.38, 0.38, 0.12);
-      g.add(c1, c2, c3);
-      const balls: T.Mesh[] = [];
-      for (let i = 0; i < 6; i++) balls.push(addBall(g, 0.065, i % 2 === 0 ? c : 0xf59e0b, -0.45 + i * 0.16, 0.25 + (i % 3) * 0.18, 0.1, 0.65));
-      return (sec) => balls.forEach((b, i) => { b.position.y = 0.22 + Math.abs(Math.sin(sec * 1.8 + i)) * 0.58; });
-    },
+    build: buildStaticBadge,
   },
   {
     name: "math-sampling",
@@ -221,14 +225,9 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     title: "大数定律与抽样偏差",
     desc: "频率直方柱塔与真实均值参考幕，偏置抽样明显漂移。",
     subject: "math",
+    mode: "2d",
     pos: [0, -10.5],
-    build: (g, c) => {
-      const bars = [0.3, 0.55, 0.92, 0.75, 0.42].map((h, i) => addBox(g, 0.18, h, 0.24, c, (i - 2) * 0.24, h / 2 + 0.06, 0, 0.3));
-      const line = addBox(g, 0.03, 1.05, 0.5, 0x10b981, 0.08, 0.58, 0, 0.55);
-      line.material.transparent = true;
-      line.material.opacity = 0.6;
-      return (sec) => bars.forEach((b, i) => { b.scale.y = 0.75 + Math.sin(sec * 2 + i * 0.8) * 0.25; });
-    },
+    build: buildStaticBadge,
   },
   {
     name: "math-function",
@@ -236,19 +235,9 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     title: "函数变换与切线极值",
     desc: "发光曲线管道与滑动切线球，实时呈现斜率与驻点。",
     subject: "math",
+    mode: "2d",
     pos: [4.2, -9.5],
-    build: (g, c) => {
-      const pts = Array.from({ length: 24 }, (_, i) => {
-        const t = (i / 23 - 0.5) * 1.4;
-        return new T.Vector3(t, 0.35 + t * t * 1.1, 0);
-      });
-      g.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 40, 0.04, 8, false), matStd(c, c, 0.45)));
-      const bead = addBall(g, 0.09, 0xf59e0b, 0, 0.35, 0, 0.85);
-      return (sec) => {
-        const t = Math.sin(sec * 1.3) * 0.62;
-        bead.position.set(t, 0.35 + t * t * 1.1, 0);
-      };
-    },
+    build: buildStaticBadge,
   },
 
   // 西翼 · 物理（琥珀）
@@ -258,6 +247,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     title: "透镜成像与半透遮挡",
     desc: "玻璃凸透镜与主光线聚焦于光屏，遮挡半透镜亮度减半。",
     subject: "physics",
+    mode: "3d",
     pos: [-11.5, -4.2],
     build: (g, c) => {
       const lens = new T.Mesh(new T.SphereGeometry(0.4, 18, 14), new T.MeshPhysicalMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.42 }));
@@ -277,6 +267,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     title: "闭合电路与最大功率",
     desc: "铜线回路与发光电子珠流动，R=r 时输出功率达到极值。",
     subject: "physics",
+    mode: "3d",
     pos: [-12.2, 0],
     build: (g, c) => {
       const tx = getTex();
@@ -301,6 +292,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     title: "运动学三图联动",
     desc: "轨道小车往返行驶，折返瞬间速度为零但加速度非零。",
     subject: "physics",
+    mode: "3d",
     pos: [-11.5, 4.2],
     build: (g, c) => {
       const tx = getTex();
@@ -321,22 +313,9 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     title: "路由器星型拓扑",
     desc: "数据包经路由器中心分片转发至目标节点。",
     subject: "it",
+    mode: "2d",
     pos: [11.5, -4.2],
-    build: (g, c) => {
-      const tx = getTex();
-      const hub = new T.Vector3(0, 0.45, 0);
-      const router = new T.Mesh(new T.BoxGeometry(0.32, 0.2, 0.32), matTex(tx.brushedMetal, 0x0ea5e9, 0.28, 0.78, 0x0ea5e9, 0.35));
-      router.position.set(0, 0.45, 0);
-      g.add(router);
-      const nodes = [new T.Vector3(-0.55, 0.42, -0.35), new T.Vector3(0.55, 0.42, -0.35), new T.Vector3(-0.55, 0.42, 0.35), new T.Vector3(0.55, 0.42, 0.35)];
-      nodes.forEach((n) => { addRod(g, hub, n, 0x64748b, 0.018); addBall(g, 0.08, c, n.x, n.y, n.z, 0.55); });
-      const pkt = addBall(g, 0.055, 0xf59e0b, 0, 0.45, 0, 0.9);
-      return (sec) => {
-        const i = Math.floor(sec * 0.9) % 4;
-        const u = (sec * 0.9) % 1;
-        pkt.position.lerpVectors(nodes[i], hub, u < 0.5 ? u * 2 : (1 - u) * 2);
-      };
-    },
+    build: buildStaticBadge,
   },
   {
     name: "clustering",
@@ -344,19 +323,9 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     title: "K-Means 聚类空间",
     desc: "三簇发光质心环与样本点云动态归属。",
     subject: "it",
+    mode: "2d",
     pos: [12.2, 0],
-    build: (g, c) => {
-      const cols = [c, 0xf59e0b, 0x10b981];
-      const pos = [[-0.38, 0.42, -0.15], [0.38, 0.55, -0.1], [0, 0.35, 0.38]];
-      pos.forEach(([x, y, z], k) => {
-        addBall(g, 0.09, cols[k], x, y, z, 0.85);
-        for (let j = 0; j < 4; j++) {
-          const a = (j / 4) * Math.PI * 2;
-          addBall(g, 0.045, cols[k], x + Math.cos(a) * 0.22, y + Math.sin(j) * 0.08, z + Math.sin(a) * 0.22, 0.4);
-        }
-      });
-      return (sec) => { g.rotation.y = sec * 0.35; };
-    },
+    build: buildStaticBadge,
   },
   {
     name: "binary",
@@ -364,17 +333,9 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     title: "8 位二进制 LED 灯塔",
     desc: "高亮点亮为 1，低暗熄灭为 0，直观建立位权认知。",
     subject: "it",
+    mode: "2d",
     pos: [11.5, 4.2],
-    build: (g, c) => {
-      const tx = getTex();
-      const base = new T.Mesh(new T.BoxGeometry(1.38, 0.06, 0.42), matTex(tx.carbon, 0xffffff, 0.4, 0.45));
-      base.position.set(0, 0.08, 0);
-      g.add(base);
-      const bars = [0, 1, 0, 1, 1, 0, 1, 0].map((b, i) =>
-        addBox(g, 0.11, b ? 0.62 : 0.18, 0.18, b ? c : 0x475569, (i - 3.5) * 0.16, (b ? 0.62 : 0.18) / 2 + 0.11, 0, b ? 0.65 : 0.05),
-      );
-      return (sec) => bars.forEach((b, i) => { b.position.y += Math.sin(sec * 2 + i) * 0.0005; });
-    },
+    build: buildStaticBadge,
   },
   {
     name: "sorter",
@@ -382,6 +343,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     title: "智能分拣 3D 站",
     desc: "原生 Three.js 分拣传送带与机械臂实时联动。",
     subject: "it",
+    mode: "3d",
     pos: [8.4, -7.2],
     build: (g, c) => {
       const tx = getTex();
@@ -403,15 +365,9 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     title: "闭环控制反馈环",
     desc: "传感器、控制器与执行器形成实时负反馈回路。",
     subject: "it",
+    mode: "2d",
     pos: [8.4, 7.2],
-    build: (g, c) => {
-      const ring = new T.Mesh(new T.TorusGeometry(0.45, 0.03, 10, 32), matStd(0x64748b));
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.42;
-      g.add(ring);
-      const dot = addBall(g, 0.085, c, 0.45, 0.42, 0, 0.9);
-      return (sec) => dot.position.set(Math.cos(sec * 1.6) * 0.45, 0.42, Math.sin(sec * 1.6) * 0.45);
-    },
+    build: buildStaticBadge,
   },
   {
     name: "signal",
@@ -419,13 +375,9 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     title: "信号数字化采样",
     desc: "连续正弦波与离散采样珠，实时对比采样率。",
     subject: "it",
+    mode: "2d",
     pos: [-8.4, -7.2],
-    build: (g, c) => {
-      const dots = Array.from({ length: 10 }, (_, i) =>
-        addBall(g, 0.06, c, (i / 9 - 0.5) * 1.2, 0.5, 0, 0.7),
-      );
-      return (sec) => dots.forEach((d, i) => { d.position.y = 0.5 + Math.sin(i * 0.7 - sec * 2.5) * 0.28; });
-    },
+    build: buildStaticBadge,
   },
   {
     name: "security",
@@ -433,16 +385,9 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     title: "密码与哈希雪崩",
     desc: "微改一字符引发摘要雪崩与验签失败。",
     subject: "it",
+    mode: "2d",
     pos: [-8.4, 7.2],
-    build: (g, c) => {
-      const tx = getTex();
-      const lock = new T.Mesh(new T.BoxGeometry(0.48, 0.48, 0.36), matTex(tx.carbon, 0x10b981, 0.3, 0.6, 0x10b981, 0.35));
-      lock.position.set(0, 0.36, 0);
-      g.add(lock);
-      const shackle = new T.Mesh(new T.TorusGeometry(0.16, 0.045, 10, 24, Math.PI), matTex(tx.brushedMetal, c, 0.3, 0.85, c, 0.35));
-      shackle.position.set(0, 0.62, 0);
-      g.add(shackle);
-    },
+    build: buildStaticBadge,
   },
 
   // 南厅 · 通用技术（翠绿）
@@ -452,6 +397,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     title: "结构受力与稳定性",
     desc: "四边形易剪切变形 vs 三角形桁架稳固抗剪。",
     subject: "tech",
+    mode: "3d",
     pos: [-2.8, 9.8],
     build: (g, c) => {
       addRod(g, new T.Vector3(-0.35, 0.12, 0), new T.Vector3(0.35, 0.12, 0), 0x64748b, 0.035);
@@ -467,17 +413,9 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     title: "流程优化与关键路径",
     desc: "立体甘特时间砖块，红色标出零时差关键工序。",
     subject: "tech",
+    mode: "2d",
     pos: [2.8, 9.8],
-    build: (g, c) => {
-      const tx = getTex();
-      const b1 = new T.Mesh(new T.BoxGeometry(0.36, 0.2, 0.22), matTex(tx.carbon, c, 0.35, 0.45, c, 0.25));
-      b1.position.set(-0.35, 0.22, -0.22);
-      const b2 = new T.Mesh(new T.BoxGeometry(0.68, 0.28, 0.24), matTex(tx.brushedMetal, 0xef4444, 0.26, 0.65, 0xef4444, 0.45));
-      b2.position.set(0.05, 0.26, 0);
-      const b3 = new T.Mesh(new T.BoxGeometry(0.42, 0.2, 0.22), matTex(tx.carbon, c, 0.35, 0.45, c, 0.25));
-      b3.position.set(0.32, 0.22, 0.22);
-      g.add(b1, b2, b3);
-    },
+    build: buildStaticBadge,
   },
 ];
 

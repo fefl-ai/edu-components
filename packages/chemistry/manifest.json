@@ -1,0 +1,567 @@
+[
+  {
+    "kind": "edu-chem-molecule-diffusion",
+    "title": "分子运动与扩散",
+    "question": "移开或罩住大烧杯，会怎样改变氨分子到达酚酞杯并使其变红？",
+    "controls": [
+      {
+        "key": "temp",
+        "label": "温度",
+        "min": 10,
+        "max": 45,
+        "step": 1,
+        "value": 25,
+        "unit": "℃"
+      },
+      {
+        "key": "distance",
+        "label": "烧杯间距",
+        "min": 1,
+        "max": 8,
+        "step": 0.5,
+        "value": 4,
+        "unit": "cm"
+      },
+      {
+        "key": "covered",
+        "label": "大烧杯",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 1,
+        "options": [
+          "移开",
+          "罩合"
+        ]
+      },
+      {
+        "key": "volume",
+        "label": "氨水加入量",
+        "min": 0,
+        "max": 3,
+        "step": 0.25,
+        "value": 1,
+        "unit": "mL"
+      }
+    ]
+  },
+  {
+    "kind": "edu-chem-water-electrolysis",
+    "title": "水的电解与气体体积比",
+    "question": "接通低压电源后，阴、阳两极生成的气体体积为何接近 2:1？",
+    "controls": [
+      {
+        "key": "voltage",
+        "label": "电压",
+        "min": 0,
+        "max": 12,
+        "step": 1,
+        "value": 8,
+        "unit": "V"
+      },
+      {
+        "key": "electrolyte",
+        "label": "电解液",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 1,
+        "options": [
+          "纯水",
+          "稀硫酸钠"
+        ]
+      },
+      {
+        "key": "connected",
+        "label": "导线",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 1,
+        "options": [
+          "未连接",
+          "已连接"
+        ]
+      },
+      {
+        "key": "powered",
+        "label": "电源",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 1,
+        "options": [
+          "关闭",
+          "开启"
+        ]
+      },
+      {
+        "key": "polarity",
+        "label": "极性",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 0,
+        "options": [
+          "正接（左氢右氧）",
+          "反接（左氧右氢）"
+        ]
+      },
+      {
+        "key": "time",
+        "label": "集气时间",
+        "min": 0,
+        "max": 120,
+        "step": 1,
+        "value": 30,
+        "unit": "s"
+      },
+      {
+        "key": "leak",
+        "label": "气密性",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 0,
+        "options": [
+          "正常",
+          "氧气管泄漏"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "edu-chem-combustion-conditions",
+    "title": "燃烧条件探究",
+    "question": "密封演示舱里的低燃点样品、铜片上的红磷和热水中的样品，分别在什么条件下才会燃烧？",
+    "controls": [
+      {
+        "key": "temperature",
+        "label": "热水温度",
+        "min": 20,
+        "max": 100,
+        "step": 1,
+        "value": 82,
+        "unit": "°C"
+      },
+      {
+        "key": "oxygen",
+        "label": "氧气接触",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "value": 21,
+        "unit": "%"
+      },
+      {
+        "key": "seal",
+        "label": "演示舱",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 1,
+        "options": [
+          "敞开",
+          "罩合"
+        ]
+      },
+      {
+        "key": "lowSite",
+        "label": "铜片低燃点样品",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 1,
+        "options": [
+          "移开",
+          "就位"
+        ]
+      },
+      {
+        "key": "redSite",
+        "label": "铜片红磷样品",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 1,
+        "options": [
+          "移开",
+          "就位"
+        ]
+      },
+      {
+        "key": "waterSite",
+        "label": "水下低燃点样品",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 1,
+        "options": [
+          "移开",
+          "就位"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "edu-chem-mass-conservation",
+    "title": "密闭容器中的质量守恒",
+    "question": "托盘示数偏转时，怎样判断反应前后的总质量是否改变？",
+    "controls": [
+      {
+        "key": "seal",
+        "label": "密封方式",
+        "min": 0,
+        "max": 2,
+        "step": 1,
+        "value": 0,
+        "options": [
+          "橡皮塞+气球（密闭）",
+          "敞口",
+          "密闭件泄漏"
+        ]
+      },
+      {
+        "key": "reactantMass",
+        "label": "反应物质量",
+        "min": 5,
+        "max": 60,
+        "step": 1,
+        "value": 15,
+        "unit": "g"
+      },
+      {
+        "key": "tare",
+        "label": "托盘去皮",
+        "min": 0,
+        "max": 4,
+        "step": 0.2,
+        "value": 0,
+        "unit": "g"
+      },
+      {
+        "key": "onPan",
+        "label": "装置位置",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 0,
+        "options": [
+          "在左托盘",
+          "未放上托盘"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "edu-chem-gas-preparation",
+    "title": "气体制取与收集",
+    "question": "怎样为氧气或二氧化碳选择正确药品、收集方法和装置连接？",
+    "controls": [
+      {
+        "key": "gas",
+        "label": "目标气体",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 0,
+        "options": [
+          "氧气",
+          "二氧化碳"
+        ]
+      },
+      {
+        "key": "reagent",
+        "label": "反应药品",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 0,
+        "options": [
+          "过氧化氢与二氧化锰",
+          "大理石与稀盐酸"
+        ]
+      },
+      {
+        "key": "method",
+        "label": "收集方法",
+        "min": 0,
+        "max": 2,
+        "step": 1,
+        "value": 0,
+        "options": [
+          "排水法",
+          "向上排空气法",
+          "向下排空气法"
+        ]
+      },
+      {
+        "key": "orientation",
+        "label": "集气瓶方向",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 0,
+        "options": [
+          "倒扣",
+          "正放"
+        ]
+      },
+      {
+        "key": "seal",
+        "label": "装置气密性",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 1,
+        "options": [
+          "漏气",
+          "气密"
+        ]
+      },
+      {
+        "key": "tube",
+        "label": "导管伸入深度",
+        "min": 0,
+        "max": 1,
+        "step": 0.05,
+        "value": 0.9
+      }
+    ]
+  },
+  {
+    "kind": "edu-chem-metal-activity",
+    "title": "金属活动性：金属与酸、盐溶液",
+    "question": "哪些金属能置换出酸中的氢，哪些能从盐溶液中置换出金属？",
+    "controls": [
+      {
+        "key": "metal",
+        "label": "金属",
+        "min": 0,
+        "max": 5,
+        "step": 1,
+        "value": 3,
+        "options": [
+          "镁",
+          "铝",
+          "锌",
+          "铁",
+          "铜",
+          "银"
+        ]
+      },
+      {
+        "key": "liquid",
+        "label": "溶液",
+        "min": 0,
+        "max": 2,
+        "step": 1,
+        "value": 0,
+        "options": [
+          "稀盐酸",
+          "硫酸铜溶液",
+          "硝酸银溶液"
+        ]
+      },
+      {
+        "key": "concentration",
+        "label": "相对浓度",
+        "min": 0.1,
+        "max": 1,
+        "step": 0.05,
+        "value": 0.6
+      },
+      {
+        "key": "temperature",
+        "label": "温度",
+        "min": 20,
+        "max": 60,
+        "step": 5,
+        "value": 25,
+        "unit": "°C"
+      },
+      {
+        "key": "contactTime",
+        "label": "接触时间",
+        "min": 0,
+        "max": 120,
+        "step": 1,
+        "value": 30,
+        "unit": "s"
+      },
+      {
+        "key": "immersion",
+        "label": "浸入深度",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "value": 80,
+        "unit": "%"
+      }
+    ]
+  },
+  {
+    "kind": "edu-chem-neutralization-indicator",
+    "title": "酸碱中和与酚酞指示剂",
+    "question": "为什么溶液变为无色时，不能仅凭酚酞判断它恰好中和？",
+    "controls": [
+      {
+        "key": "baseConc",
+        "label": "氢氧化钠浓度",
+        "min": 0.05,
+        "max": 0.4,
+        "step": 0.05,
+        "value": 0.2,
+        "unit": "mol/L"
+      },
+      {
+        "key": "baseVolume",
+        "label": "氢氧化钠体积",
+        "min": 20,
+        "max": 60,
+        "step": 5,
+        "value": 40,
+        "unit": "mL"
+      },
+      {
+        "key": "acidConc",
+        "label": "稀盐酸浓度",
+        "min": 0.05,
+        "max": 0.4,
+        "step": 0.05,
+        "value": 0.2,
+        "unit": "mol/L"
+      },
+      {
+        "key": "drops",
+        "label": "计划加入次数",
+        "min": 0,
+        "max": 80,
+        "step": 1,
+        "value": 44,
+        "unit": "次"
+      },
+      {
+        "key": "dropper",
+        "label": "滴管位置",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 1,
+        "options": [
+          "移到一旁",
+          "杯口上方"
+        ]
+      },
+      {
+        "key": "mixed",
+        "label": "玻璃棒",
+        "min": 0,
+        "max": 1,
+        "step": 1,
+        "value": 0,
+        "options": [
+          "未搅拌",
+          "已搅拌"
+        ]
+      }
+    ]
+  },
+  {
+    "kind": "edu-chem-filtration",
+    "title": "过滤操作：一贴二低三靠",
+    "question": "怎样摆放滤纸、漏斗、玻璃棒和烧杯，才能得到澄清滤液并截留难溶性杂质？",
+    "controls": [
+      {
+        "key": "wallGap",
+        "label": "滤纸与漏斗壁间隙",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 0.3,
+        "unit": "cm"
+      },
+      {
+        "key": "paperOffset",
+        "label": "滤纸边相对漏斗口",
+        "min": -12,
+        "max": 12,
+        "step": 1,
+        "value": -4,
+        "unit": "mm"
+      },
+      {
+        "key": "liquidLevel",
+        "label": "液面相对滤纸边",
+        "min": -15,
+        "max": 10,
+        "step": 1,
+        "value": -6,
+        "unit": "mm"
+      },
+      {
+        "key": "spoutRodGap",
+        "label": "烧杯嘴与玻璃棒间隙",
+        "min": 0,
+        "max": 25,
+        "step": 1,
+        "value": 1,
+        "unit": "mm"
+      },
+      {
+        "key": "rodPaperGap",
+        "label": "玻璃棒与三层滤纸间隙",
+        "min": 0,
+        "max": 25,
+        "step": 1,
+        "value": 1,
+        "unit": "mm"
+      },
+      {
+        "key": "stemWallGap",
+        "label": "漏斗下端与烧杯壁间隙",
+        "min": 0,
+        "max": 25,
+        "step": 1,
+        "value": 1,
+        "unit": "mm"
+      },
+      {
+        "key": "pourRateMlPerS",
+        "label": "倾倒速度",
+        "min": 0,
+        "max": 5,
+        "step": 0.2,
+        "value": 2,
+        "unit": "mL/s"
+      },
+      {
+        "key": "pourTimeS",
+        "label": "倾倒时间",
+        "min": 0,
+        "max": 12,
+        "step": 0.5,
+        "value": 8,
+        "unit": "s"
+      },
+      {
+        "key": "insolubleLoadG",
+        "label": "难溶性固体",
+        "min": 0,
+        "max": 8,
+        "step": 0.2,
+        "value": 3,
+        "unit": "g"
+      },
+      {
+        "key": "dissolvedNaclG",
+        "label": "已溶解氯化钠",
+        "min": 0,
+        "max": 6,
+        "step": 0.2,
+        "value": 2.4,
+        "unit": "g"
+      }
+    ]
+  }
+]
