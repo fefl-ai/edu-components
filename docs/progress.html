@@ -47,7 +47,7 @@
     .bar-track {
       height: 10px; background: #e8ecf6; border-radius: 999px; overflow: hidden; margin-top: 10px;
     }
-    .bar-fill { height: 100%; background: var(--accent); width: 100%; }
+    .bar-fill { height: 100%; background: var(--accent); width: 99%; }
     .focus-grid {
       display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 22px;
     }
@@ -110,12 +110,12 @@
 
     <div class="summary-grid">
       <div class="stat-card">
-        <div class="stat-num">100%</div>
-        <div class="stat-label">总体完成率（98 / 98）</div>
+        <div class="stat-num">99%</div>
+        <div class="stat-label">总体完成率（98 / 99）</div>
         <div class="bar-track"><div class="bar-fill"></div></div>
       </div>
       <div class="stat-card">
-        <div class="stat-num">0</div>
+        <div class="stat-num">1</div>
         <div class="stat-label">进行中</div>
       </div>
       <div class="stat-card">
@@ -129,7 +129,11 @@
     </div>
 
     <div class="focus-grid">
-      <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
+      <div class="next-card">
+  <div class="next-label">当前进行中</div>
+  <div class="next-title"><span class="task-id">HOME01</span> · 阶段 K：3D 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）</div>
+  <p>官网统一为 3D 科学美术馆，展示 13 项真实模型，保留全库目录和详情入口。</p>
+</div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
         <ul><li>pnpm exec eslint -- tests/browser.mjs tests/chem-drag.mjs packages/chemistry/src/panel.ts packages/chemistry/src/stage.ts packages/chemistry/src/c04-scene.ts tests/chem-c04.mjs packages/chemistry/src/c05-scene.ts tests/chem-c05.mjs packages/chemistry/src/c08-scene.ts tests/chem-c08.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
@@ -139,8 +143,8 @@
     
 
     <div class="controls">
-      <button class="filter-btn is-active" data-filter="all">全部 (98)</button>
-      <button class="filter-btn" data-filter="active">进行中 (0)</button>
+      <button class="filter-btn is-active" data-filter="all">全部 (99)</button>
+      <button class="filter-btn" data-filter="active">进行中 (1)</button>
       <button class="filter-btn" data-filter="todo">待办 (0)</button>
       <button class="filter-btn" data-filter="done">已完成 (98)</button>
       <button class="filter-btn" data-filter="blocked">阻塞 (0)</button>
@@ -825,9 +829,16 @@
 <section class="cluster">
   <div class="cluster-head">
     <h2>阶段 K：3D 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）</h2>
-    <span class="cluster-stat">11 / 11 完成</span>
+    <span class="cluster-stat">11 / 12 完成</span>
   </div>
-  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="ch03 化学标杆器材定向拖动、吸附反馈和模型精修。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
+  <div class="task-grid"><article class="task-card status-active" data-status="active" data-search="home01 官网统一为 3d 科学美术馆，展示 13 项真实模型，保留全库目录和详情入口。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
+  <div class="task-head">
+    <span class="task-id">HOME01</span>
+    <span class="badge badge-active">进行中</span>
+  </div>
+  <p class="task-text">官网统一为 3D 科学美术馆，展示 13 项真实模型，保留全库目录和详情入口。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="ch03 化学标杆器材定向拖动、吸附反馈和模型精修。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
   <div class="task-head">
     <span class="task-id">CH03</span>
     <span class="badge badge-done">已完成</span>
