@@ -6,7 +6,7 @@ description: "Select, install, and integrate @cleverfengliang/it@0.2.0 interacti
 # `@cleverfengliang/it` — 中小学信息学科交互组件选件与接入指南
 
 > **当前已发布基线**：`@cleverfengliang/it@0.2.0`（registry: `https://registry.npmjs.org/`）。
-> **待发布对齐说明**：`0.2.0` 视觉令牌、暗色科技风默认主题、投影高对比与过程动效正在准备发布中（见 `REL02`）；在 `0.2.0` 正式发布前，安装命令请继续锁定 `@cleverfengliang/it@0.2.0`，下文标注 `(0.2.0 随包生效)` 的能力需待 `0.2.0` 发布后启用。
+> `0.2.0` 已正式发布：视觉令牌、暗色科技风默认主题、投影高对比与过程动效均随包生效。安装请锁定 `@cleverfengliang/it@0.2.0`。
 
 ## 1. 何时使用 / 何时不用
 
@@ -36,7 +36,7 @@ pnpm add @cleverfengliang/it@0.2.0 three@0.180.0
   - 非法输入发送结构化 `edu:error` 并保留上一有效状态；
   - 卸载前调用组件 `dispose()` 并移除 DOM，以释放监听与 WebGL 资源（`edu-sorter` 最多同时运行 2 个并发 WebGL 实例）。
 
-## 3. 主题、投影与无障碍适配 `(0.2.0 随包生效)`
+## 3. 主题、投影与无障碍适配
 
 - **三套内置主题**（通过组件 `theme` 属性切换）：
   - 默认：深色科技蓝绿主题（适合暗背景互动实验室与展示页）；
@@ -156,7 +156,7 @@ const el = document.createElement("edu-binary") as HTMLElement & {
   input: unknown;
   dispose?: () => void;
 };
-// 课堂投影可启用高对比主题与大字号（0.2.0 随包生效）
+// 课堂投影可启用高对比主题与大字号
 // el.setAttribute("theme", "projector");
 // el.toggleAttribute("data-classroom", true);
 el.input = payload;
@@ -175,7 +175,7 @@ document.body.append(el);
 
 ## 7. 验证与已知限制
 
-- 已通过 `37` 项内核/契约测试、Edge 浏览器 26 入口全链路回归、`pnpm pack:it` 与干净临时宿主 `pnpm test:host` 安装验证。
+- 已通过内核/契约/标准/评测共 `133` 项自动化测试、Edge 浏览器全入口全链路回归、`pnpm pack:it` 与干净临时宿主 `pnpm test:host` 安装验证。
 - `QA02`（物理触控屏多点手势与核显长时性能压测）已按发布决策豁免，当前发布基线为常规桌面浏览器。
 
 ## 机器可读清单与错误自修正（AI 集成必读）

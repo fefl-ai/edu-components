@@ -42,7 +42,7 @@ description: "Select and integrate @cleverfengliang/math interactive junior/seni
 - **零配置主题**：仅支持 `theme="dark" | "light" | "projector"` 三档枚举，默认即可直接嵌入课件；不要在宿主侧覆写内部样式。
 - **扩展规范**：新增组件须遵循 `docs/component-standard.md` 并通过 `tests/standard.mjs` 自动检查。
 
-## 3D 立体演示舞台（可选 Three.js）
+## 3D 范围（2026-12-23 必要性评估后）
 
-- 本包全部组件已内置 Three.js 3D 交互舞台与 `3D 视图 / 2D 视图` 一键切换（支持拖拽旋转、滚轮缩放、复位视角与三主题同步）。
-- 需确保宿主已安装可选依赖 `three@0.180.0`；若浏览器无 WebGL 环境，组件会自动优雅回退至 2D 视图。
+- 本包 3 件组件均为**纯 2D** 交互/演示实验台，**零 Three.js 依赖**。统计模拟、悖论权重与函数切线经评估为平面呈现即可承载知识，内置 3D 舞台已移除（判据见项目 `docs/3d-necessity.md`）。
+- 安装本包不会引入 `three`；如需空间化数学演示，由宿主自行组合，不在本包范围内。
