@@ -144,6 +144,7 @@
 
 - [x] HOME01 官网统一为 3D 科学美术馆。2026-12-23 完成。移除长廊/沙盘/三模式切换与展台弹窗，首页仅保留全屏美术馆；展品收敛为 13 项真实 3D 模型（物理 3、分拣 1、结构 1、化学 8），化学北厅以开放式展台陈列真实实验场景（懒加载 c01–c08 场景并按 9 秒进度循环驱动）；底部控制坞提供展区筛选、展品轨道、上一个/下一个与一键进入实验台，3D 点选与轨道双向同步；保留 Index 全库目录与详情入口。铭牌叠加层移出 #museum-canvas 使渲染器画布唯一。定向 ESLint、tsc、构建、内核与浏览器回归、打包与宿主通过；移动端 375 无横向溢出。真机触控未测。
 - [x] SKILL01 五学科 Skill 同步与市场化。2026-12-23 完成。按 HF10 收敛后事实修正 edu-math（纯 2D）、edu-physics（3 件 3D，three 可选 peer）、edu-tech（仅结构 3D）的 3D 与依赖描述；更新 edu-it 0.2.0 已发布说明与测试计数；新增 edu-chemistry（8 件 3D 实验台、教材映射、反例索引、输入约定与安全边界）。打包 5 个技能 zip，撰写 [技能市场说明](skill-marketplace.md)，重写 README 以真实截图展示最炫酷组件。standard/skill-eval 9 项通过。
+- [x] REL03 四学科包公网发布与推送。2026-12-23 完成。新增泛化打包 [pack.mjs](../scripts/pack.mjs) 与发布前宿主冒烟 [host-smoke.mjs](../scripts/host-smoke.mjs)；修复物理包未声明 three-bvh-csg 依赖、数学包剔除未使用 core-3d 死代码。math/physics/tech/chemistry 各 0.1.0 发布至 npmjs.org，干净宿主安装+挂载零报错；Skill/README/技能说明同步为已发布并重打 zip，推送远程。
 - [x] CH03 化学标杆器材定向拖动、吸附反馈和模型精修。
 - [x] CH02 化学实验对照、器材操作反馈与质量守恒、集气、过滤场景精修。
 - [x] CH01 化学八项实验建模、交互与教学回放，按 [逐件方案](chemistry-plan.md) 验收。
@@ -161,6 +162,8 @@
 - [x] HF08 museum 与 KNN 烟玻璃。2026-12-23 完成。烟玻璃去 transmission；美术馆反射降档、销毁/指针/键盘/插值清理；主线补弹窗异步世代令牌。子代理 Sagan。[实拍](hf-rollout/README.md)。
 
 ## 交接历史
+
+- 2026-12-23 · REL03 完成。`@cleverfengliang/math`、`physics`、`tech`、`chemistry` 各 `0.1.0` 公开发布至 npmjs.org（账号 cleverfengliang）。新增 scripts/pack.mjs（按导出入口/化学整包编译为 js+d.ts、重写导出、生成 Schema 与 manifest，化学复制数组清单）与 scripts/host-smoke.mjs（干净宿主安装 tarball 并挂载代表组件）。发布前冒烟发现并修复物理包缺 three-bvh-csg 依赖声明、数学包携带未使用 core-3d 死代码（改按导出入口编译）。四包冒烟零报错后发布；五学科 Skill/README/技能市场说明同步为已发布并重打 zip。推送远程 origin/main。
 
 - 2026-12-23 · SKILL01 完成。同步五学科 Skill 至最新组件与 3D 收敛状态：数学纯 2D、物理 3 件 3D、技术仅结构 3D、IT 仅分拣 3D（scenes-3d deprecated），新增 edu-chemistry 覆盖 8 项初中化学 3D 实验（含教材映射与反例索引、红磷/虚拟样品安全边界）。edu-it 头部更新为 0.2.0 已正式发布。产出 dist/skills/edu-{it,math,physics,tech,chemistry}.zip 供技能市场上传，[技能说明](skill-marketplace.md) 介绍套件能力与宿主接入流程；README 重写为图文并茂的组件展示（美术馆首页 + 化学/物理/分拣/结构真实截图）。standard 与 skill-eval 共 9 项通过；教材印次未核验、化学包未公网发布。
 

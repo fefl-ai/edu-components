@@ -61,10 +61,10 @@
 | 包 | 学科 | 组件数 | 状态 | 3D |
 |---|---|---|---|---|
 | `@cleverfengliang/it` | 信息科技 | 26 | npm `0.2.0` 已发布 | 仅分拣 |
-| `@cleverfengliang/math` | 初中/高中数学 | 3 | 本地候选 | 纯 2D |
-| `@cleverfengliang/physics` | 初中/高中物理 | 3 | 本地候选 | 3 件 |
-| `@cleverfengliang/tech` | 高中通用技术 | 2 | 本地候选 | 仅结构 |
-| `@cleverfengliang/chemistry` | 初中化学 | 8 | 本地候选 | 8 件 |
+| `@cleverfengliang/math` | 初中/高中数学 | 3 | npm `0.1.0` 已发布 | 纯 2D |
+| `@cleverfengliang/physics` | 初中/高中物理 | 3 | npm `0.1.0` 已发布 | 3 件 |
+| `@cleverfengliang/tech` | 高中通用技术 | 2 | npm `0.1.0` 已发布 | 仅结构 |
+| `@cleverfengliang/chemistry` | 初中化学 | 8 | npm `0.1.0` 已发布 | 8 件 |
 
 ## 快速接入
 

@@ -1,11 +1,11 @@
 ---
 name: edu-tech
-description: "Select and integrate @cleverfengliang/tech interactive senior-high general technology Web Components (structural stability/shear vs truss, and workflow critical path optimization). Currently a local candidate package in packages/tech."
+description: "Select and integrate @cleverfengliang/tech@0.1.0 interactive senior-high general technology Web Components (structural stability/shear vs truss, and workflow critical path optimization). Published on npm; source in packages/tech."
 ---
 
 # `@cleverfengliang/tech` — 高中通用技术交互组件选件与接入指南
 
-> **当前状态**：`packages/tech` 为本仓库内的**本地候选包**（尚未在公网 npm 发布）。运行依赖 `lit`/`zod`；仅 `edu-tech-structure` 内置 3D 舞台，按需可选 `three@0.180.0`；与 `@cleverfengliang/it` 和 `@cleverfengliang/math` 完全隔离。
+> **当前状态**：`@cleverfengliang/tech@0.1.0` 已发布至 npmjs.org（源码位于 `packages/tech`）。运行依赖 `lit`/`zod`；仅 `edu-tech-structure` 内置 3D 舞台，按需可选 `three@0.180.0`；与 `@cleverfengliang/it` 和 `@cleverfengliang/math` 完全隔离。
 
 ## 1. 何时使用 / 何时不用
 
@@ -16,7 +16,11 @@ description: "Select and integrate @cleverfengliang/tech interactive senior-high
 
 ## 2. 包边界与子路径
 
-- **包名（本地候选）**：`@cleverfengliang/tech`（源码位于 `packages/tech`）
+- **包名**：`@cleverfengliang/tech@0.1.0`（源码位于 `packages/tech`）
+
+```sh
+pnpm add @cleverfengliang/tech@0.1.0 three@0.180.0
+```
 - **运行依赖**：`lit@^3.3.1`、`zod@^4.6.7`
 - **可选 Peer 依赖**：`three@0.180.0`（**仅** `edu-tech-structure` 的 3D 舞台需要；`edu-tech-workflow` 为纯 2D，无 WebGL 时结构组件自动回退 2D）
 - **契约与校验**：从 `@cleverfengliang/tech/contracts` 导入 `schemas`、`validateTechInput`；内核从 `@cleverfengliang/tech/kernels` 导入。

@@ -111,7 +111,7 @@
     <div class="summary-grid">
       <div class="stat-card">
         <div class="stat-num">100%</div>
-        <div class="stat-label">总体完成率（100 / 100）</div>
+        <div class="stat-label">总体完成率（101 / 101）</div>
         <div class="bar-track"><div class="bar-fill"></div></div>
       </div>
       <div class="stat-card">
@@ -139,10 +139,10 @@
     
 
     <div class="controls">
-      <button class="filter-btn is-active" data-filter="all">全部 (100)</button>
+      <button class="filter-btn is-active" data-filter="all">全部 (101)</button>
       <button class="filter-btn" data-filter="active">进行中 (0)</button>
       <button class="filter-btn" data-filter="todo">待办 (0)</button>
-      <button class="filter-btn" data-filter="done">已完成 (100)</button>
+      <button class="filter-btn" data-filter="done">已完成 (101)</button>
       <button class="filter-btn" data-filter="blocked">阻塞 (0)</button>
       <input class="search-input" id="searchInput" type="search" placeholder="搜索编号、组件或知识点..." />
     </div>
@@ -825,7 +825,7 @@
 <section class="cluster">
   <div class="cluster-head">
     <h2>阶段 K：3D 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）</h2>
-    <span class="cluster-stat">13 / 13 完成</span>
+    <span class="cluster-stat">14 / 14 完成</span>
   </div>
   <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="home01 官网统一为 3d 科学美术馆。2026-12-23 完成。移除长廊/沙盘/三模式切换与展台弹窗，首页仅保留全屏美术馆；展品收敛为 13 项真实 3d 模型（物理 3、分拣 1、结构 1、化学 8），化学北厅以开放式展台陈列真实实验场景（懒加载 c01–c08 场景并按 9 秒进度循环驱动）；底部控制坞提供展区筛选、展品轨道、上一个/下一个与一键进入实验台，3d 点选与轨道双向同步；保留 index 全库目录与详情入口。铭牌叠加层移出 #museum-canvas 使渲染器画布唯一。定向 eslint、tsc、构建、内核与浏览器回归、打包与宿主通过；移动端 375 无横向溢出。真机触控未测。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
   <div class="task-head">
@@ -840,6 +840,13 @@
     <span class="badge badge-done">已完成</span>
   </div>
   <p class="task-text">五学科 Skill 同步与市场化。2026-12-23 完成。按 HF10 收敛后事实修正 edu-math（纯 2D）、edu-physics（3 件 3D，three 可选 peer）、edu-tech（仅结构 3D）的 3D 与依赖描述；更新 edu-it 0.2.0 已发布说明与测试计数；新增 edu-chemistry（8 件 3D 实验台、教材映射、反例索引、输入约定与安全边界）。打包 5 个技能 zip，撰写 [技能市场说明](skill-marketplace.md)，重写 README 以真实截图展示最炫酷组件。standard/skill-eval 9 项通过。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="rel03 四学科包公网发布与推送。2026-12-23 完成。新增泛化打包 [pack.mjs](../scripts/pack.mjs) 与发布前宿主冒烟 [host-smoke.mjs](../scripts/host-smoke.mjs)；修复物理包未声明 three-bvh-csg 依赖、数学包剔除未使用 core-3d 死代码。math/physics/tech/chemistry 各 0.1.0 发布至 npmjs.org，干净宿主安装+挂载零报错；skill/readme/技能说明同步为已发布并重打 zip，推送远程。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
+  <div class="task-head">
+    <span class="task-id">REL03</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">四学科包公网发布与推送。2026-12-23 完成。新增泛化打包 [pack.mjs](../scripts/pack.mjs) 与发布前宿主冒烟 [host-smoke.mjs](../scripts/host-smoke.mjs)；修复物理包未声明 three-bvh-csg 依赖、数学包剔除未使用 core-3d 死代码。math/physics/tech/chemistry 各 0.1.0 发布至 npmjs.org，干净宿主安装+挂载零报错；Skill/README/技能说明同步为已发布并重打 zip，推送远程。</p>
 </article>
 <article class="task-card status-done" data-status="done" data-search="ch03 化学标杆器材定向拖动、吸附反馈和模型精修。 阶段 k：3d 质感与交互推广（[复盘与验收清单](retrospective-3d.md)）">
   <div class="task-head">
@@ -1008,7 +1015,8 @@
 <li>2026-12-23 · HF09 边界修复完成并提交前置验证。三路子代理按包并行（tech/math/it），主线修 waveform 受控回写隐患（samples 数组误入数值 snapshot，改 viewSnapshot）与 tech-lessons 稳定夹具推力 40→10 N。内核 69 项、全量浏览器与课堂三档、打包与宿主通过；manifest 仅 encoding 加性 dots 变更。</li>
 <li>2026-12-23 · HF10 完成。用户判定多数 3D 只是 2D 换坐标系：逐件评估后移除 29 件、保留 5 件（光具座/分拣/电路/运动学/结构），理由与兼容处理见 [3d-necessity.md](3d-necessity.md)。scenes-3d 由 4605 行缩至 96 行保留 normalize 工具；knn-3d/function-3d/sampling-3d/simpson-3d/workflow-3d 删除；美术馆 10 展座改静态徽标+2D 弹窗；长廊/沙盘改保留件。保留件三处改进落地。化学 8 件调研完成（教材映射标未核验），效果图待图像服务恢复。</li>
 <li>2026-12-23 · HOME01 完成。官网首页统一为单一 3D 科学美术馆，删除 corridor.ts 与沙盘/长廊/三模式切换、展台点击弹窗及对应 CSS；展品由 15 座（含 10 静态徽标）收敛为 13 项真实 3D 模型，新增化学北厅 8 座开放式展台，复用 packages/chemistry 真实场景（Build 适配为展台 tick，9 秒进度循环，缩放 0.38）。底部玻璃控制坞：展区 tabs（全馆/物理/信息科技/通用技术/化学）、展品轨道（aria-current 选中）、上一个/下一个、进入实验台；3D 点选与轨道双向同步，进入详情返回后选中保持。Index 全库 42 件目录与详情页保留。浏览器反例（13/8 展品、化学筛选、next 选中、enter href、返回保持、375 无溢出）转绿。定向 ESLint、tsc、构建、内核与全量浏览器/课堂、打包与宿主通过；真机触控未测。</li>
-<li>2026-12-23 · SKILL01 完成。同步五学科 Skill 至最新组件与 3D 收敛状态：数学纯 2D、物理 3 件 3D、技术仅结构 3D、IT 仅分拣 3D（scenes-3d deprecated），新增 edu-chemistry 覆盖 8 项初中化学 3D 实验（含教材映射与反例索引、红磷/虚拟样品安全边界）。edu-it 头部更新为 0.2.0 已正式发布。产出 dist/skills/edu-{it,math,physics,tech,chemistry}.zip 供技能市场上传，[技能说明](skill-marketplace.md) 介绍套件能力与宿主接入流程；README 重写为图文并茂的组件展示（美术馆首页 + 化学/物理/分拣/结构真实截图）。standard 与 skill-eval 共 9 项通过；教材印次未核验、化学包未公网发布。</li></ul>
+<li>2026-12-23 · SKILL01 完成。同步五学科 Skill 至最新组件与 3D 收敛状态：数学纯 2D、物理 3 件 3D、技术仅结构 3D、IT 仅分拣 3D（scenes-3d deprecated），新增 edu-chemistry 覆盖 8 项初中化学 3D 实验（含教材映射与反例索引、红磷/虚拟样品安全边界）。edu-it 头部更新为 0.2.0 已正式发布。产出 dist/skills/edu-{it,math,physics,tech,chemistry}.zip 供技能市场上传，[技能说明](skill-marketplace.md) 介绍套件能力与宿主接入流程；README 重写为图文并茂的组件展示（美术馆首页 + 化学/物理/分拣/结构真实截图）。standard 与 skill-eval 共 9 项通过；教材印次未核验、化学包未公网发布。</li>
+<li>2026-12-23 · REL03 完成。`@cleverfengliang/math`、`physics`、`tech`、`chemistry` 各 `0.1.0` 公开发布至 npmjs.org（账号 cleverfengliang）。新增 scripts/pack.mjs（按导出入口/化学整包编译为 js+d.ts、重写导出、生成 Schema 与 manifest，化学复制数组清单）与 scripts/host-smoke.mjs（干净宿主安装 tarball 并挂载代表组件）。发布前冒烟发现并修复物理包缺 three-bvh-csg 依赖声明、数学包携带未使用 core-3d 死代码（改按导出入口编译）。四包冒烟零报错后发布；五学科 Skill/README/技能市场说明同步为已发布并重打 zip。推送远程 origin/main。</li></ul>
     </section>
   </div>
 
