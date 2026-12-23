@@ -19,12 +19,12 @@ Skill 本身不执行代码、不生成整课课件。它向宿主 AI 说明：�
 | Skill | 学科 | 组件数 | 发布状态 | 3D 范围 |
 |---|---|---|---|---|
 | `edu-it` | 信息科技 | 26 | npm 已发布 `@cleverfengliang/it@0.2.0` | 仅 `edu-sorter` 智能分拣 |
-| `edu-math` | 初中/高中数学 | 3 | 本地候选 | 纯 2D |
-| `edu-physics` | 初中/高中物理 | 3 | 本地候选 | 3 件均含 3D |
-| `edu-tech` | 高中通用技术 | 2 | 本地候选 | 仅 `edu-tech-structure` |
-| `edu-chemistry` | 初中化学 | 8 | 本地候选 | 8 件均为 3D 实验台 |
+| `edu-math` | 初中/高中数学 | 3 | npm `0.1.0` 已发布 | 纯 2D |
+| `edu-physics` | 初中/高中物理 | 3 | npm `0.1.0` 已发布 | 3 件均含 3D |
+| `edu-tech` | 高中通用技术 | 2 | npm `0.1.0` 已发布 | 仅 `edu-tech-structure` |
+| `edu-chemistry` | 初中化学 | 8 | npm `0.1.0` 已发布 | 8 件均为 3D 实验台 |
 
-> 本地候选包源码位于仓库 `packages/<学科>`，尚未公网发布；Skill 中已明确标注，避免把候选组件当作可直接安装的正式包。
+> 五学科包均已发布至 npmjs.org（`@cleverfengliang/<学科>`），源码位于仓库 `packages/<学科>`，可直接 `pnpm add` 安装。
 
 ## 核心能力
 

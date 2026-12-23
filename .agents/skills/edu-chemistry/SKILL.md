@@ -1,11 +1,11 @@
 ---
 name: edu-chemistry
-description: "Select and integrate @cleverfengliang/chemistry interactive junior-high chemistry 3D Web Components (molecular diffusion, water electrolysis 2:1, combustion conditions, mass conservation, gas preparation/collection, metal activity, acid-base neutralization with phenolphthalein, and filtration 'one-stick two-low three-lean'). All eight are draggable 3D lab benches with deterministic kernels and misconception-breaking counterexamples. Currently a local candidate package in packages/chemistry."
+description: "Select and integrate @cleverfengliang/chemistry@0.1.0 interactive junior-high chemistry 3D Web Components (molecular diffusion, water electrolysis 2:1, combustion conditions, mass conservation, gas preparation/collection, metal activity, acid-base neutralization with phenolphthalein, and filtration 'one-stick two-low three-lean'). All eight are draggable 3D lab benches with deterministic kernels and misconception-breaking counterexamples. Published on npm; source in packages/chemistry."
 ---
 
 # `@cleverfengliang/chemistry` — 初中化学 3D 交互实验组件选件与接入指南
 
-> **当前状态**：`packages/chemistry` 为本仓库内的**本地候选包**（尚未在公网 npm 发布）。8 件组件均为**真实 3D 实验台**，运行依赖 `lit`，3D 舞台需可选 `three@0.180.0` 与 WebGL2；与 `@cleverfengliang/it`、`math`、`physics`、`tech` 完全隔离。
+> **当前状态**：`@cleverfengliang/chemistry@0.1.0` 已发布至 npmjs.org（源码位于 `packages/chemistry`）。8 件组件均为**真实 3D 实验台**，运行依赖 `lit`，3D 舞台需可选 `three@0.180.0` 与 WebGL2；与 `@cleverfengliang/it`、`math`、`physics`、`tech` 完全隔离。
 
 ## 1. 何时使用 / 何时不用
 
@@ -17,7 +17,7 @@ description: "Select and integrate @cleverfengliang/chemistry interactive junior
 
 ## 2. 包边界与子路径
 
-- **包名（本地候选）**：`@cleverfengliang/chemistry`（源码位于 `packages/chemistry`，版本 `0.1.0`）
+- **包名**：`@cleverfengliang/chemistry@0.1.0`（源码位于 `packages/chemistry`）
 - **运行依赖**：`lit@^3.3.1`
 - **可选 Peer 依赖**：`three@0.180.0`（8 件均为 3D 实验台，需 WebGL2）
 - **子路径**：
@@ -86,4 +86,4 @@ document.body.append(el);
 ## 7. 验证与已知限制
 
 - 8 件实验各有专属内核反例测试（`tests/chem-c01.mjs` … `chem-c08.mjs`）与控件一致性测试，全部通过；Edge 浏览器拖动器材、课堂回归与打包/宿主验证通过。
-- 化学包尚未公网发布；教材印次与节号未核验；真实教室触控设备帧率与多点手势未作为当前验收门槛。
+- 化学包已发布 `0.1.0`；教材印次与节号未核验；真实教室触控设备帧率与多点手势未作为当前验收门槛。

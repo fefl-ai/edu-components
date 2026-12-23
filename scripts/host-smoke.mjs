@@ -1,0 +1,64 @@
+// 发布前干净宿主冒烟：node scripts/host-smoke.mjs
+// 对 math/physics/tech/chemistry 分别安装 dist tarball，挂载代表组件，确认零运行时错误。
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { resolve } from "node:path";
+import { chromium } from "playwright";
+import { createServer } from "vite";
+import assert from "node:assert/strict";
+
+const CASES = [
+  { name: "math", reg: "registerMath", tag: "edu-math-function", three: false, wait: "edu-math-function svg", json: true },
+  { name: "physics", reg: "registerPhysics", tag: "edu-phy-optics", three: true, wait: "edu-phy-optics canvas", json: true },
+  { name: "tech", reg: "registerTech", tag: "edu-tech-structure", three: true, wait: "edu-tech-structure canvas", json: true },
+  { name: "chemistry", reg: "registerChemistry", tag: "edu-chem-water-electrolysis", three: true, wait: "edu-chem-water-electrolysis canvas", json: false },
+];
+
+const browser = await chromium.launch({ channel: "msedge", args: ["--enable-unsafe-swiftshader"] });
+try {
+  for (const c of CASES) {
+    const { file } = JSON.parse(readFileSync(`dist/${c.name}-release.json`, "utf8"));
+    const root = mkdtempSync(resolve(tmpdir(), `edu-smoke-${c.name}-`));
+    const deps = { [`@cleverfengliang/${c.name}`]: "file:" + file.replaceAll("\\", "/") };
+    if (c.three) deps.three = "0.180.0";
+    writeFileSync(resolve(root, "package.json"), JSON.stringify({ name: "smoke", private: true, type: "module", dependencies: deps }));
+    try {
+      execFileSync("npm", ["install", "--ignore-scripts", "--offline"], { cwd: root, stdio: "pipe", shell: true });
+    } catch {
+      execFileSync("npm", ["install", "--ignore-scripts"], { cwd: root, stdio: "inherit", shell: true });
+    }
+    const main = c.json
+      ? `import {${c.reg}} from '@cleverfengliang/${c.name}';
+import manifest from '@cleverfengliang/${c.name}/manifest.json' with {type:'json'};
+${c.reg}();
+const ex = manifest.components.find((x) => x.tag === '${c.tag}').example;
+const el = document.createElement('${c.tag}'); el.input = ex; document.body.append(el);`
+      : `import {${c.reg}} from '@cleverfengliang/${c.name}';
+${c.reg}();
+const el = document.createElement('${c.tag}');
+el.input = {version:1,id:'x',kind:'${c.tag}',config:{mode:'interactive'},data:{}};
+document.body.append(el);`;
+    writeFileSync(resolve(root, "main.js"), main);
+    writeFileSync(resolve(root, "index.html"), '<!doctype html><body><script type="module" src="/main.js"></script></body>');
+    const server = await createServer({ root, configFile: false, server: { host: "127.0.0.1", port: 0 }, optimizeDeps: { force: true } });
+    try {
+      await server.listen();
+      const page = await browser.newPage();
+      page.setDefaultTimeout(15000);
+      const errors = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      await page.goto(server.resolvedUrls.local[0]);
+      await page.locator(c.wait).waitFor();
+      await page.waitForTimeout(800);
+      assert.deepEqual(errors, [], `${c.name} 运行时错误：${errors.join(" | ")}`);
+      await page.close();
+      console.log(`SMOKE OK ${c.name} (${c.tag})`);
+    } finally {
+      await server.close();
+    }
+  }
+} finally {
+  await browser.close();
+}
+console.log("all host smokes passed");

@@ -1,11 +1,11 @@
 ---
 name: edu-math
-description: "Select and integrate @cleverfengliang/math interactive junior/senior-high math Web Components (law of large numbers & sampling bias, Simpson's paradox, and function parameter/tangent/extrema visualization). Currently a local candidate package in packages/math."
+description: "Select and integrate @cleverfengliang/math@0.1.0 interactive junior/senior-high math Web Components (law of large numbers & sampling bias, Simpson's paradox, and function parameter/tangent/extrema visualization). Published on npm; source in packages/math."
 ---
 
 # `@cleverfengliang/math` — 初中/高中数学交互组件选件与接入指南
 
-> **当前状态**：`packages/math` 为本仓库内的**本地候选包**（尚未在公网 npm 发布），零 Three.js 依赖，与 `@cleverfengliang/it` 完全隔离。
+> **当前状态**：`@cleverfengliang/math@0.1.0` 已发布至 npmjs.org（源码位于 `packages/math`），零 Three.js 依赖，与 `@cleverfengliang/it` 完全隔离。
 
 ## 1. 何时使用 / 何时不用
 
@@ -17,7 +17,11 @@ description: "Select and integrate @cleverfengliang/math interactive junior/seni
 
 ## 2. 包边界与子路径
 
-- **包名（本地候选）**：`@cleverfengliang/math`（源码位于 `packages/math`）
+- **包名**：`@cleverfengliang/math@0.1.0`（源码位于 `packages/math`）
+
+```sh
+pnpm add @cleverfengliang/math@0.1.0
+```
 - **运行依赖**：`lit@^3.3.1`、`zod@^4.6.7`（**零 Three.js**）
 - **契约与校验**：从 `@cleverfengliang/math/contracts` 导入 `schemas`、`validateMathInput` 与 `MathComponentInput`；内核从 `@cleverfengliang/math/kernels` 导入。
 - **统一输入信封**：`{ version: 1, id, kind, config: { mode?: "interactive" | "demo" }, data, state? }`。

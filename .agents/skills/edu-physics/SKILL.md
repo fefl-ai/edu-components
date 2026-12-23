@@ -1,11 +1,11 @@
 ---
 name: edu-physics
-description: "Select and integrate @cleverfengliang/physics interactive junior/senior-high physics Web Components (kinematics x-t/v-t linkage, Ohm's law & max power circuit, and thin lens ray optics). Currently a local candidate package in packages/physics."
+description: "Select and integrate @cleverfengliang/physics@0.1.0 interactive junior/senior-high physics Web Components (kinematics x-t/v-t linkage, Ohm's law & max power circuit, and thin lens ray optics). Published on npm; source in packages/physics."
 ---
 
 # `@cleverfengliang/physics` — 初中/高中物理交互组件选件与接入指南
 
-> **当前状态**：`packages/physics` 为本仓库内的**本地候选包**（尚未在公网 npm 发布）。运行依赖 `lit`/`zod`，3 件组件均内置 3D 舞台，按需可选 `three@0.180.0`；与 `@cleverfengliang/it`、`@cleverfengliang/math`、`@cleverfengliang/tech` 完全隔离。
+> **当前状态**：`@cleverfengliang/physics@0.1.0` 已发布至 npmjs.org（源码位于 `packages/physics`）。运行依赖 `lit`/`zod`/`three-bvh-csg`，3 件组件均内置 3D 舞台，按需可选 `three@0.180.0`；与 `@cleverfengliang/it`、`@cleverfengliang/math`、`@cleverfengliang/tech` 完全隔离。
 
 ## 1. 何时使用 / 何时不用
 
@@ -16,8 +16,12 @@ description: "Select and integrate @cleverfengliang/physics interactive junior/s
 
 ## 2. 包边界与子路径
 
-- **包名（本地候选）**：`@cleverfengliang/physics`（源码位于 `packages/physics`）
-- **运行依赖**：`lit@^3.3.1`、`zod@^4.6.7`
+- **包名**：`@cleverfengliang/physics@0.1.0`（源码位于 `packages/physics`）
+- **运行依赖**：`lit@^3.3.1`、`zod@^4.6.7`、`three-bvh-csg@^0.0.19`（CSG 布尔建模）
+
+```sh
+pnpm add @cleverfengliang/physics@0.1.0 three@0.180.0
+```
 - **可选 Peer 依赖**：`three@0.180.0`（3 件组件的 3D 舞台需要；无 WebGL 时自动回退 2D，纯 2D 用法可不装）
 - **契约与校验**：从 `@cleverfengliang/physics/contracts` 导入 `schemas`、`validatePhysicsInput`；内核从 `@cleverfengliang/physics/kernels` 导入。
 
