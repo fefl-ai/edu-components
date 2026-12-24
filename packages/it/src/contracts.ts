@@ -515,6 +515,13 @@ const schemasInternal = {
       }),
     ).optional(),
   }),
+  "edu-recursion": envelope(
+    "edu-recursion",
+    z.strictObject({
+      algorithm: z.enum(["factorial", "fibonacci"]),
+      n: z.int().min(0).max(7),
+    }),
+  ),
 };
 export const schemas = schemasInternal;
 export type Kind = keyof typeof schemas;

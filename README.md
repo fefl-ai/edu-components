@@ -37,7 +37,7 @@
 | ![过滤](docs/chemistry/previews/chem-filtration-panel.png) | ![分子扩散](docs/chemistry/previews/chem-molecule-diffusion-panel.png) |
 | `edu-chem-filtration` · 任一未靠合即失败，不除已溶解食盐 | `edu-chem-molecule-diffusion` · 罩合/移开大烧杯改变变红时机 |
 
-另有燃烧条件、气体制取与收集、金属活动性、酸碱中和与酚酞共 8 项，详见 [化学 Skill](.agents/skills/edu-chemistry/SKILL.md)。
+另有燃烧条件、气体制取与收集、金属活动性、酸碱中和与酚酞等实验，完整目录以化学包清单为准。详见 [化学接入指南](.agents/skills/edu-chemistry/SKILL.md)。
 
 ### 物理 · 生活化器材 3D
 
@@ -104,7 +104,7 @@ Lit Web Components 可直接用于原生页面、Vue、React 等任意 Web 宿�
 
 ## 面向宿主 AI 与技能市场
 
-七学科已整合为一个 Skill 包 [edukit](.agents/skills/edukit/SKILL.md)：入口文件提供学科路由、统一契约与 53 个标签速查，`references/` 下按学科承载教材触发、反例索引与完整接入示例。技能市场直接上传 [release/skills/edukit.zip](release/skills/edukit.zip)，上传说明见 [技能说明](docs/skill-marketplace.md)。Skill 只负责选件与接入指引，实际安装、注册、状态维护与资源卸载由宿主完成。
+[edukit](.agents/skills/edukit/SKILL.md) 提供学科路由和统一接入流程，主动查询 npm 最新版清单、按教学目标推荐组件并默认协助在宿主安装，最终以宿主已安装包的 `manifest.json` 校验接入。组件包升级后可以继续使用同一份 Skill。技能市场可直接上传 [edukit.zip](release/skills/edukit.zip)，接入流程见 [技能说明](docs/skill-marketplace.md)。
 
 ## 展示站与开发
 

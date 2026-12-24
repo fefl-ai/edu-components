@@ -44,6 +44,9 @@ import { registerQaRules } from "./qa-rules-panel";
 export { QaRulesPanel, registerQaRules } from "./qa-rules-panel";
 import { registerLogicCpu } from "./logic-cpu-panel";
 export { LogicCpuPanel, registerLogicCpu } from "./logic-cpu-panel";
+import { registerRecursion } from "./recursion-panel";
+export { RecursionPanel, registerRecursion } from "./recursion-panel";
+export * from "./recursion";
 import { Expression } from "./expression-panel";
 export { Expression } from "./expression-panel";
 import { Signal } from "./signal-panel";
@@ -147,6 +150,7 @@ export function register2D() {
   registerSecurity();
   registerQaRules();
   registerLogicCpu();
+  registerRecursion();
   registerParameter();
   registerPlayback();
   register("edu-signal", Signal);

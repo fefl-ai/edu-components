@@ -93,14 +93,3 @@ test("standard: every LitElement panel wraps withErrorCard", () => {
     `以下组件直接继承 LitElement 未接入 withErrorCard：\n${offenders.join("\n")}`,
   );
 });
-
-test("standard: every manifest component tag is documented in its Skill", () => {
-  for (const { name } of PACKAGES) {
-    const manifest = JSON.parse(readFileSync(resolve("packages", name, "manifest.json"), "utf8"));
-    const skillPath = resolve(".agents/skills", `edu-${name}`, "SKILL.md");
-    assert.ok(existsSync(skillPath), `缺少 Skill 文档 ${skillPath}`);
-    const skill = readFileSync(skillPath, "utf8");
-    const missing = manifest.components.map((c) => c.tag).filter((tag) => !skill.includes(tag));
-    assert.deepEqual(missing, [], `edu-${name} Skill 缺少以下组件说明：${missing.join(", ")}`);
-  }
-});

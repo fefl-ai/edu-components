@@ -510,6 +510,153 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "tag": "edu-geo-seasons",
+      "example": {
+        "version": 1,
+        "id": "edu-geo-seasons-example",
+        "kind": "edu-geo-seasons",
+        "config": {
+          "mode": "demo"
+        },
+        "data": {
+          "dayOfYear": 172,
+          "latitudeDeg": 40,
+          "hour": 12,
+          "tiltMode": "earth"
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-geo-seasons"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "dayOfYear": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 364
+              },
+              "latitudeDeg": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "hour": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24
+              },
+              "tiltMode": {
+                "type": "string",
+                "enum": [
+                  "earth",
+                  "upright"
+                ]
+              }
+            },
+            "required": [
+              "dayOfYear",
+              "latitudeDeg",
+              "hour",
+              "tiltMode"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "dayOfYear": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 364
+                  },
+                  "latitudeDeg": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "hour": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 24
+                  },
+                  "tiltMode": {
+                    "type": "string",
+                    "enum": [
+                      "earth",
+                      "upright"
+                    ]
+                  }
+                },
+                "required": [
+                  "dayOfYear",
+                  "latitudeDeg",
+                  "hour",
+                  "tiltMode"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }

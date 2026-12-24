@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import {experiments,registerChemistry} from "./packages/chemistry/src/index";
 import { register2D } from "./packages/it/src/index";
+import itExamples from "./packages/it/examples.json";
 import mathExamples from "./packages/math/examples.json";
 import physicsExamples from "./packages/physics/examples.json";
 import scienceExamples from "./packages/science/examples.json";
@@ -218,6 +219,14 @@ const entries = [
     "#099268",
   ],
   [
+    "recursion",
+    "递归调用追踪",
+    "联动递归树、调用栈与返回轨迹，分清基例和子调用。",
+    "切换阶乘与斐波那契，单步观察父调用如何等待并接收返回值。",
+    "#e7f0ff",
+    "#3b5bdb",
+  ],
+  [
     "waveform",
     "波形观察器",
     "拖动游标查看采样时刻和幅值。",
@@ -370,6 +379,30 @@ const entries = [
     "#3b5bdb",
   ],
   [
+    "geo-seasons",
+    "昼夜长短与季节成因",
+    "联动太阳赤纬、地轴方向、太阳高度与南北半球昼长。",
+    "对比夏至日南北纬 40°，再切换直立地轴验证季节差消失。",
+    "#e8f4ee",
+    "#1f7a4d",
+  ],
+  [
+    "phy-wave",
+    "机械波与叠加",
+    "联动空间波形、观察点振动图与相位叠加。",
+    "拖动时间看质点不随波迁移，再切换 180° 相位差观察相消。",
+    "#e7f0ff",
+    "#3b5bdb",
+  ],
+  [
+    "phy-forces",
+    "斜面与摩擦临界",
+    "分解重力，比较静摩擦需求与最大静摩擦。",
+    "把倾角调到临界角两侧，观察摩擦从按需取值切换为 μkN。",
+    "#fff1e6",
+    "#c2560a",
+  ],
+  [
     "sci-foodweb",
     "食物网与能量流向",
     "确认捕食关系连线，追踪多条能量路径与替代食物来源。",
@@ -406,11 +439,12 @@ const RETAINED_3D_NAMES = [
   "phy-circuit",
   "phy-kinematics",
   "tech-structure",
+  "geo-graticule",
   ...Object.keys(experiments),
 ] as const;
 const RETAINED_3D = new Set<string>(RETAINED_3D_NAMES);
 /** 面板内嵌 3D 舞台的新组件（不进美术馆，画廊标记 3D 并按子路径加载）。 */
-const EMBEDDED_3D = new Set<string>(["math-blocks", "geo-contour", "geo-graticule"]);
+const EMBEDDED_3D = new Set<string>(["math-blocks", "geo-contour", "geo-graticule", "geo-seasons", "phy-forces"]);
 const retained3DEntries = RETAINED_3D_NAMES.map(
   (name) => entries.find((it) => it.name === name)!,
 );
@@ -468,7 +502,7 @@ function enforce2DDisplay(component: HTMLElement, name: string) {
 }
 
 const el = (id: string) => document.getElementById(id)!;
-el("jump-catalog").textContent = "Index (" + entries.length + ")";
+el("jump-catalog").textContent = "组件目录";
 
 function initFxCanvas() {
   const canvas = document.getElementById("fx-bg") as HTMLCanvasElement | null;
@@ -608,6 +642,10 @@ const GRADE_MAP: Record<string, string[]> = {
   "math-blocks": ["primary", "junior"],
   "geo-contour": ["junior"],
   "geo-graticule": ["junior"],
+  "geo-seasons": ["junior"],
+  "phy-wave": ["senior"],
+  "phy-forces": ["junior", "senior"],
+  "recursion": ["junior", "senior"],
   "sci-foodweb": ["primary", "junior"],
   "math-sampling": ["junior", "senior"],
   "math-simpson": ["senior"],
@@ -759,9 +797,17 @@ async function route() {
   document.querySelector("details")!.open = false;
   const isSorter3D = it.name === "sorter";
   const hasModel3D = has3D(it.name);
-  const local = it.name === "math-fraction"
-    ? { path: "/fraction", register: "registerMathFraction", example: mathExamples["edu-math-fraction"] }
-    : it.name === "phy-lever"
+  const local = it.name === "recursion"
+    ? { path: "/recursion", register: "registerRecursion", example: itExamples["edu-recursion"] }
+    : it.name === "phy-wave"
+      ? { path: "/wave", register: "registerPhysicsWave", example: physicsExamples["edu-phy-wave"] }
+      : it.name === "phy-forces"
+        ? { path: "/forces", register: "registerPhysicsForces", example: physicsExamples["edu-phy-forces"] }
+        : it.name === "geo-seasons"
+          ? { path: "/seasons", register: "registerGeographySeasons", example: geographyExamples["edu-geo-seasons"] }
+          : it.name === "math-fraction"
+            ? { path: "/fraction", register: "registerMathFraction", example: mathExamples["edu-math-fraction"] }
+            : it.name === "phy-lever"
       ? { path: "/lever", register: "registerPhysicsLever", example: physicsExamples["edu-phy-lever"] }
       : it.name === "math-transform"
         ? { path: "/transform", register: "registerMathTransform", example: mathExamples["edu-math-transform"] }
@@ -972,13 +1018,15 @@ ${JSON.stringify(input, null, 2)}`;
 }
 // 首页统一为 3D 科学美术馆：底部控制坞提供展区筛选、展品导航与实验台入口。
 type MuseumHandle = {
-  teleportZone: (z: "center" | "it" | "chemistry" | "physics" | "tech") => void;
+  teleportZone: (z: "center" | "it" | "chemistry" | "physics" | "tech" | "geography") => void;
   focusByName: (name: string) => void;
+  resetView: () => void;
+  zoomBy: (direction: 1 | -1) => void;
   dispose: () => void;
 };
 let activeMuseum: MuseumHandle | undefined;
 
-const MUSEUM_HALLS = ["physics", "it", "tech", "chemistry"] as const;
+const MUSEUM_HALLS = ["physics", "it", "tech", "chemistry", "geography"] as const;
 type Hall = (typeof MUSEUM_HALLS)[number];
 const museumCatalog = retained3DEntries;
 let currentHall: "all" | Hall = "all";
@@ -1002,9 +1050,13 @@ function visibleExhibits() {
 function updateDock() {
   const e = museumCatalog.find((x) => x.name === selectedName) ?? museumCatalog[0];
   const subject = el("dock-subject");
-  subject.textContent = SUBJECT_NAMES[e.subject] ?? e.subject;
+  subject.textContent = e.name === "phy-optics"
+    ? "物理 · 几何光学"
+    : e.name === "geo-graticule"
+      ? "地理 · 地球与经纬网"
+      : SUBJECT_NAMES[e.subject] ?? e.subject;
   subject.dataset.subject = e.subject;
-  el("dock-title").textContent = e.title;
+  el("dock-title").textContent = e.name === "phy-optics" ? "光与成像" : e.title;
   el("dock-desc").textContent = e.desc;
   el("museum-enter").setAttribute("href", "#" + e.name);
   document.body.dataset.subject = e.subject;
@@ -1021,6 +1073,8 @@ function renderRail() {
       btn.dataset.exhibit = e.name;
       btn.dataset.subject = e.subject;
       btn.setAttribute("role", "option");
+      btn.setAttribute("aria-label", e.title);
+      btn.title = e.title;
       const sel = String(e.name === selectedName);
       btn.setAttribute("aria-current", sel);
       btn.setAttribute("aria-selected", sel);
@@ -1076,6 +1130,28 @@ rail.addEventListener("click", (e) => {
 });
 el("museum-next").addEventListener("click", () => stepExhibit(1));
 el("museum-prev").addEventListener("click", () => stepExhibit(-1));
+el("museum-reset").addEventListener("click", () => {
+  currentHall = "all";
+  syncHallTabs();
+  selectedName = "phy-optics";
+  renderRail();
+  activeMuseum?.resetView();
+});
+el("museum-zoom-in").addEventListener("click", () => activeMuseum?.zoomBy(1));
+el("museum-zoom-out").addEventListener("click", () => activeMuseum?.zoomBy(-1));
+el("museum-fullscreen").addEventListener("click", async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    // Fullscreen can be denied by an embedded host; the museum remains usable inline.
+  }
+});
+document.addEventListener("fullscreenchange", () => {
+  el("museum-fullscreen").setAttribute("aria-pressed", String(!!document.fullscreenElement));
+  el("museum-fullscreen").title = document.fullscreenElement ? "退出全屏" : "全屏";
+  el("museum-fullscreen").setAttribute("aria-label", document.fullscreenElement ? "退出全屏" : "全屏");
+});
 
 async function openMuseum() {
   if (activeMuseum) return;

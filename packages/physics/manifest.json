@@ -755,6 +755,314 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "tag": "edu-phy-forces",
+      "example": {
+        "version": 1,
+        "id": "edu-phy-forces-example",
+        "kind": "edu-phy-forces",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "massKg": 4,
+          "angleDeg": 20,
+          "staticFriction": 0.5,
+          "kineticFriction": 0.3
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-phy-forces"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "massKg": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 20
+              },
+              "angleDeg": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 45
+              },
+              "staticFriction": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "kineticFriction": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "massKg",
+              "angleDeg",
+              "staticFriction",
+              "kineticFriction"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "massKg": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 20
+                  },
+                  "angleDeg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 45
+                  },
+                  "staticFriction": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "kineticFriction": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "massKg",
+                  "angleDeg",
+                  "staticFriction",
+                  "kineticFriction"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "tag": "edu-phy-wave",
+      "example": {
+        "version": 1,
+        "id": "edu-phy-wave-example",
+        "kind": "edu-phy-wave",
+        "config": {
+          "mode": "demo"
+        },
+        "data": {
+          "amplitudeCm": 4,
+          "wavelengthM": 4,
+          "frequencyHz": 1,
+          "timeS": 0,
+          "phaseDifferenceDeg": 0,
+          "superpose": false
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-phy-wave"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "amplitudeCm": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 10
+              },
+              "wavelengthM": {
+                "type": "number",
+                "minimum": 2,
+                "maximum": 10
+              },
+              "frequencyHz": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 2
+              },
+              "timeS": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 8
+              },
+              "phaseDifferenceDeg": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 360
+              },
+              "superpose": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "amplitudeCm",
+              "wavelengthM",
+              "frequencyHz",
+              "timeS",
+              "phaseDifferenceDeg",
+              "superpose"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "amplitudeCm": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 10
+                  },
+                  "wavelengthM": {
+                    "type": "number",
+                    "minimum": 2,
+                    "maximum": 10
+                  },
+                  "frequencyHz": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 2
+                  },
+                  "timeS": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 8
+                  },
+                  "phaseDifferenceDeg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 360
+                  },
+                  "superpose": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "amplitudeCm",
+                  "wavelengthM",
+                  "frequencyHz",
+                  "timeS",
+                  "phaseDifferenceDeg",
+                  "superpose"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }

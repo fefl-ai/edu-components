@@ -8,6 +8,52 @@ import {
   LEVER_PRESETS,
 } from "../packages/physics/src/kernels.ts";
 import { validatePhysicsInput } from "../packages/physics/src/contracts.ts";
+import { evaluateForces } from "../packages/physics/src/forces.ts";
+import { evaluateWave, waveDisplacement } from "../packages/physics/src/wave.ts";
+
+test("HF15 斜面静摩擦临界：静摩擦按需取值，超过临界角转为滑动摩擦", () => {
+  const base = { massKg: 4, staticFriction: 0.5, kineticFriction: 0.3 };
+  const critical = evaluateForces({ ...base, angleDeg: Math.atan(0.5) * 180 / Math.PI });
+  assert.equal(critical.regime, "static");
+  assert.ok(Math.abs(critical.frictionN - critical.downslopeN) < 1e-8);
+  assert.equal(critical.accelerationMps2, 0);
+  const sliding = evaluateForces({ ...base, angleDeg: 35 });
+  assert.equal(sliding.regime, "sliding");
+  assert.ok(sliding.accelerationMps2 > 0);
+  assert.ok(Math.abs(sliding.frictionN - base.kineticFriction * sliding.normalN) < 1e-8);
+  const doubleMass = evaluateForces({ ...base, massKg: 8, angleDeg: 35 });
+  assert.ok(Math.abs(doubleMass.accelerationMps2 - sliding.accelerationMps2) < 1e-8);
+  const flat = evaluateForces({ ...base, angleDeg: 0 });
+  assert.equal(flat.frictionN, 0);
+});
+
+test("HF15 机械波双图联动：波峰传播而质点不迁移，同相加强反相相消", () => {
+  const base = { amplitudeCm: 4, wavelengthM: 4, frequencyHz: 1, timeS: 0, phaseDifferenceDeg: 0, superpose: false };
+  const model = evaluateWave(base);
+  assert.equal(model.waveSpeedMps, 4);
+  assert.equal(model.periodS, 1);
+  const before = waveDisplacement(base, 1, 0);
+  const after = waveDisplacement(base, 1, 0.25);
+  assert.equal(before.probeXM, 1);
+  assert.equal(after.probeXM, 1);
+  assert.notEqual(before.a, after.a);
+  const inPhase = evaluateWave({ ...base, superpose: true, phaseDifferenceDeg: 0 });
+  const opposite = evaluateWave({ ...base, superpose: true, phaseDifferenceDeg: 180 });
+  assert.equal(inPhase.resultantAmplitudeCm, 8);
+  assert.ok(Math.abs(opposite.resultantAmplitudeCm) < 1e-8);
+  assert.ok(Math.abs(waveDisplacement({ ...base, superpose: true, phaseDifferenceDeg: 180 }, 2, 0.4).sum) < 1e-8);
+});
+
+test("HF15 新物理组件严格契约：合法快照通过，越界与未知字段拒收", () => {
+  const forces = { version: 1, id: "f", kind: "edu-phy-forces", config: { mode: "interactive" }, data: { massKg: 4, angleDeg: 20, staticFriction: 0.5, kineticFriction: 0.3 } };
+  assert.equal(validatePhysicsInput(forces), null);
+  assert.equal(validatePhysicsInput({ ...forces, state: { mode: "demo", frame: 2, params: forces.data } }), null);
+  assert.ok(validatePhysicsInput({ ...forces, data: { ...forces.data, kineticFriction: 0.7 } }));
+  assert.ok(validatePhysicsInput({ ...forces, data: { ...forces.data, extra: true } }));
+  const wave = { version: 1, id: "w", kind: "edu-phy-wave", config: { mode: "demo" }, data: { amplitudeCm: 4, wavelengthM: 4, frequencyHz: 1, timeS: 0, phaseDifferenceDeg: 180, superpose: true } };
+  assert.equal(validatePhysicsInput(wave), null);
+  assert.ok(validatePhysicsInput({ ...wave, data: { ...wave.data, frequencyHz: 3 } }));
+});
 
 test("PHY01 运动学三图联动：折返点 v=0 但 a≠0、位移与路程分离及越界报错", () => {
   const turn = evaluateKinematics({ v0: 8, a: -2, duration: 10, t: 4 });

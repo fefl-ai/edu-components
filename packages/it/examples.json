@@ -427,5 +427,15 @@
       "a": 1,
       "b": 1
     }
+  },
+  "edu-recursion": {
+    "version": 1,
+    "id": "edu-recursion-example",
+    "kind": "edu-recursion",
+    "config": { "mode": "demo" },
+    "data": {
+      "algorithm": "factorial",
+      "n": 4
+    }
   }
 }

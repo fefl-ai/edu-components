@@ -13,6 +13,31 @@ import {
   evaluateGraticule,
   minimalLongitudeDifference,
 } from "../packages/geography/src/graticule.ts";
+import { evaluateSeasons } from "../packages/geography/src/seasons.ts";
+
+test("HF15 昼夜季节反例：同一夏至南北半球昼长相反，直立地轴消除季节差", () => {
+  const north = evaluateSeasons({ dayOfYear: 172, latitudeDeg: 40, hour: 12, tiltMode: "earth" });
+  const south = evaluateSeasons({ dayOfYear: 172, latitudeDeg: -40, hour: 12, tiltMode: "earth" });
+  assert.ok(north.daylightHours > 14);
+  assert.ok(south.daylightHours < 10);
+  assert.ok(north.declinationDeg > 23);
+  const upright = evaluateSeasons({ dayOfYear: 172, latitudeDeg: 40, hour: 12, tiltMode: "upright" });
+  assert.equal(upright.declinationDeg, 0);
+  assert.ok(Math.abs(upright.daylightHours - 12) < 1e-8);
+});
+
+test("HF15 太阳高度与契约：小时只改时角，越界和未知字段结构化拒收", () => {
+  const noon = evaluateSeasons({ dayOfYear: 80, latitudeDeg: 0, hour: 12, tiltMode: "earth" });
+  const midnight = evaluateSeasons({ dayOfYear: 80, latitudeDeg: 0, hour: 0, tiltMode: "earth" });
+  assert.ok(Math.abs(noon.solarAltitudeDeg - 90) < 0.1);
+  assert.ok(midnight.solarAltitudeDeg < -80);
+  assert.equal(noon.declinationDeg, midnight.declinationDeg);
+  const input = { version: 1, id: "s", kind: "edu-geo-seasons", config: { mode: "interactive" }, data: { dayOfYear: 172, latitudeDeg: 40, hour: 12, tiltMode: "earth" } };
+  assert.equal(validateGeographyInput(input), null);
+  assert.equal(validateGeographyInput({ ...input, state: { mode: "demo", frame: 2, params: input.data } }), null);
+  assert.ok(validateGeographyInput({ ...input, data: { ...input.data, dayOfYear: 365 } }));
+  assert.ok(validateGeographyInput({ ...input, data: { ...input.data, distance: 1 } }));
+});
 
 const contourHills = [
   { centerX: 7.5, centerY: 11.5, peakHeightM: 880, width: 4.3 },
@@ -328,7 +353,7 @@ test("GEO08 经纬网内核直调：越界参数抛出结构化 GraticuleInputEr
   );
 });
 
-test("GEO09 地理包最小示例：两件 examples.json 输入均通过对应严格契约", () => {
+test("GEO09 地理包最小示例：三件 examples.json 输入均通过对应严格契约", () => {
   const examples = JSON.parse(
     readFileSync(
       new URL("../packages/geography/examples.json", import.meta.url),
@@ -338,6 +363,7 @@ test("GEO09 地理包最小示例：两件 examples.json 输入均通过对应�
   assert.deepEqual(Object.keys(examples).sort(), [
     "edu-geo-contour",
     "edu-geo-graticule",
+    "edu-geo-seasons",
   ]);
   for (const [kind, input] of Object.entries(examples)) {
     assert.equal(validateGeographyInput(input, kind), null, `${kind} 示例无效`);

@@ -214,6 +214,20 @@ export function art(id: string) {
       rect(112, 42, 60, 28, "译码") +
       rect(184, 42, 60, 28, "执行") +
       rect(86, 84, 108, 28, "1+1 → S=0 C=1");
+  if (id === "recursion")
+    drawing =
+      line("M68 40L38 74M68 40L98 74M38 74L24 104M38 74L54 104") +
+      rect(46, 22, 46, 28, "f(3)") +
+      rect(16, 66, 46, 28, "f(2)") +
+      rect(76, 66, 46, 28, "f(1)") +
+      rect(16, 100, 46, 24, "f(0)") +
+      `<path d="M176 104h72V82h-72V60h72V38h-72" fill="none" stroke="currentColor" stroke-width="3" opacity=".45"/>`;
+  if (id === "phy-wave")
+    drawing =
+      line("M24 76H256M24 28V124").replace('stroke-width="2.3"', 'stroke-width="1.2" opacity=".35"') +
+      line("M" + seq(113, i => `${24 + i * 2},${(76 - 34 * Math.sin(i / 9)).toFixed(2)} `)) +
+      line("M" + seq(113, i => `${24 + i * 2},${(76 + 34 * Math.sin(i / 9)).toFixed(2)} `)).replace("currentColor", "#f59e0b") +
+      seq(7, i => dot(36 + i * 34, 76 - 34 * Math.sin((36 + i * 34 - 24) / 18), 4));
   if (id === "sorter")
     drawing =
       `<path d="M32 82l146-51 69 32-146 54Z" fill="#516782"/><path d="M32 82v14l69 35v-14Z" fill="#6d89a4"/><path d="M101 117l146-54v14l-146 54Z" fill="#253f62"/>${seq(10, (i) => line(`M${42 + 14 * i} ${79 - 4.9 * i}l59 30`).replace("currentColor", "#a9c3d1"))}<path d="M86 65l26-10 25 12-26 10Z" fill="#ffd483"/><path d="M86 65v25l25 12V77Z" fill="#faac45"/><path d="M111 77v25l26-10V67Z" fill="#df7726"/><path d="M145 46V17l58 28v59" fill="none" stroke="#187f85" stroke-width="12"/><path d="M140 13l64 31" stroke="#53c9bc" stroke-width="8"/>` +
@@ -272,6 +286,18 @@ export function art(id: string) {
       `<ellipse cx="140" cy="72" rx="20" ry="50" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".5"/>` +
       line("M90 72H190").replace('stroke-width="2.3"', 'stroke-width="1.3" opacity=".5"') +
       dot(176, 50, 5).replace("currentColor", "#f59e0b");
+  if (id === "geo-seasons")
+    drawing =
+      `<ellipse cx="140" cy="74" rx="102" ry="42" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity=".45"/>` +
+      dot(140, 74, 16).replace("currentColor", "#f5b84b") +
+      `<circle cx="220" cy="50" r="17" fill="currentColor" opacity=".72"/><path d="M220 28v44" stroke="white" stroke-width="2" transform="rotate(-23 220 50)"/>` +
+      line("M140 74L220 50").replace("currentColor", "#f5b84b");
+  if (id === "phy-forces")
+    drawing =
+      `<path d="M34 116H246L34 46Z" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="2"/>` +
+      `<g transform="rotate(20 128 82)"><rect x="102" y="60" width="54" height="36" rx="6" fill="currentColor"/></g>` +
+      line("M128 74V24M128 74L180 94M128 74L92 108").replace("currentColor", "#f59e0b") +
+      dot(128, 74, 4);
   if (id === "sci-foodweb")
     drawing =
       dot(60, 100, 7) + dot(60, 44, 7) + dot(140, 72, 7) + dot(216, 50, 7) + dot(216, 96, 7) +

@@ -74,9 +74,17 @@ const graticuleData = z.strictObject({
   gridStepDeg: z.union([z.literal(15), z.literal(30)]).optional(),
 });
 
+const seasonsData = z.strictObject({
+  dayOfYear: z.int().min(0).max(364),
+  latitudeDeg: finiteNumber.min(-90).max(90),
+  hour: finiteNumber.min(0).max(24),
+  tiltMode: z.enum(["earth", "upright"]),
+});
+
 export const schemas = {
   "edu-geo-contour": envelope("edu-geo-contour", contourData),
   "edu-geo-graticule": envelope("edu-geo-graticule", graticuleData),
+  "edu-geo-seasons": envelope("edu-geo-seasons", seasonsData),
 };
 
 export type GeographyKind = keyof typeof schemas;

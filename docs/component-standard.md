@@ -1,7 +1,5 @@
 # 组件扩展标准（面向 AI 的组件库）
 
-工作区已注册但尚未发布的标签，在对应学科 SKILL.md 末尾以 `<!-- workspace-only edu-实际标签 -->` 和 `<!-- end-workspace-only -->` 单独包住说明。构建公开 Skill 时剔除该段，检查标签属于 manifest 且没有进入公开入口和参考页。发布后移除标记，更新公开版本号、选件表与接入示例。
-
 本标准用于约束所有后续新增组件与学科包，避免再次出现跨包样式复制、主题不全、报错笼统、缺少机器可读契约、播放逻辑各自实现等问题。
 
 **所有约束均由 `tests/standard.mjs` 自动检查（已接入 `pnpm test` 与 `pnpm verify`）。**
@@ -52,12 +50,12 @@
   - `math`、`physics`、`tech` 及后续新包裸计时器上限为 **0**。
   - `packages/it/src` 存量基线为 **21**，随重构逐步迁出。
 
-## 6. Skill 同步（AI 的产品界面）
+## 6. Skill 与组件目录
 
-- `manifest.json` 中列出的每个组件 tag，都必须在对应的 `.agents/skills/edu-<pkg>/SKILL.md` 中出现，并说明适用知识点、关键约束与用法。
-- Skill 中应明确提示 AI：
-  - 可直接读取 `manifest.json` 获取 `tag` / `schema` / `example`；
-  - 集成自检时检查 `[data-edu-error]` 与控制台 `console.warn`，据此按 `hint` 自修正。
+- 宿主已安装包的 `manifest.json` 是接入所用的组件目录。Skill 可以先读取 npm 最新发布包的清单做选件，再安装并复查宿主清单。新增组件时完善包内清单和示例，Skill 无需逐项登记、升版或重新打包。
+- 通用清单提供 `tag / schema / example`。化学清单提供 `kind / controls` 和实验标题、问题。
+- 教材映射与反例行为由组件规格和测试维护。Skill 更新集中在学科路由、清单格式或宿主接入契约变化时。
+- 验证工作区候选组件时显式安装候选包，公开宿主仍按其已安装版本发现组件。
 
 ---
 
@@ -67,5 +65,4 @@
 2. `contracts.ts` 增加严格 schema，校验器复用 `core-errors.ts`。
 3. 组件继承 `withErrorCard(LitElement)`（或 `Panel`），样式只引 `--_edu-*`，播放使用 `PlaybackController`。
 4. `examples.json` 添加最小合法示例，运行 `node --experimental-strip-types scripts/build-manifest.mjs`。
-5. 在 `.agents/skills/edu-<pkg>/SKILL.md` 补充选型、约束与示例。
-6. 同步更新 `docs/progress.md`，运行 `pnpm verify -- <改动文件>`（自动包含 `tests/standard.mjs`）。
+5. 同步更新 `docs/progress.md`，运行 `pnpm verify -- <改动文件>`（自动包含 `tests/standard.mjs`）。

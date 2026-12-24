@@ -1,205 +1,52 @@
 ---
 name: edukit
-description: "EduKit K-12 interactive science Web Components for host AI. Covers seven subjects published on npm (53 tags): Information Technology (@cleverfengliang/it@0.2.0, 28 tags incl. 3D sorter), Math (@cleverfengliang/math@0.2.0, 6 tags incl. 3D blocks), Physics (@cleverfengliang/physics@0.2.0, 5 tags, 3 with 3D), General Technology (@cleverfengliang/tech@0.1.0, 2 tags, 3D structure), Chemistry (@cleverfengliang/chemistry@0.1.1, 8 draggable 3D lab benches), Science (@cleverfengliang/science@0.1.0, 2 primary-school 2D tags), and Geography (@cleverfengliang/geography@0.1.0, 2 junior-high 3D tags). Use when selecting, installing, or integrating interactive teaching components for Chinese K-12 curriculum topics. Components are deterministic, schema-validated, counterexample-driven, and themeable."
+description: Discover and integrate EduKit interactive 2D and 3D Web Components for K-12 teaching. Use when selecting components for classroom demonstrations, experiments, or interactive exercises, when wiring EduKit components into a web host, or when building a custom 3D teaching component after checking available packages.
 ---
 
-# EduKit · K-12 七学科交互组件选件与接入指南
+# EduKit 选件与接入
 
-EduKit 是一套面向中小学的七学科交互教学 Web Components（信息科技、数学、物理、通用技术、化学、小学科学、初中地理），全部已发布至 npmjs.org，可直接安装。本 Skill 负责选件路由、依赖边界、统一输入契约与全量标签速查；各学科的教材触发、反例索引与完整接入示例见 `references/<学科>.md`。
+## 主动发现并推荐组件
 
-## 1. 学科路由
+1. 从用户的学科、学段、概念、教学活动和 2D／3D 需求确定候选学科。跨学科时可并行查看相关包。
+2. 主动运行 `node "<Skill目录>/scripts/catalog.mjs" <学科代号> --latest`。该模式用 npm 和 tar 读取公开 registry 的 `latest` 包，返回确切版本、组件清单、导出入口和 peer 依赖。发现过程在临时目录读取包，不向宿主安装。失败时可运行不带 `--latest` 的命令读取宿主已安装包，并说明只能依据本地版本推荐。
+3. 用清单中的标签、Schema、示例及同版本包文档判断适配性。按教学目标推荐最贴合的组件，向用户说明标签、包版本、对应的教学活动和必要依赖。如果多个方案都合适，给出首选及有实际差异的备选；找不到匹配项时说明缺口。以已查证内容为准，避免猜测标签、交互能力和参数。
+4. 静态展示代码片段交由宿主渲染。任意用户 Python 脚本或其他可执行脚本不属于组件输入。
 
-| 学科 | 包与版本 | 标签数 | 3D 范围 | 详细参考（按需加载） |
-|---|---|---|---|---|
-| 信息科技 | `@cleverfengliang/it@0.2.0` | 28 | 仅 `edu-sorter` | [references/it.md](references/it.md) |
-| 数学 | `@cleverfengliang/math@0.2.0` | 6 | 仅 `edu-math-blocks` 含 3D，其余纯 2D | [references/math.md](references/math.md) |
-| 物理 | `@cleverfengliang/physics@0.2.0` | 5 | 运动学/电路/透镜 3 件含 3D，杠杆/浮力纯 2D | [references/physics.md](references/physics.md) |
-| 通用技术 | `@cleverfengliang/tech@0.1.0` | 2 | 仅 `edu-tech-structure` | [references/tech.md](references/tech.md) |
-| 化学 | `@cleverfengliang/chemistry@0.1.1` | 8 | 8 件均为 3D 实验台 | [references/chemistry.md](references/chemistry.md) |
-| 科学（小学） | `@cleverfengliang/science@0.1.0` | 2 | 纯 2D | [references/science.md](references/science.md) |
-| 地理（初中） | `@cleverfengliang/geography@0.1.0` | 2 | 3D 地形与地球，three 可选 | [references/geography.md](references/geography.md) |
+| 学科 | 代号 | 根入口注册 |
+|---|---|---|
+| 信息科技 | `it` | `register2D()`，3D 按包导出单独注册 |
+| 数学 | `math` | `registerMath()` |
+| 物理 | `physics` | `registerPhysics()` |
+| 通用技术 | `tech` | `registerTech()` |
+| 化学 | `chemistry` | `registerChemistry()` |
+| 小学科学 | `science` | `registerScience()` |
+| 地理 | `geography` | `registerGeography()` |
 
-先按下表或第 4 节速查选定标签，再只加载对应学科的 reference 获取教材触发、反例与示例。
+### 清单格式
 
-## 2. 安装与依赖边界
+- 通用格式读取 `components[]` 的 `tag`、`schema`、`example`。复制 `example` 后按 Schema 改参。
+- 化学数组格式读取 `kind`、`title`、`question`、`controls`。以 `kind` 作为标签，用每个控件的 `key` 和 `value` 构造 `data` 的默认值，修改时遵守控件取值范围及选项。脚本会生成通用形状的 `tag` 和 `example`，并保留控件约束。
 
-所有包运行依赖 `lit@^3.3.1`；信息科技/数学/物理/通用技术/科学/地理还需要 `zod@^4.6.7`（用于输入校验与结构化报错）。物理包额外依赖 `three-bvh-csg@^0.0.19`。3D 组件需要可选 peer `three@0.180.0` 与 WebGL2。
+## 默认协助安装
 
-```sh
-# 信息科技（2D 组件不安装 Three.js）
-pnpm add @cleverfengliang/it@0.2.0
-pnpm add @cleverfengliang/it@0.2.0 three@0.180.0   # 需要 edu-sorter
+1. 有可写的目标宿主且用户需要使用组件时，推荐首选后默认在该项目里执行安装。用户只要清单、明确要求跳过安装或没有目标宿主时，提供准确的安装命令。根据宿主锁文件和 `packageManager` 使用对应的 npm、pnpm、Yarn 或 Bun；在 monorepo 中定位实际消费组件的子项目。
+2. 已安装版本具备所选组件和所需功能时直接复用。缺包或确实需要新版能力时，安装刚查验的准确版本，例如 `pnpm add @cleverfengliang/<学科代号>@<已查验版本>`。由包管理器解析普通依赖，核对必需 peer；仅在所选组件需要可选 peer 时补装兼容版本（例如 3D 入口需要的 Three.js）。已有兼容 peer 可复用，遇到版本冲突时查找兼容组合并说明影响。
+3. 安装后重新读取宿主清单，核对所选标签、版本和导出入口，随后验证可构建或挂载。公开查询结果用于推荐，实际接入以宿主安装结果为准。
 
-# 数学（积木三视图需 three，其余 5 件纯 2D）
-pnpm add @cleverfengliang/math@0.2.0
-pnpm add @cleverfengliang/math@0.2.0 three@0.180.0   # 需要 edu-math-blocks
+## 注册和接线
 
-# 物理 / 通用技术
-pnpm add @cleverfengliang/physics@0.2.0 three@0.180.0
-pnpm add @cleverfengliang/tech@0.1.0 three@0.180.0
+1. 依据已安装版本的包导出和示例调用注册函数。单组件入口以该包的 `exports` 为准。使用 3D 时核对包声明的 Three.js peer 版本、场景入口和 WebGL2 要求，并按组件支持的行为验证降级。纯 2D 优先通过无需 Three.js 的入口注册。
+2. 用清单中的 `tag` 创建元素，挂载前赋值 `el.input`。输入为 `{ version: 1, id, kind, config, data, state? }`，`id` 在宿主内唯一，`kind` 与标签一致。根据 Schema 选择交互、演示或受支持的漫游模式。
+3. 先监听事件，再挂载。组件自维护状态时通过 `edu:change` 读取快照。受控模式由宿主提供 `state`，收到 `edu:intent` 后校验并以新对象回写。跨组件组合使用稳定 ID 对齐快照。
+4. 用包导出的契约校验器（如有）或清单约束预检。收到 `edu:error` 时检查结构化详情与可见错误卡 `[data-edu-error]`，依据 `path`、`expected` 和 `hint` 修正后再提交。
+5. 按组件支持的主题选择 `dark`、`light` 或 `projector`，课堂投影按需加 `data-classroom`，保留减弱动态效果偏好。卸载时调用 `dispose?.()`、移除 DOM 并清理宿主监听。
 
-# 化学（8 件全为 3D 实验台）
-pnpm add @cleverfengliang/chemistry@0.1.1 three@0.180.0
 
-# 小学科学（纯 2D，零 Three.js）
-pnpm add @cleverfengliang/science@0.1.0
+## 现有组件无法覆盖时，自定义 3D 组件
 
-# 初中地理（3D 地形与地球）
-pnpm add @cleverfengliang/geography@0.1.0 three@0.180.0
-```
+用户希望直接实现 3D 且现有发布组件无法覆盖时，说明清单中的具体缺口（如缺少所需机构、状态或反例），然后在目标项目中进入自定义实现流程。先找环境已加载的 `3dviz-pro-max` 或项目内的 `.agents/skills/3dviz-pro-max/SKILL.md`。公开 Skill 的使用者没有本地副本时，读取项目锁定版本的 [3dviz-pro-max 指南](https://raw.githubusercontent.com/viettranx/3dviz-pro-max/d077e0e68915c25be8e71d74684d3144fd1c2aca/skills/3dviz-pro-max/SKILL.md)，按需读取同目录相对引用，先弄清所选脚本的作用和运行条件。若暂时无法访问，说明外部指南未加载，仍可依照下面的交付步骤推进。
 
-- 3D 组件在无 WebGL2 时自动优雅回退 2D（化学实验台给出可见降级提示）。
-- 纯 2D 用法（如仅数学，或信息科技不含 `edu-sorter`）依赖树不含 `three`。
-- 化学包清单为数组格式，其余六包为 `{manifestVersion, package, version, components:[{tag, example, schema}]}`；接入前读取包内 `manifest.json`，优先基于 `example`（化学用 `controls[].value`）改参。
-
-## 3. 统一契约
-
-- **输入信封**：`{ version: 1, id, kind, config, data, state? }`。`kind` 必须等于组件标签，如 `edu-chem-water-electrolysis`。
-- **模式**：`config.mode` 支持 `"interactive" | "demo"`；`edu-sorter` 额外支持 `"roam"`。
-- **事件**：未传 `state` 时组件自维护状态并派发 `edu:change`；传入 `state` 进入宿主受控模式，操作先派发 `edu:intent`，宿主确认回写后提交。
-- **非法输入**：组件在 Shadow DOM 顶部渲染可见错误卡 `[role="alert"][data-edu-error]`，同时派发 `edu:error`（含 `code / path / message / expected / received / hint`）并 `console.warn`；按 `hint` 修正后重试，上一有效状态保留。
-- **卸载**：调用组件 `dispose()` 并移除 DOM，释放监听与 WebGL 资源；`edu-sorter` 最多同时运行 2 个并发 WebGL 实例。
-- **主题与课堂**：`theme="dark" | "light" | "projector"` 三档（化学实验台为暗色实验台默认主题）；宿主元素加 `data-classroom` 启用投影大字号与 44px 按钮；遵守 `prefers-reduced-motion`。不要在宿主侧覆写内部样式；3D 主题刷新对 `edu-sorter` 调用 `refreshTheme?.()`。
-- **校验入口**：信息科技 `validateInput`（`@cleverfengliang/it/contracts`）、数学 `validateMathInput`、物理 `validatePhysicsInput`、通用技术 `validateTechInput`、科学 `validateScienceInput`、地理 `validateGeographyInput`，均可从对应包的 `/contracts` 子路径导入 `schemas` 与类型；化学无 `/contracts`，通过 `manifest.json` 的 `controls` 约束参数。
-
-## 4. 全量组件速查
-
-### 信息科技（28，`@cleverfengliang/it`）
-
-| 标签 | 用途 |
-|---|---|
-| `edu-signal` | 采样率/量化位数/混叠折叠与周期重建 |
-| `edu-waveform` | 单通道等间隔采样波形与游标步进 |
-| `edu-parameter` | 独立受控参数滑块/步进 |
-| `edu-playback` | 独立时间轴播放/暂停/步进/重播 |
-| `edu-expression` | 受限表达式树、求值顺序、类型错误 |
-| `edu-branch` | 单/多分支、阈值等号边界、`and/or` 短路 |
-| `edu-loop` | `for` 嵌套、`break/continue`、`while` 上限保护 |
-| `edu-sorter` | **3D** 传送带+机械臂运动学，光电延迟与漏抓 |
-| `edu-scatter` | 可刷选散点（键盘步进、`Esc` 恢复） |
-| `edu-record-table` | 稳定 ID 记录表，与散点双向定位 |
-| `edu-linked-analysis` | 筛选/矩形刷选、线性对数尺度、聚合回查 |
-| `edu-clustering` | 确定性 K-Means、空簇处理、可回退编辑 |
-| `edu-association` | 支持度/置信度分母追溯（相关≠因果） |
-| `edu-knn` | K 近邻边界、平票规则、训练集偏见 |
-| `edu-cleaning` | 缺失填充、去重溯源、前导零、脱敏导出 |
-| `edu-stream-sampling` | 数据流窗口积压、均匀 vs 偏置采样 |
-| `edu-pathfinding` | 边权编辑、松弛步骤、Dijkstra 最短路 |
-| `edu-sequence` | 顺序执行、输入消费、拼接 vs 相加、回退 |
-| `edu-flowchart` | 流程图连接、缺分支定位、执行与上限保护 |
-| `edu-encoding` | UTF-8 字节边界、1-bit 点阵与位图字节 |
-| `edu-binary` | 8421 位权、进制同步、奇偶校验与双位漏检 |
-| `edu-sort-search` | 冒泡/选择/插入排序与顺序/二分查找比较次数 |
-| `edu-structures` | 栈/队列边界、链表断链反例、二叉树遍历 |
-| `edu-network` | DNS、子网判断、MTU 分片、TTL 丢包 |
-| `edu-control-loop` | 开环 vs 闭环、采样、滞回防抖 |
-| `edu-security` | 密码强度、凯撒/非对称加密、摘要雪崩验签 |
-| `edu-qa-rules` | 规则匹配追踪、证据高亮、反例失效拒答 |
-| `edu-logic-cpu` | 逻辑门、半加器进位、取指-译码-执行 |
-
-### 数学（6，`@cleverfengliang/math`，积木含 3D 其余纯 2D）
-
-| 标签 | 用途 |
-|---|---|
-| `edu-math-sampling` | 大数定律：均匀收敛 vs 偏置抽样持续偏离 |
-| `edu-math-simpson` | 辛普森悖论：分组均胜出合并反转 |
-| `edu-math-function` | 二次/正弦函数参数、解析导数切线与极值驻点 |
-| `edu-math-fraction` | 分数等值与分数单位；分母越大单位越小（1/3 > 1/4） |
-| `edu-math-transform` | 方格旋转平移与对应顶点；同角不同中心像不同、面积守恒 |
-| `edu-math-blocks` | **3D** 积木三视图；相同正视图可对应不同深度搭法 |
-
-### 物理（5，`@cleverfengliang/physics`，3 件含 3D，杠杆/浮力纯 2D）
-
-| 标签 | 用途 |
-|---|---|
-| `edu-phy-kinematics` | x-t/v-t 联动；折返点 v=0 但 a≠0；位移与路程 |
-| `edu-phy-circuit` | 闭合电路/串并联；R=r 最大输出功率 |
-| `edu-phy-optics` | 凸透镜成像光路；半透遮挡亮度减半；u=f 不成像 |
-| `edu-phy-lever` | 杠杆力矩平衡；同力不同臂不平衡 |
-| `edu-phy-buoyancy` | 阿基米德浮力；完全浸没后下沉浮力不变 |
-
-### 通用技术（2，`@cleverfengliang/tech`，仅结构含 3D）
-
-| 标签 | 用途 |
-|---|---|
-| `edu-tech-structure` | 四边形剪切变形 vs 三角形桁架；临界角倾倒 |
-| `edu-tech-workflow` | 拓扑排序与关键路径 CPM；非关键工序工期不变 |
-
-### 化学（8，`@cleverfengliang/chemistry`，均为 3D 实验台）
-
-| 标签 | 用途 |
-|---|---|
-| `edu-chem-molecule-diffusion` | 氨水与酚酞扩散；罩合/移开、升温与距离 |
-| `edu-chem-water-electrolysis` | 电解水；氢氧≈2:1；断电/断线不产气、极性反转 |
-| `edu-chem-combustion-conditions` | 燃烧三条件；缺氧气或温度不足不燃烧 |
-| `edu-chem-mass-conservation` | 托盘天平密闭质量守恒；敞口逸出示数下降 |
-| `edu-chem-gas-preparation` | 氧气/二氧化碳制取收集；药品/收集法/装置连接 |
-| `edu-chem-metal-activity` | 金属与酸/盐溶液；铜不产氢、铁析铜 |
-| `edu-chem-neutralization-indicator` | 酚酞中和；无色≠中性（酸过量仍无色） |
-| `edu-chem-filtration` | 过滤一贴二低三靠；不除已溶解食盐 |
-
-### 科学（2，`@cleverfengliang/science`，小学，纯 2D）
-
-| 标签 | 用途 |
-|---|---|
-| `edu-sci-heat` | 热传递与热平衡；升温快不等于最终温度高 |
-| `edu-sci-foodweb` | 食物网能量路径；移除一条路径仍有替代来源 |
-
-### 地理（2，`@cleverfengliang/geography`，初中，均含 3D）
-
-| 标签 | 用途 |
-|---|---|
-| `edu-geo-contour` | 等高线与地形剖面；改变等高距真实坡度不变 |
-| `edu-geo-graticule` | 经纬网定位；179°E 到 179°W 最小经度差 2° |
-
-## 5. 选件硬规则
-
-- **适用**：需要可复算内核、参数与现象同帧联动、反例演示或生活化 3D 器材的教学与实验宿主页面。
-- **静态展示代码片段**时使用宿主原生代码块，不要强行挂载执行追踪组件。
-- 需要**任意用户 Python 脚本**执行时，不要选用受限求值/轨迹消费组件（`edu-expression` / `edu-branch` / `edu-loop` / `edu-sequence` / `edu-flowchart`）。
-- 无匹配组件时**不得虚构自定义标签名**。
-- 需要任意符号计算（CAS）、自由几何作图、自由化学仪器搭建或真实危险药剂取用时，应改用专用平台。
-- **安全边界**：化学燃烧实验使用红磷或虚拟低燃点样品，不呈现真实白磷、不模拟危险药剂取用；3D 分拣为教学运动学示意，不用于实际控制。
-- **教材映射**：章节与印次映射以各学科 reference 为准，部分标注“未核验”，实施前按实际教材复核。
-
-## 6. 最小接入示例
-
-```ts
-// 信息科技 2D
-import { registerBinary } from "@cleverfengliang/it/binary";
-import { validateInput } from "@cleverfengliang/it/contracts";
-registerBinary();
-const payload = { version: 1, id: "demo", kind: "edu-binary", config: { mode: "interactive" }, data: { bits: [0,1,0,0,0,0,0,1] } };
-const err = validateInput(payload, "edu-binary");
-if (err) throw new Error(`${err.path}: ${err.message}`);
-const el = document.createElement("edu-binary");
-el.input = payload;
-document.body.append(el);
-
-// 化学 3D（一次注册全部 8 件）
-import { registerChemistry } from "@cleverfengliang/chemistry";
-registerChemistry();
-const bench = document.createElement("edu-chem-water-electrolysis");
-bench.input = { version: 1, id: "demo-elec", kind: "edu-chem-water-electrolysis", config: { mode: "interactive" }, data: {} };
-bench.addEventListener("edu:error", (e) => console.warn((e as CustomEvent).detail));
-document.body.append(bench);
-// 卸载：el.dispose?.(); el.remove();
-```
-
-各包注册入口：`@cleverfengliang/it`（`register2D()`）、`/sorter`（`register3D()`），`@cleverfengliang/math`（`registerMath()`）、`@cleverfengliang/physics`（`registerPhysics()`）、`@cleverfengliang/tech`（`registerTech()`）、`@cleverfengliang/chemistry`（`registerChemistry()`）、`@cleverfengliang/science`（`registerScience()`）、`@cleverfengliang/geography`（`registerGeography()`）。完整示例与子路径见各 reference。
-
-## 7. 分学科详细参考
-
-- [references/it.md](references/it.md)：信息科技 28 件目录、教材触发、反例关键词与接入示例。
-- [references/math.md](references/math.md)：数学 6 件（积木含 3D）目录、反例与离线打包。
-- [references/physics.md](references/physics.md)：物理 5 件（3 件 3D 舞台、杠杆/浮力 2D）、依赖边界与反例。
-- [references/tech.md](references/tech.md)：通用技术 2 件（仅结构 3D）目录与反例。
-- [references/chemistry.md](references/chemistry.md)：化学 8 件 3D 实验台、安全边界与输入约定。
-- [references/science.md](references/science.md)：小学科学 2 件（热传递、食物网）目录与反例。
-- [references/geography.md](references/geography.md)：初中地理 2 件（等高线剖面、经纬网）3D 舞台与反例。
-
-## 8. 验证与已知限制
-
-- 组件经内核/契约/标准/评测与 Edge 浏览器回归验证；七包均已通过干净宿主安装与挂载冒烟。
-- 当前发布基线为常规桌面浏览器；物理触控屏多点手势与低端核显长时性能未作为发布门槛。
-- 表达式/分支/循环/流程图/问答使用受限模型，不执行任意用户脚本。
+1. **定义教学目标和可验收行为**。明确学生要观察、操作或解释什么，列出关键状态、极端值和一个可复现的误区反例。核对科学依据，明确哪些现象是示意、哪些由可复算模型得出。
+2. **先验证代表性器材**。按 3dviz-pro-max 核对轮廓、比例、零件关系、材质和观看距离。优先把最重要的器材做出可检查的首视图，结合全景和近景调整构图、灯光与材质，再扩展其余部分。沿用目标项目的渲染栈，按需选用 Three.js 程序化几何、Blender 资产或可合法使用的外部模型。
+3. **用同一状态驱动交互和画面**。保持控件、读数、部件运动和镜头反馈一致。实现交互和演示模式，按需加入漫游、重置及可用的 WebGL 降级。接入 EduKit 组件库时，按项目契约提供输入校验、受控事件、结构化错误、最小示例与 manifest，并在卸载时释放动画、事件与 GPU 资源。
+4. **验收实际运行结果**。在桌面和目标展示尺寸检查全景、近景、关键交互、极端状态、反例、重置和重复挂卸，确认遮挡、接触关系和读数正确。运行项目构建和测试，交付可运行组件、预览及已观察到的验证结果。

@@ -3,6 +3,14 @@ import { test } from "node:test";
 import { schemas, validateInput } from "../packages/it/src/contracts.ts";
 
 const samples = {
+  "edu-recursion": {
+    data: { algorithm: "factorial", n: 4 },
+    snapshot: {
+      frame: 3,
+      mode: "demo",
+      params: { algorithm: "factorial", n: 4 },
+    },
+  },
   "edu-signal": {
     data: {},
     snapshot: {
@@ -372,7 +380,9 @@ test("QA01 every component has a strict input envelope", () => {
                                               ? "state.params.query"
                                               : kind === "edu-logic-cpu"
                                                 ? "state.params.tab"
-                                                : undefined,
+                                                : kind === "edu-recursion"
+                                                  ? "state.params.algorithm"
+                                                  : undefined,
     );
     assert.equal(
       validateInput({ ...input, state: sample.snapshot }),
