@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 
 export const CORE_DIR = "packages/core/src";
-export const TARGET_PACKAGES = ["it", "math", "physics", "tech", "science"];
+export const TARGET_PACKAGES = ["it", "math", "physics", "tech", "science", "geography"];
 export const HEADER =
   "// ⚠️ 由 scripts/sync-core.mjs 从 packages/core/src 生成，请勿手改；修改源文件后运行 node scripts/sync-core.mjs\n";
 

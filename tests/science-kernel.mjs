@@ -12,6 +12,15 @@ import {
   temperatureAt,
   temperatureDifferenceAt,
 } from "../packages/science/src/kernels.ts";
+import {
+  FOODWEB_LIMITS,
+  FoodwebInputError,
+  changeAfterRemovingEdge,
+  changeAfterRemovingSpecies,
+  enumerateFoodwebPaths,
+  evaluateFoodweb,
+  foodSourcesForConsumer,
+} from "../packages/science/src/kernels.ts";
 
 test("SCI00 科学包契约边界：未知组件拒收并给出结构化错误", () => {
   assert.equal(typeof schemas, "object");
@@ -250,4 +259,306 @@ test("SCI06 热传递初始同温文案：t=0 不区分最高最低，明确三�
   assert.ok(!result.summary.includes("最高"));
   const later = evaluateHeat({ ...HEAT_DEFAULT_PARAMS, timeMin: 6 });
   assert.ok(later.summary.includes("最高"));
+});
+
+const FOODWEB_SPECIES = [
+  { id: "phytoplankton", label: "浮游植物", role: "producer" },
+  { id: "water-grass", label: "水草", role: "producer" },
+  { id: "water-flea", label: "水蚤", role: "consumer" },
+  { id: "shrimp", label: "小虾", role: "consumer" },
+  { id: "small-fish", label: "小鱼", role: "consumer" },
+  { id: "turtle", label: "水龟", role: "consumer" },
+];
+
+const FOODWEB_EDGES = [
+  { prey: "phytoplankton", predator: "water-flea" },
+  { prey: "phytoplankton", predator: "shrimp" },
+  { prey: "water-flea", predator: "shrimp" },
+  { prey: "water-flea", predator: "small-fish" },
+  { prey: "shrimp", predator: "small-fish" },
+  { prey: "water-grass", predator: "turtle" },
+];
+
+const FOODWEB_PARAMS = {
+  species: FOODWEB_SPECIES,
+  candidateEdges: FOODWEB_EDGES,
+  edges: FOODWEB_EDGES,
+};
+
+function foodwebWith(overrides) {
+  return {
+    species: overrides.species ?? FOODWEB_SPECIES,
+    candidateEdges: overrides.candidateEdges ?? FOODWEB_EDGES,
+    edges: overrides.edges ?? FOODWEB_EDGES,
+  };
+}
+
+test("SCI07 食物网路径：枚举生产者到消费者的全部无环路径并读取直接食物来源", () => {
+  const result = evaluateFoodweb(FOODWEB_PARAMS, "small-fish");
+  assert.equal(result.pathCount, 3);
+  assert.deepEqual(
+    result.paths.map((path) => path.speciesIds),
+    [
+      ["phytoplankton", "water-flea", "small-fish"],
+      ["phytoplankton", "shrimp", "small-fish"],
+      ["phytoplankton", "water-flea", "shrimp", "small-fish"],
+    ],
+  );
+  assert.deepEqual(result.paths[2].edgeKeys, [
+    "phytoplankton->water-flea",
+    "water-flea->shrimp",
+    "shrimp->small-fish",
+  ]);
+  assert.deepEqual(result.foodSourceIds, ["water-flea", "shrimp"]);
+  assert.deepEqual(result.producerSourceIds, ["phytoplankton"]);
+  assert.equal(result.hasAlternativePaths, true);
+  assert.deepEqual(foodSourcesForConsumer(FOODWEB_PARAMS, "small-fish"), [
+    "water-flea",
+    "shrimp",
+  ]);
+  assert.equal(enumerateFoodwebPaths(FOODWEB_PARAMS, "small-fish").length, 3);
+});
+
+test("SCI08 反例一：移除一条边后捕食者仍有其他食物来源，路径数仍大于 1", () => {
+  const removal = changeAfterRemovingEdge(
+    FOODWEB_PARAMS,
+    "small-fish",
+    { prey: "phytoplankton", predator: "shrimp" },
+  );
+  assert.equal(removal.beforeCount, 3);
+  assert.equal(removal.afterCount, 2);
+  assert.ok(removal.afterCount > 1);
+  assert.equal(removal.lostCount, 1);
+  assert.equal(removal.alternativeRemains, true);
+  assert.deepEqual(removal.remaining.map((path) => path.speciesIds), [
+    ["phytoplankton", "water-flea", "small-fish"],
+    ["phytoplankton", "water-flea", "shrimp", "small-fish"],
+  ]);
+  const edgeRemoved = foodwebWith({
+    edges: FOODWEB_EDGES.filter(
+      (edge) =>
+        !(edge.prey === "phytoplankton" && edge.predator === "shrimp"),
+    ),
+  });
+  assert.deepEqual(foodSourcesForConsumer(edgeRemoved, "small-fish"), [
+    "water-flea",
+    "shrimp",
+  ]);
+  assert.equal(evaluateFoodweb(edgeRemoved, "small-fish").pathCount, 2);
+});
+
+test("SCI09 反例二：移除依赖生产者后其到消费者的路径全部消失", () => {
+  const collapse = changeAfterRemovingSpecies(
+    FOODWEB_PARAMS,
+    "small-fish",
+    "phytoplankton",
+  );
+  assert.equal(collapse.beforeCount, 3);
+  assert.equal(collapse.afterCount, 0);
+  assert.equal(collapse.lostCount, 3);
+  assert.equal(collapse.alternativeRemains, false);
+  assert.deepEqual(collapse.remaining, []);
+
+  assert.equal(
+    evaluateFoodweb(FOODWEB_PARAMS, "small-fish", {
+      removedSpeciesIds: ["phytoplankton"],
+    }).pathCount,
+    0,
+  );
+  assert.deepEqual(
+    foodSourcesForConsumer(FOODWEB_PARAMS, "small-fish", ["phytoplankton"]),
+    ["water-flea", "shrimp"],
+  );
+});
+
+test("SCI10 食物网反例三：自边、未知物种、环与越界均结构化拒收", () => {
+  const selfParams = foodwebWith({
+    candidateEdges: [
+      { prey: "water-flea", predator: "water-flea" },
+      ...FOODWEB_EDGES,
+    ],
+    edges: FOODWEB_EDGES,
+  });
+  assert.throws(
+    () => evaluateFoodweb(selfParams, "small-fish"),
+    (error) =>
+      error instanceof FoodwebInputError &&
+      error.code === "INPUT" &&
+      error.path === "candidateEdges.0" &&
+      /自边/.test(error.message) &&
+      error.hint.length > 0,
+  );
+
+  const unknownParams = foodwebWith({
+    candidateEdges: [
+      { prey: "phytoplankton", predator: "ghost" },
+      ...FOODWEB_EDGES,
+    ],
+  });
+  assert.throws(
+    () => evaluateFoodweb(unknownParams, "small-fish"),
+    (error) =>
+      error instanceof FoodwebInputError &&
+      error.code === "INPUT" &&
+      error.path === "candidateEdges.0.predator" &&
+      /未知物种/.test(error.message),
+  );
+
+  const cycleEdges = [
+    { prey: "phytoplankton", predator: "shrimp" },
+    { prey: "shrimp", predator: "small-fish" },
+    { prey: "small-fish", predator: "shrimp" },
+  ];
+  const cycleParams = foodwebWith({
+    candidateEdges: cycleEdges,
+    edges: cycleEdges,
+  });
+  assert.throws(
+    () => evaluateFoodweb(cycleParams, "small-fish"),
+    (error) =>
+      error instanceof FoodwebInputError &&
+      error.code === "INPUT" &&
+      error.path === "candidateEdges" &&
+      /环/.test(error.message),
+  );
+
+  assert.throws(
+    () =>
+      evaluateFoodweb(
+        foodwebWith({ species: FOODWEB_SPECIES.slice(0, 5) }),
+        "small-fish",
+      ),
+    (error) =>
+      error instanceof FoodwebInputError &&
+      error.code === "RANGE" &&
+      error.path === "species",
+  );
+
+  assert.throws(
+    () =>
+      enumerateFoodwebPaths(FOODWEB_PARAMS, "small-fish", {
+        maxPathNodes: FOODWEB_LIMITS.maxPathNodes.max + 1,
+      }),
+    (error) =>
+      error instanceof FoodwebInputError &&
+      error.code === "RANGE" &&
+      error.path === "maxPathNodes",
+  );
+});
+
+test("SCI11 路径限长：超过 maxPathNodes 的简单链被截断，合法边界内正常返回", () => {
+  const chain = {
+    species: [
+      { id: "p", label: "生产者", role: "producer" },
+      { id: "c1", label: "消费者一", role: "consumer" },
+      { id: "c2", label: "消费者二", role: "consumer" },
+      { id: "c3", label: "消费者三", role: "consumer" },
+      { id: "c4", label: "消费者四", role: "consumer" },
+      { id: "c5", label: "消费者五", role: "consumer" },
+    ],
+    candidateEdges: [
+      { prey: "p", predator: "c1" },
+      { prey: "c1", predator: "c2" },
+      { prey: "c2", predator: "c3" },
+      { prey: "c3", predator: "c4" },
+      { prey: "c4", predator: "c5" },
+    ],
+    edges: [
+      { prey: "p", predator: "c1" },
+      { prey: "c1", predator: "c2" },
+      { prey: "c2", predator: "c3" },
+      { prey: "c3", predator: "c4" },
+      { prey: "c4", predator: "c5" },
+    ],
+  };
+  assert.equal(enumerateFoodwebPaths(chain, "c4").length, 1);
+  assert.equal(enumerateFoodwebPaths(chain, "c4", { maxPathNodes: 4 }).length, 0);
+  assert.equal(enumerateFoodwebPaths(chain, "c4", { maxPathNodes: 5 }).length, 1);
+  assert.equal(evaluateFoodweb(chain, "c4").paths[0].nodeCount, 5);
+});
+
+test("SCI12 食物网契约：合法信封与状态通过，环、越界状态和未知字段拒收", () => {
+  assert.ok(Object.hasOwn(schemas, "edu-sci-foodweb"));
+  const valid = {
+    version: 1,
+    id: "foodweb-1",
+    kind: "edu-sci-foodweb",
+    config: { mode: "interactive" },
+    data: FOODWEB_PARAMS,
+  };
+  assert.equal(validateScienceInput(valid, "edu-sci-foodweb"), null);
+  assert.equal(
+    validateScienceInput(
+      {
+        ...valid,
+        state: {
+          mode: "demo",
+          frame: 2,
+          params: FOODWEB_PARAMS,
+          targetConsumerId: "small-fish",
+          removedSpeciesIds: ["water-flea"],
+        },
+      },
+      "edu-sci-foodweb",
+    ),
+    null,
+  );
+
+  const badCycle = validateScienceInput({
+    ...valid,
+    data: foodwebWith({
+      candidateEdges: [
+        ...FOODWEB_EDGES,
+        { prey: "small-fish", predator: "shrimp" },
+      ],
+    }),
+  });
+  assert.equal(badCycle?.code, "SCHEMA");
+  assert.equal(badCycle?.path, "data.candidateEdges");
+
+  const badExtra = validateScienceInput({
+    ...valid,
+    data: { ...FOODWEB_PARAMS, extraField: 1 },
+  });
+  assert.equal(badExtra?.code, "SCHEMA");
+  assert.equal(badExtra?.path, "data.extraField");
+
+  const badFrame = validateScienceInput({
+    ...valid,
+    state: {
+      mode: "demo",
+      frame: 5,
+      params: FOODWEB_PARAMS,
+      targetConsumerId: "small-fish",
+      removedSpeciesIds: [],
+    },
+  });
+  assert.equal(badFrame?.code, "SCHEMA");
+  assert.equal(badFrame?.path, "state.frame");
+
+  const badTarget = validateScienceInput({
+    ...valid,
+    state: {
+      mode: "interactive",
+      frame: 0,
+      params: FOODWEB_PARAMS,
+      targetConsumerId: "phytoplankton",
+      removedSpeciesIds: [],
+    },
+  });
+  assert.equal(badTarget?.code, "SCHEMA");
+  assert.equal(badTarget?.path, "state.targetConsumerId");
+
+  const badRemoved = validateScienceInput({
+    ...valid,
+    state: {
+      mode: "interactive",
+      frame: 0,
+      params: FOODWEB_PARAMS,
+      targetConsumerId: "small-fish",
+      removedSpeciesIds: ["ghost"],
+    },
+  });
+  assert.equal(badRemoved?.code, "SCHEMA");
+  assert.equal(badRemoved?.path, "state.removedSpeciesIds.0");
 });

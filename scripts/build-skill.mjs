@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, existsSync, copyFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 
-const SUBJECTS = ["it", "math", "physics", "tech", "chemistry", "science"];
+const SUBJECTS = ["it", "math", "physics", "tech", "chemistry", "science", "geography"];
 const skillDir = resolve(".agents/skills/edukit");
 const refDir = resolve(skillDir, "references");
 mkdirSync(refDir, { recursive: true });

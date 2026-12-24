@@ -17,6 +17,7 @@ EduKit 是一套面向中小学的五学科交互教学 Web Components，全部�
 | 通用技术 | `@cleverfengliang/tech@0.1.0` | 2 | 仅 `edu-tech-structure` | [references/tech.md](references/tech.md) |
 | 化学 | `@cleverfengliang/chemistry@0.1.0` | 8 | 8 件均为 3D 实验台 | [references/chemistry.md](references/chemistry.md) |
 | 科学（小学） | `@cleverfengliang/science` 本地候选，未发布 | 0（公开） | 纯 2D | [references/science.md](references/science.md) |
+| 地理（初中） | `@cleverfengliang/geography` 本地候选，未发布 | 0（公开） | 3D 地形与地球，three 可选 | [references/geography.md](references/geography.md) |
 
 先按下表或第 4 节速查选定标签，再只加载对应学科的 reference 获取教材触发、反例与示例。
 
@@ -169,6 +170,7 @@ document.body.append(bench);
 - [references/tech.md](references/tech.md)：通用技术 2 件（仅结构 3D）目录与反例。
 - [references/chemistry.md](references/chemistry.md)：化学 8 件 3D 实验台、安全边界与输入约定。
 - [references/science.md](references/science.md)：小学科学包边界与本地候选状态，公开标签待发布后补充。
+- [references/geography.md](references/geography.md)：初中地理包边界与本地候选状态，公开标签待发布后补充。
 
 ## 8. 验证与已知限制
 

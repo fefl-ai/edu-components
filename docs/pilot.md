@@ -1,5 +1,9 @@
 # 信息技术首批 · 本地验证版
 
+## HF14 义务教育 C 批与地理包
+
+数学新增积木三视图（`/blocks`，内嵌 3D，three 可选），新建初中地理包 `@cleverfengliang/geography` 交付等高线剖面（`/contour`）与经纬网（`/graticule`），科学新增食物网（`/foodweb`，纯 2D）。画廊增至 51 入口并新增地理学科筛选。见[C 批规格](specs/compulsory-c.md)、[桌面实拍](hf14/README.md)。
+
 ## HF13 义务教育 B 批与科学包
 
 数学新增方格变换（`/transform`），物理新增浮力（`/buoyancy`），新建小学科学包 `@cleverfengliang/science` 并交付热传递（`/heat`）。三件均为纯 2D，统一使用包内 `examples.json` 作为画廊和 manifest 数据来源。化学 C01 按 HF12 标杆精修，C04/C05 合批降低绘制调用。见[分批计划](textbooks/compulsory.md)、[科学首件规格](specs/science-v1.md)、[桌面实拍](hf13/README.md)。

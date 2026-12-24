@@ -11,5 +11,37 @@
       "durationMin": 30,
       "timeMin": 6
     }
+  },
+  "edu-sci-foodweb": {
+    "version": 1,
+    "id": "edu-sci-foodweb-example",
+    "kind": "edu-sci-foodweb",
+    "config": { "mode": "interactive" },
+    "data": {
+      "species": [
+        { "id": "phytoplankton", "label": "浮游植物", "role": "producer" },
+        { "id": "water-grass", "label": "水草", "role": "producer" },
+        { "id": "water-flea", "label": "水蚤", "role": "consumer" },
+        { "id": "shrimp", "label": "小虾", "role": "consumer" },
+        { "id": "small-fish", "label": "小鱼", "role": "consumer" },
+        { "id": "turtle", "label": "水龟", "role": "consumer" }
+      ],
+      "candidateEdges": [
+        { "prey": "phytoplankton", "predator": "water-flea" },
+        { "prey": "phytoplankton", "predator": "shrimp" },
+        { "prey": "water-flea", "predator": "shrimp" },
+        { "prey": "water-flea", "predator": "small-fish" },
+        { "prey": "shrimp", "predator": "small-fish" },
+        { "prey": "water-grass", "predator": "turtle" }
+      ],
+      "edges": [
+        { "prey": "phytoplankton", "predator": "water-flea" },
+        { "prey": "phytoplankton", "predator": "shrimp" },
+        { "prey": "water-flea", "predator": "shrimp" },
+        { "prey": "water-flea", "predator": "small-fish" },
+        { "prey": "shrimp", "predator": "small-fish" },
+        { "prey": "water-grass", "predator": "turtle" }
+      ]
+    }
   }
 }

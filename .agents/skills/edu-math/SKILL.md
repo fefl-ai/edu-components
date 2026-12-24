@@ -62,3 +62,9 @@ pnpm add @cleverfengliang/math@0.1.0
 
 `edu-math-transform` 使用 /transform 的 registerMathTransform。12×12 方格纸上先绕格点旋转（90/180/270 度、顺逆时针）再整数平移，追踪对应顶点并验证面积不变。反例为同图同角不同中心像不同。输入 vertices、rotationCenter、angle、direction、translation，越界输入拒收。完整输入见 packages/math/examples.json。不要用 npm 0.1.0 调用。
 <!-- end-workspace-only -->
+<!-- workspace-only edu-math-blocks -->
+
+## 仅限工作区构建，未发布
+
+`edu-math-blocks` 使用 /blocks 的 registerMathBlocks。4×4×4 格点搭积木，正/侧/俯三视图投影，反例为相同正视图可对应不同深度搭法（移除被遮挡后排方块正视图不变、俯视图改变）。3D 舞台需可选 peer three@0.180.0 与 WebGL2，2D 投影读数不依赖 three。输入 cubes（1–24 个不重复整数坐标）。完整输入见 packages/math/examples.json。不要用 npm 0.1.0 调用。
+<!-- end-workspace-only -->

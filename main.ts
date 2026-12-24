@@ -4,10 +4,12 @@ import { register2D } from "./packages/it/src/index";
 import mathExamples from "./packages/math/examples.json";
 import physicsExamples from "./packages/physics/examples.json";
 import scienceExamples from "./packages/science/examples.json";
+import geographyExamples from "./packages/geography/examples.json";
 import { registerMath } from "./packages/math/src/index";
 import { registerTech } from "./packages/tech/src/index";
 import { registerPhysics } from "./packages/physics/src/index";
 import { registerScience } from "./packages/science/src/index";
+import { registerGeography } from "./packages/geography/src/index";
 import {
   DEFAULT_LINKED_RECORDS,
   DEFAULT_CLUSTER_POINTS,
@@ -28,6 +30,7 @@ registerMath();
 registerTech();
 registerPhysics();
 registerScience();
+registerGeography();
 registerChemistry();
 const entries = [
   [
@@ -342,6 +345,38 @@ const entries = [
     "#fff4e6",
     "#d9480f",
   ],
+  [
+    "math-blocks",
+    "积木三视图",
+    "搭积木并切换正/侧/俯视图，理解相同正视图的不同搭法。",
+    "移走一个被遮挡的后排方块，正视图不变但俯视图改变。",
+    "#e6fcf5",
+    "#099268",
+  ],
+  [
+    "geo-contour",
+    "等高线与地形剖面",
+    "切换等高距并沿选线切出剖面，真实坡度保持不变。",
+    "把等高距从 100 m 改成 200 m，剖面两端高程与坡度不变。",
+    "#e8f4ee",
+    "#1f7a4d",
+  ],
+  [
+    "geo-graticule",
+    "经纬网定位",
+    "在球面定位并读取东西经、南北纬与最小经度差。",
+    "标记 179°E、对照 179°W，最小经度差是 2° 而不是 358°。",
+    "#e7f0ff",
+    "#3b5bdb",
+  ],
+  [
+    "sci-foodweb",
+    "食物网与能量流向",
+    "确认捕食关系连线，追踪多条能量路径与替代食物来源。",
+    "移除一条路径后捕食者仍有其他食物来源；移除生产者则路径中断。",
+    "#fff4e6",
+    "#d9480f",
+  ],
   ...Object.entries(experiments).map(([name,e])=>[name,e.title,e.question,"拖动器材调节参数，拖动背景旋转视角。"+e.question,"#dff7f5","#0c807c"]),
 ].map(([name, title, desc, hint, bg, color], i) => ({
   name,
@@ -360,7 +395,9 @@ const entries = [
         ? "physics"
         : name.startsWith("sci-")
           ? "science"
-          : "it",
+          : name.startsWith("geo-")
+            ? "geography"
+            : "it",
 }));
 const RETAINED_3D_NAMES = [
   
@@ -372,6 +409,8 @@ const RETAINED_3D_NAMES = [
   ...Object.keys(experiments),
 ] as const;
 const RETAINED_3D = new Set<string>(RETAINED_3D_NAMES);
+/** 面板内嵌 3D 舞台的新组件（不进美术馆，画廊标记 3D 并按子路径加载）。 */
+const EMBEDDED_3D = new Set<string>(["math-blocks", "geo-contour", "geo-graticule"]);
 const retained3DEntries = RETAINED_3D_NAMES.map(
   (name) => entries.find((it) => it.name === name)!,
 );
@@ -387,8 +426,9 @@ const SUBJECT_NAMES: Record<string, string> = {
   physics: "物理",
   tech: "通用技术",
   science: "科学",
+  geography: "地理",
 };
-const has3D = (name: string) => RETAINED_3D.has(name);
+const has3D = (name: string) => RETAINED_3D.has(name) || EMBEDDED_3D.has(name);
 
 /** 展示层收口：非保留件在详情页/美术馆弹窗中只呈现 2D 实验台。 */
 function enforce2DDisplay(component: HTMLElement, name: string) {
@@ -565,6 +605,10 @@ const GRADE_MAP: Record<string, string[]> = {
   "math-transform": ["primary", "junior"],
   "phy-buoyancy": ["junior"],
   "sci-heat": ["primary"],
+  "math-blocks": ["primary", "junior"],
+  "geo-contour": ["junior"],
+  "geo-graticule": ["junior"],
+  "sci-foodweb": ["primary", "junior"],
   "math-sampling": ["junior", "senior"],
   "math-simpson": ["senior"],
   "math-function": ["junior", "senior"],
@@ -604,7 +648,7 @@ function list() {
   el("cards").innerHTML = items
     .map(
       (it) =>
-        `<a class="card" data-subject="${it.subject}" href="#${it.name}"><div class="art" style="background:${it.bg};color:${it.color}">${cardArt(it.name)}<span>${has3D(it.name) ? ((it.name === "sorter" || it.subject==="chemistry") ? "3D" : "2D+3D") : "2D"}</span></div><div class="copy"><div class="line"><strong>${it.title}</strong><span class="arrow">↗</span></div><p>${it.desc}</p><code>&lt;${it.tag}&gt;</code></div></a>`,
+        `<a class="card" data-subject="${it.subject}" href="#${it.name}"><div class="art" style="background:${it.bg};color:${it.color}">${cardArt(it.name)}<span>${has3D(it.name) ? ((it.name === "sorter" || it.subject==="chemistry" || EMBEDDED_3D.has(it.name)) ? "3D" : "2D+3D") : "2D"}</span></div><div class="copy"><div class="line"><strong>${it.title}</strong><span class="arrow">↗</span></div><p>${it.desc}</p><code>&lt;${it.tag}&gt;</code></div></a>`,
     )
     .join("");
   el("empty").hidden = !!items.length;
@@ -725,7 +769,15 @@ async function route() {
           ? { path: "/buoyancy", register: "registerPhysicsBuoyancy", example: physicsExamples["edu-phy-buoyancy"] }
           : it.name === "sci-heat"
             ? { path: "/heat", register: "registerScienceHeat", example: scienceExamples["edu-sci-heat"] }
-            : undefined;
+            : it.name === "math-blocks"
+              ? { path: "/blocks", register: "registerMathBlocks", example: mathExamples["edu-math-blocks"] }
+              : it.name === "geo-contour"
+                ? { path: "/contour", register: "registerGeographyContour", example: geographyExamples["edu-geo-contour"] }
+                : it.name === "geo-graticule"
+                  ? { path: "/graticule", register: "registerGeographyGraticule", example: geographyExamples["edu-geo-graticule"] }
+                  : it.name === "sci-foodweb"
+                    ? { path: "/foodweb", register: "registerScienceFoodweb", example: scienceExamples["edu-sci-foodweb"] }
+                    : undefined;
   const [path, register] = local ? [local.path, local.register] : it.subject==="chemistry"?["","registerChemistry"]:isSorter3D
     ? ["/sorter", "register3D"]
     : it.name === "parameter"
@@ -796,7 +848,9 @@ async function route() {
           ? "@cleverfengliang/physics"
           : it.subject === "science"
             ? "@cleverfengliang/science"
-            : "@cleverfengliang/it";
+            : it.subject === "geography"
+              ? "@cleverfengliang/geography"
+              : "@cleverfengliang/it";
   const input = {
     version: 1,
     id: it.name,

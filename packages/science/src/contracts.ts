@@ -4,6 +4,12 @@ import {
   HEAT_LIMITS,
   HEAT_MATERIAL_ORDER,
 } from "./heat.ts";
+import {
+  FOODWEB_LIMITS,
+  FOODWEB_ROLES,
+  FoodwebInputError,
+  validateFoodwebParams,
+} from "./foodweb.ts";
 
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();
@@ -59,8 +65,153 @@ const heatData = z
     }
   });
 
+const foodwebId = z
+  .string()
+  .min(FOODWEB_LIMITS.idLength.min)
+  .max(FOODWEB_LIMITS.idLength.max)
+  .regex(/\S/);
+const foodwebLabel = z
+  .string()
+  .min(FOODWEB_LIMITS.labelLength.min)
+  .max(FOODWEB_LIMITS.labelLength.max)
+  .regex(/\S/);
+const foodwebSpecies = z.strictObject({
+  id: foodwebId,
+  label: foodwebLabel,
+  role: z.enum(FOODWEB_ROLES),
+});
+const foodwebEdge = z.strictObject({
+  prey: foodwebId,
+  predator: foodwebId,
+});
+
+interface RefinementIssueContext {
+  addIssue(issue: {
+    code: "custom";
+    path: PropertyKey[];
+    message: string;
+  }): void;
+}
+
+function addFoodwebKernelIssue(
+  params: unknown,
+  ctx: RefinementIssueContext,
+  prefix: readonly PropertyKey[] = [],
+) {
+  try {
+    validateFoodwebParams(params);
+  } catch (error) {
+    const issue = error instanceof FoodwebInputError
+      ? error
+      : {
+          path: "params",
+          message: error instanceof Error ? error.message : "食物网参数无效",
+        };
+    const relative =
+      issue.path === "params"
+        ? ""
+        : issue.path.replace(/^params\./, "");
+    const path = [
+      ...prefix,
+      ...relative
+        .split(".")
+        .filter(Boolean)
+        .map((segment) =>
+          /^\d+$/.test(segment) ? Number(segment) : segment,
+        ),
+    ];
+    const message = issue.message.startsWith(`${issue.path} `)
+      ? issue.message.slice(issue.path.length + 1)
+      : issue.message;
+    ctx.addIssue({ code: "custom", path, message });
+  }
+}
+
+const foodwebData = z
+  .strictObject({
+    species: z
+      .array(foodwebSpecies)
+      .min(FOODWEB_LIMITS.species.min)
+      .max(FOODWEB_LIMITS.species.max),
+    candidateEdges: z
+      .array(foodwebEdge)
+      .min(FOODWEB_LIMITS.candidateEdges.min)
+      .max(FOODWEB_LIMITS.candidateEdges.max),
+    edges: z
+      .array(foodwebEdge)
+      .max(FOODWEB_LIMITS.confirmedEdges.max),
+  })
+  .superRefine((data, ctx) => {
+    addFoodwebKernelIssue(data, ctx);
+  });
+
+const foodwebState = z
+  .strictObject({
+    mode: modes,
+    params: foodwebData,
+    frame: z
+      .int()
+      .min(FOODWEB_LIMITS.demoFrame.min)
+      .max(FOODWEB_LIMITS.demoFrame.max),
+    targetConsumerId: foodwebId.optional(),
+    removedSpeciesIds: z
+      .array(foodwebId)
+      .max(FOODWEB_LIMITS.removedSpecies.max)
+      .optional(),
+  })
+  .superRefine((state, ctx) => {
+    const speciesById = new Map(
+      state.params.species.map((species) => [species.id, species]),
+    );
+    if (state.targetConsumerId !== undefined) {
+      const target = speciesById.get(state.targetConsumerId);
+      if (!target) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["targetConsumerId"],
+          message: `引用了未知物种 ${JSON.stringify(state.targetConsumerId)}`,
+        });
+      } else if (target.role !== "consumer") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["targetConsumerId"],
+          message: `须指向消费者，收到生产者 ${JSON.stringify(target.id)}`,
+        });
+      }
+    }
+    if (state.removedSpeciesIds) {
+      const seen = new Set<string>();
+      state.removedSpeciesIds.forEach((id, index) => {
+        if (!speciesById.has(id)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["removedSpeciesIds", index],
+            message: `引用了未知物种 ${JSON.stringify(id)}`,
+          });
+        } else if (seen.has(id)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["removedSpeciesIds", index],
+            message: `与已移除物种重复（${id}）`,
+          });
+        }
+        seen.add(id);
+      });
+    }
+  });
+
+const foodwebEnvelope = z.strictObject({
+  version: z.literal(1),
+  id: z.string().regex(/\S/),
+  kind: z.literal("edu-sci-foodweb"),
+  config: z.strictObject({ mode: modes.optional() }),
+  data: foodwebData,
+  state: foodwebState.optional(),
+});
+
 export const schemas = {
   "edu-sci-heat": envelope("edu-sci-heat", heatData),
+  "edu-sci-foodweb": foodwebEnvelope,
 };
 
 export type ScienceKind = keyof typeof schemas;

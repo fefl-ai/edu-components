@@ -17,6 +17,13 @@ import {
   type TransformAngle,
   type TransformParams,
 } from "./transform.ts";
+import {
+  BLOCKS_COORD_MAX,
+  BLOCKS_COORD_MIN,
+  BLOCKS_CUBE_MAX,
+  BLOCKS_CUBE_MIN,
+  BLOCKS_DEMO_FRAME_MAX,
+} from "./blocks.ts";
 
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();
@@ -135,6 +142,50 @@ const transformEnvelope = z.strictObject({
     .optional(),
 });
 
+const blocksCube = z.strictObject({
+  x: z.int().min(BLOCKS_COORD_MIN).max(BLOCKS_COORD_MAX),
+  y: z.int().min(BLOCKS_COORD_MIN).max(BLOCKS_COORD_MAX),
+  z: z.int().min(BLOCKS_COORD_MIN).max(BLOCKS_COORD_MAX),
+});
+
+const blocksData = z
+  .strictObject({
+    cubes: z
+      .array(blocksCube)
+      .min(BLOCKS_CUBE_MIN)
+      .max(BLOCKS_CUBE_MAX),
+  })
+  .superRefine((value, ctx) => {
+    const seen = new Set<string>();
+    value.cubes.forEach((cube, index) => {
+      const key = `${cube.x},${cube.y},${cube.z}`;
+      if (seen.has(key)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["cubes", index],
+          message: `data.cubes.${index} 与前面的方块坐标重复`,
+        });
+      } else {
+        seen.add(key);
+      }
+    });
+  });
+
+const blocksEnvelope = z.strictObject({
+  version: z.literal(1),
+  id: z.string().regex(/\S/),
+  kind: z.literal("edu-math-blocks"),
+  config: z.strictObject({ mode: modes.optional() }),
+  data: blocksData,
+  state: z
+    .strictObject({
+      mode: modes,
+      params: blocksData,
+      frame: z.int().min(0).max(BLOCKS_DEMO_FRAME_MAX),
+    })
+    .optional(),
+});
+
 export const schemas = {
   "edu-math-sampling": envelope(
     "edu-math-sampling",
@@ -166,6 +217,7 @@ export const schemas = {
   ),
   "edu-math-fraction": envelope("edu-math-fraction", fractionData),
   "edu-math-transform": transformEnvelope,
+  "edu-math-blocks": blocksEnvelope,
 };
 
 export type MathKind = keyof typeof schemas;
