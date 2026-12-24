@@ -43,5 +43,28 @@
         { "prey": "water-grass", "predator": "turtle" }
       ]
     }
+  },
+  "edu-sci-circuit": {
+    "version": 1,
+    "id": "edu-sci-circuit-example",
+    "kind": "edu-sci-circuit",
+    "config": { "mode": "interactive" },
+    "data": {
+      "topology": "series",
+      "switchClosed": true,
+      "branchSwitchClosed": true,
+      "sample": "copper"
+    }
+  },
+  "edu-sci-shadow": {
+    "version": 1,
+    "id": "edu-sci-shadow-example",
+    "kind": "edu-sci-shadow",
+    "config": { "mode": "interactive" },
+    "data": {
+      "sunAltitudeDeg": 35,
+      "sunAzimuth": "east",
+      "objectHeightCm": 40
+    }
   }
 }

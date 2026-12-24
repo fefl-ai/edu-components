@@ -20,6 +20,8 @@ import {
   enumerateFoodwebPaths,
   evaluateFoodweb,
   foodSourcesForConsumer,
+  evaluateSciCircuit,
+  evaluateSciShadow,
 } from "../packages/science/src/kernels.ts";
 
 test("SCI00 科学包契约边界：未知组件拒收并给出结构化错误", () => {
@@ -561,4 +563,77 @@ test("SCI12 食物网契约：合法信封与状态通过，环、越界状态�
   });
   assert.equal(badRemoved?.code, "SCHEMA");
   assert.equal(badRemoved?.path, "state.removedSpeciesIds.0");
+});
+
+test("SCI13 简单电路反例：绝缘体不亮、并联支路2断开灯1仍亮、电源短路灯泡不亮并告警", () => {
+  const insulator = evaluateSciCircuit({
+    topology: "series",
+    switchClosed: true,
+    branchSwitchClosed: true,
+    sample: "rubber",
+  });
+  assert.equal(insulator.sampleInfo.conductive, false);
+  assert.equal(insulator.bulb1Lit, false);
+  assert.equal(insulator.bulb2Lit, false);
+
+  const parallelSplit = evaluateSciCircuit({
+    topology: "parallel",
+    switchClosed: true,
+    branchSwitchClosed: false,
+    sample: "copper",
+  });
+  assert.equal(parallelSplit.bulb1Lit, true);
+  assert.equal(parallelSplit.bulb2Lit, false);
+
+  const short = evaluateSciCircuit({
+    topology: "short",
+    switchClosed: true,
+    branchSwitchClosed: true,
+    sample: "copper",
+  });
+  assert.equal(short.isShortCircuit, true);
+  assert.equal(short.bulb1Lit, false);
+  assert.equal(short.bulb2Lit, false);
+
+  assert.equal(
+    validateScienceInput({
+      version: 1,
+      id: "c",
+      kind: "edu-sci-circuit",
+      config: {},
+      data: {
+        topology: "series",
+        switchClosed: true,
+        branchSwitchClosed: true,
+        sample: "copper",
+      },
+    }),
+    null,
+  );
+});
+
+test("SCI14 影长与方位反例：正午高角度影子更短，影子方向始终与光源相反", () => {
+  const morning = evaluateSciShadow({
+    sunAltitudeDeg: 25,
+    sunAzimuth: "east",
+    objectHeightCm: 40,
+  });
+  const noon = evaluateSciShadow({
+    sunAltitudeDeg: 80,
+    sunAzimuth: "south",
+    objectHeightCm: 40,
+  });
+  assert.equal(morning.shadowDirection, "west");
+  assert.equal(noon.shadowDirection, "north");
+  assert.ok(noon.shadowLengthCm < morning.shadowLengthCm);
+
+  const err = validateScienceInput({
+    version: 1,
+    id: "s",
+    kind: "edu-sci-shadow",
+    config: {},
+    data: { sunAltitudeDeg: 95, sunAzimuth: "east", objectHeightCm: 40 },
+  });
+  assert.ok(err);
+  assert.equal(err.path, "data.sunAltitudeDeg");
 });

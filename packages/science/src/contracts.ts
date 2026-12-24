@@ -10,6 +10,14 @@ import {
   FoodwebInputError,
   validateFoodwebParams,
 } from "./foodweb.ts";
+import {
+  SCI_CIRCUIT_SAMPLES,
+  SCI_CIRCUIT_TOPOLOGIES,
+} from "./sci-circuit.ts";
+import {
+  SCI_SHADOW_AZIMUTHS,
+  SCI_SHADOW_LIMITS,
+} from "./sci-shadow.ts";
 
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();
@@ -209,9 +217,28 @@ const foodwebEnvelope = z.strictObject({
   state: foodwebState.optional(),
 });
 
+const sciCircuitData = z.strictObject({
+  topology: z.enum(SCI_CIRCUIT_TOPOLOGIES),
+  switchClosed: z.boolean(),
+  branchSwitchClosed: z.boolean(),
+  sample: z.enum(SCI_CIRCUIT_SAMPLES),
+});
+
+const sciShadowData = z.strictObject({
+  sunAltitudeDeg: finiteNumber
+    .min(SCI_SHADOW_LIMITS.sunAltitudeDeg.min)
+    .max(SCI_SHADOW_LIMITS.sunAltitudeDeg.max),
+  sunAzimuth: z.enum(SCI_SHADOW_AZIMUTHS),
+  objectHeightCm: finiteNumber
+    .min(SCI_SHADOW_LIMITS.objectHeightCm.min)
+    .max(SCI_SHADOW_LIMITS.objectHeightCm.max),
+});
+
 export const schemas = {
   "edu-sci-heat": envelope("edu-sci-heat", heatData),
   "edu-sci-foodweb": foodwebEnvelope,
+  "edu-sci-circuit": envelope("edu-sci-circuit", sciCircuitData),
+  "edu-sci-shadow": envelope("edu-sci-shadow", sciShadowData),
 };
 
 export type ScienceKind = keyof typeof schemas;

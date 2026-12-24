@@ -10,6 +10,8 @@
     ".": "./src/index.ts",
     "./structure": "./src/structure-panel.ts",
     "./workflow": "./src/workflow-panel.ts",
+    "./system": "./src/system-panel.ts",
+    "./control": "./src/control-panel.ts",
     "./kernels": "./src/kernels.ts",
     "./contracts": "./src/contracts.ts"
   },

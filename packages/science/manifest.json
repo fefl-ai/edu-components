@@ -595,6 +595,295 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "tag": "edu-sci-circuit",
+      "example": {
+        "version": 1,
+        "id": "edu-sci-circuit-example",
+        "kind": "edu-sci-circuit",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "topology": "series",
+          "switchClosed": true,
+          "branchSwitchClosed": true,
+          "sample": "copper"
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-sci-circuit"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "topology": {
+                "type": "string",
+                "enum": [
+                  "series",
+                  "parallel",
+                  "short"
+                ]
+              },
+              "switchClosed": {
+                "type": "boolean"
+              },
+              "branchSwitchClosed": {
+                "type": "boolean"
+              },
+              "sample": {
+                "type": "string",
+                "enum": [
+                  "copper",
+                  "graphite",
+                  "saltwater",
+                  "wood",
+                  "rubber",
+                  "plastic"
+                ]
+              }
+            },
+            "required": [
+              "topology",
+              "switchClosed",
+              "branchSwitchClosed",
+              "sample"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "topology": {
+                    "type": "string",
+                    "enum": [
+                      "series",
+                      "parallel",
+                      "short"
+                    ]
+                  },
+                  "switchClosed": {
+                    "type": "boolean"
+                  },
+                  "branchSwitchClosed": {
+                    "type": "boolean"
+                  },
+                  "sample": {
+                    "type": "string",
+                    "enum": [
+                      "copper",
+                      "graphite",
+                      "saltwater",
+                      "wood",
+                      "rubber",
+                      "plastic"
+                    ]
+                  }
+                },
+                "required": [
+                  "topology",
+                  "switchClosed",
+                  "branchSwitchClosed",
+                  "sample"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "tag": "edu-sci-shadow",
+      "example": {
+        "version": 1,
+        "id": "edu-sci-shadow-example",
+        "kind": "edu-sci-shadow",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "sunAltitudeDeg": 35,
+          "sunAzimuth": "east",
+          "objectHeightCm": 40
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-sci-shadow"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "sunAltitudeDeg": {
+                "type": "number",
+                "minimum": 10,
+                "maximum": 85
+              },
+              "sunAzimuth": {
+                "type": "string",
+                "enum": [
+                  "east",
+                  "south",
+                  "west"
+                ]
+              },
+              "objectHeightCm": {
+                "type": "number",
+                "minimum": 10,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "sunAltitudeDeg",
+              "sunAzimuth",
+              "objectHeightCm"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "sunAltitudeDeg": {
+                    "type": "number",
+                    "minimum": 10,
+                    "maximum": 85
+                  },
+                  "sunAzimuth": {
+                    "type": "string",
+                    "enum": [
+                      "east",
+                      "south",
+                      "west"
+                    ]
+                  },
+                  "objectHeightCm": {
+                    "type": "number",
+                    "minimum": 10,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "sunAltitudeDeg",
+                  "sunAzimuth",
+                  "objectHeightCm"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }

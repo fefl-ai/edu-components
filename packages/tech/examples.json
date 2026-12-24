@@ -23,5 +23,29 @@
         { "id": "T2", "label": "组装", "duration": 6, "deps": ["T1"] }
       ]
     }
+  },
+  "edu-tech-system": {
+    "version": 1,
+    "id": "edu-tech-system-example",
+    "kind": "edu-tech-system",
+    "config": { "mode": "interactive" },
+    "data": {
+      "supplyGain": 80,
+      "valveHealth": 100,
+      "redundantPump": false,
+      "envLoad": 20
+    }
+  },
+  "edu-tech-control": {
+    "version": 1,
+    "id": "edu-tech-control-example",
+    "kind": "edu-tech-control",
+    "config": { "mode": "interactive" },
+    "data": {
+      "controlMode": "closed-negative",
+      "target": 60,
+      "disturbance": 20,
+      "gain": 1.0
+    }
   }
 }

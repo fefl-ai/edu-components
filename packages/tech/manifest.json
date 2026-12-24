@@ -345,6 +345,294 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "tag": "edu-tech-system",
+      "example": {
+        "version": 1,
+        "id": "edu-tech-system-example",
+        "kind": "edu-tech-system",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "supplyGain": 80,
+          "valveHealth": 100,
+          "redundantPump": false,
+          "envLoad": 20
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-tech-system"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "supplyGain": {
+                "type": "number",
+                "minimum": 20,
+                "maximum": 120
+              },
+              "valveHealth": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "redundantPump": {
+                "type": "boolean"
+              },
+              "envLoad": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 60
+              }
+            },
+            "required": [
+              "supplyGain",
+              "valveHealth",
+              "redundantPump",
+              "envLoad"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "supplyGain": {
+                    "type": "number",
+                    "minimum": 20,
+                    "maximum": 120
+                  },
+                  "valveHealth": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "redundantPump": {
+                    "type": "boolean"
+                  },
+                  "envLoad": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 60
+                  }
+                },
+                "required": [
+                  "supplyGain",
+                  "valveHealth",
+                  "redundantPump",
+                  "envLoad"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "tag": "edu-tech-control",
+      "example": {
+        "version": 1,
+        "id": "edu-tech-control-example",
+        "kind": "edu-tech-control",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "controlMode": "closed-negative",
+          "target": 60,
+          "disturbance": 20,
+          "gain": 1
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-tech-control"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "controlMode": {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "closed-negative",
+                  "closed-positive"
+                ]
+              },
+              "target": {
+                "type": "number",
+                "minimum": 20,
+                "maximum": 100
+              },
+              "disturbance": {
+                "type": "number",
+                "minimum": -40,
+                "maximum": 40
+              },
+              "gain": {
+                "type": "number",
+                "minimum": 0.2,
+                "maximum": 2.2
+              }
+            },
+            "required": [
+              "controlMode",
+              "target",
+              "disturbance",
+              "gain"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "controlMode": {
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "closed-negative",
+                      "closed-positive"
+                    ]
+                  },
+                  "target": {
+                    "type": "number",
+                    "minimum": 20,
+                    "maximum": 100
+                  },
+                  "disturbance": {
+                    "type": "number",
+                    "minimum": -40,
+                    "maximum": 40
+                  },
+                  "gain": {
+                    "type": "number",
+                    "minimum": 0.2,
+                    "maximum": 2.2
+                  }
+                },
+                "required": [
+                  "controlMode",
+                  "target",
+                  "disturbance",
+                  "gain"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }

@@ -46,5 +46,38 @@
       "hour": 12,
       "tiltMode": "earth"
     }
+  },
+  "edu-geo-climate": {
+    "version": 1,
+    "id": "edu-geo-climate-example",
+    "kind": "edu-geo-climate",
+    "config": { "mode": "interactive" },
+    "data": {
+      "preset": "mediterranean-north",
+      "tempOffsetC": 0,
+      "rainScale": 1
+    }
+  },
+  "edu-geo-wind": {
+    "version": 1,
+    "id": "edu-geo-wind-example",
+    "kind": "edu-geo-wind",
+    "config": { "mode": "interactive" },
+    "data": {
+      "season": "summer",
+      "hemisphere": "north",
+      "mountainHeightM": 1800
+    }
+  },
+  "edu-geo-plate": {
+    "version": 1,
+    "id": "edu-geo-plate-example",
+    "kind": "edu-geo-plate",
+    "config": { "mode": "interactive" },
+    "data": {
+      "boundaryType": "convergent",
+      "rateCmPerYear": 5,
+      "millionYears": 20
+    }
   }
 }

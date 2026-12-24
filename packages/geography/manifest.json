@@ -657,6 +657,422 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "tag": "edu-geo-climate",
+      "example": {
+        "version": 1,
+        "id": "edu-geo-climate-example",
+        "kind": "edu-geo-climate",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "preset": "mediterranean-north",
+          "tempOffsetC": 0,
+          "rainScale": 1
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-geo-climate"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": [
+                  "tropical-rainforest",
+                  "mediterranean-north",
+                  "mediterranean-south",
+                  "temperate-monsoon",
+                  "temperate-maritime",
+                  "tropical-desert"
+                ]
+              },
+              "tempOffsetC": {
+                "type": "number",
+                "minimum": -5,
+                "maximum": 5
+              },
+              "rainScale": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 1.5
+              }
+            },
+            "required": [
+              "preset",
+              "tempOffsetC",
+              "rainScale"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "preset": {
+                    "type": "string",
+                    "enum": [
+                      "tropical-rainforest",
+                      "mediterranean-north",
+                      "mediterranean-south",
+                      "temperate-monsoon",
+                      "temperate-maritime",
+                      "tropical-desert"
+                    ]
+                  },
+                  "tempOffsetC": {
+                    "type": "number",
+                    "minimum": -5,
+                    "maximum": 5
+                  },
+                  "rainScale": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 1.5
+                  }
+                },
+                "required": [
+                  "preset",
+                  "tempOffsetC",
+                  "rainScale"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "tag": "edu-geo-wind",
+      "example": {
+        "version": 1,
+        "id": "edu-geo-wind-example",
+        "kind": "edu-geo-wind",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "season": "summer",
+          "hemisphere": "north",
+          "mountainHeightM": 1800
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-geo-wind"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "season": {
+                "type": "string",
+                "enum": [
+                  "summer",
+                  "winter"
+                ]
+              },
+              "hemisphere": {
+                "type": "string",
+                "enum": [
+                  "north",
+                  "south"
+                ]
+              },
+              "mountainHeightM": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 3000
+              }
+            },
+            "required": [
+              "season",
+              "hemisphere",
+              "mountainHeightM"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "season": {
+                    "type": "string",
+                    "enum": [
+                      "summer",
+                      "winter"
+                    ]
+                  },
+                  "hemisphere": {
+                    "type": "string",
+                    "enum": [
+                      "north",
+                      "south"
+                    ]
+                  },
+                  "mountainHeightM": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 3000
+                  }
+                },
+                "required": [
+                  "season",
+                  "hemisphere",
+                  "mountainHeightM"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "tag": "edu-geo-plate",
+      "example": {
+        "version": 1,
+        "id": "edu-geo-plate-example",
+        "kind": "edu-geo-plate",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "boundaryType": "convergent",
+          "rateCmPerYear": 5,
+          "millionYears": 20
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-geo-plate"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "boundaryType": {
+                "type": "string",
+                "enum": [
+                  "convergent",
+                  "divergent",
+                  "interior"
+                ]
+              },
+              "rateCmPerYear": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 12
+              },
+              "millionYears": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 50
+              }
+            },
+            "required": [
+              "boundaryType",
+              "rateCmPerYear",
+              "millionYears"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "boundaryType": {
+                    "type": "string",
+                    "enum": [
+                      "convergent",
+                      "divergent",
+                      "interior"
+                    ]
+                  },
+                  "rateCmPerYear": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 12
+                  },
+                  "millionYears": {
+                    "type": "number",
+                    "minimum": 1,
+                    "maximum": 50
+                  }
+                },
+                "required": [
+                  "boundaryType",
+                  "rateCmPerYear",
+                  "millionYears"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }

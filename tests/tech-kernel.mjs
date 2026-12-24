@@ -4,6 +4,8 @@ import {
   STRUCTURE_SELF_WEIGHT_N,
   evaluateStructure,
   evaluateWorkflow,
+  evaluateTechSystem,
+  evaluateTechControl,
 } from "../packages/tech/src/kernels.ts";
 import { validateTechInput } from "../packages/tech/src/contracts.ts";
 
@@ -207,4 +209,75 @@ test("tilted frame fits the desktop stage without rescaling during tilt", async 
     const s = frameScale(w,h);
     assert.ok(Math.hypot(w*s, h*s + Math.max(0.35,h*s/4)) <= 3.91);
   }
+});
+
+test("TCH02 系统分析反例：串联节点归零整体失效、局部超限过载反而拉低整体评分", () => {
+  const failed = evaluateTechSystem({
+    supplyGain: 80,
+    valveHealth: 0,
+    redundantPump: true,
+    envLoad: 20,
+  });
+  assert.equal(failed.seriesFailed, true);
+  assert.equal(failed.effectiveOutput, 0);
+  assert.equal(failed.overallScore, 0);
+
+  const optimal = evaluateTechSystem({
+    supplyGain: 60,
+    valveHealth: 100,
+    redundantPump: false,
+    envLoad: 20,
+  });
+  const overloaded = evaluateTechSystem({
+    supplyGain: 120,
+    valveHealth: 100,
+    redundantPump: false,
+    envLoad: 20,
+  });
+  assert.equal(overloaded.overloaded, true);
+  assert.ok(overloaded.overallScore < optimal.overallScore);
+
+  assert.equal(
+    validateTechInput({
+      version: 1,
+      id: "sys",
+      kind: "edu-tech-system",
+      config: {},
+      data: {
+        supplyGain: 80,
+        valveHealth: 100,
+        redundantPump: false,
+        envLoad: 20,
+      },
+    }),
+    null,
+  );
+});
+
+test("TCH03 控制分析反例：开环无法抗干扰、正反馈发散失控、闭环负反馈收敛", () => {
+  const open = evaluateTechControl({
+    controlMode: "open",
+    target: 60,
+    disturbance: 20,
+    gain: 1.0,
+  });
+  assert.equal(open.steadyError, 20);
+
+  const closed = evaluateTechControl({
+    controlMode: "closed-negative",
+    target: 60,
+    disturbance: 20,
+    gain: 1.0,
+  });
+  assert.ok(closed.steadyError < open.steadyError);
+  assert.equal(closed.diverging, false);
+
+  const positive = evaluateTechControl({
+    controlMode: "closed-positive",
+    target: 60,
+    disturbance: 10,
+    gain: 1.0,
+  });
+  assert.equal(positive.diverging, true);
+  assert.ok(positive.steadyError > 50);
 });

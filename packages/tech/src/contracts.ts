@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { describeIssue, kindError, type EduError } from "@cleverfengliang/core/errors";
+import { TECH_CONTROL_MODES } from "./control.ts";
 
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();
@@ -43,6 +44,24 @@ export const schemas = {
     "edu-tech-workflow",
     z.strictObject({
       tasks: z.array(taskSchema).min(2).max(10),
+    }),
+  ),
+  "edu-tech-system": envelope(
+    "edu-tech-system",
+    z.strictObject({
+      supplyGain: finiteNumber.min(20).max(120),
+      valveHealth: finiteNumber.min(0).max(100),
+      redundantPump: z.boolean(),
+      envLoad: finiteNumber.min(0).max(60),
+    }),
+  ),
+  "edu-tech-control": envelope(
+    "edu-tech-control",
+    z.strictObject({
+      controlMode: z.enum(TECH_CONTROL_MODES),
+      target: finiteNumber.min(20).max(100),
+      disturbance: finiteNumber.min(-40).max(40),
+      gain: finiteNumber.min(0.2).max(2.2),
     }),
   ),
 };

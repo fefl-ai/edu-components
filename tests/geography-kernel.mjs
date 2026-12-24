@@ -14,6 +14,9 @@ import {
   minimalLongitudeDifference,
 } from "../packages/geography/src/graticule.ts";
 import { evaluateSeasons } from "../packages/geography/src/seasons.ts";
+import { evaluateClimate } from "../packages/geography/src/climate.ts";
+import { evaluateWind } from "../packages/geography/src/wind.ts";
+import { evaluatePlate } from "../packages/geography/src/plate.ts";
 
 test("HF15 昼夜季节反例：同一夏至南北半球昼长相反，直立地轴消除季节差", () => {
   const north = evaluateSeasons({ dayOfYear: 172, latitudeDeg: 40, hour: 12, tiltMode: "earth" });
@@ -353,7 +356,7 @@ test("GEO08 经纬网内核直调：越界参数抛出结构化 GraticuleInputEr
   );
 });
 
-test("GEO09 地理包最小示例：三件 examples.json 输入均通过对应严格契约", () => {
+test("GEO09 地理包最小示例：六件 examples.json 输入均通过对应严格契约", () => {
   const examples = JSON.parse(
     readFileSync(
       new URL("../packages/geography/examples.json", import.meta.url),
@@ -361,11 +364,87 @@ test("GEO09 地理包最小示例：三件 examples.json 输入均通过对应�
     ),
   );
   assert.deepEqual(Object.keys(examples).sort(), [
+    "edu-geo-climate",
     "edu-geo-contour",
     "edu-geo-graticule",
+    "edu-geo-plate",
     "edu-geo-seasons",
+    "edu-geo-wind",
   ]);
   for (const [kind, input] of Object.entries(examples)) {
     assert.equal(validateGeographyInput(input, kind), null, `${kind} 示例无效`);
   }
+});
+
+test("GEO04 气候图反例：南半球地中海气候 7 月低温且多雨，热带沙漠年降水低于 200 mm", () => {
+  const medNorth = evaluateClimate({
+    preset: "mediterranean-north",
+    tempOffsetC: 0,
+    rainScale: 1,
+  });
+  const medSouth = evaluateClimate({
+    preset: "mediterranean-south",
+    tempOffsetC: 0,
+    rainScale: 1,
+  });
+  assert.equal(medNorth.hemisphere, "north");
+  assert.equal(medSouth.hemisphere, "south");
+  assert.ok(medSouth.rainsMm[6] > medSouth.rainsMm[0]);
+
+  const desert = evaluateClimate({
+    preset: "tropical-desert",
+    tempOffsetC: 0,
+    rainScale: 1,
+  });
+  assert.ok(desert.annualRainMm < 200);
+});
+
+test("GEO05 季风与地形雨反例：夏季海洋高压吹向陆地低压，迎风坡降水显著多于背风坡", () => {
+  const summer = evaluateWind({
+    season: "summer",
+    hemisphere: "north",
+    mountainHeightM: 2000,
+  });
+  const winter = evaluateWind({
+    season: "winter",
+    hemisphere: "south",
+    mountainHeightM: 2000,
+  });
+  assert.ok(summer.seaPressureHpa > summer.landPressureHpa);
+  assert.ok(winter.landPressureHpa > winter.seaPressureHpa);
+  assert.ok(summer.windwardRainMm > summer.leewardRainMm * 2);
+  assert.equal(summer.coriolisLabel, "向右偏转");
+  assert.equal(winter.coriolisLabel, "向左偏转");
+});
+
+test("GEO06 板块运动反例：张裂形成裂谷新海而非山脉，板块内部稳定位移为 0", () => {
+  const conv = evaluatePlate({
+    boundaryType: "convergent",
+    rateCmPerYear: 5,
+    millionYears: 20,
+  });
+  const div = evaluatePlate({
+    boundaryType: "divergent",
+    rateCmPerYear: 4,
+    millionYears: 20,
+  });
+  const interior = evaluatePlate({
+    boundaryType: "interior",
+    rateCmPerYear: 5,
+    millionYears: 20,
+  });
+  assert.equal(conv.displacementKm, 1000);
+  assert.equal(div.displacementKm, 800);
+  assert.ok(div.landformLabel.includes("裂谷"));
+  assert.equal(interior.displacementKm, 0);
+  assert.equal(
+    validateGeographyInput({
+      version: 1,
+      id: "p",
+      kind: "edu-geo-plate",
+      config: {},
+      data: { boundaryType: "divergent", rateCmPerYear: 4, millionYears: 20 },
+    }),
+    null,
+  );
 });

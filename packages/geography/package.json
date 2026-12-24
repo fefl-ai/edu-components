@@ -11,6 +11,9 @@
     "./contour": "./src/contour-panel.ts",
     "./graticule": "./src/graticule-panel.ts",
     "./seasons": "./src/seasons-panel.ts",
+    "./climate": "./src/climate-panel.ts",
+    "./wind": "./src/wind-panel.ts",
+    "./plate": "./src/plate-panel.ts",
     "./kernels": "./src/kernels.ts",
     "./contracts": "./src/contracts.ts"
   },

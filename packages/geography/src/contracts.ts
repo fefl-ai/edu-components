@@ -5,6 +5,9 @@ import {
   type ContourIntervalM,
 } from "./contour.ts";
 import { type GraticuleGridStep } from "./graticule.ts";
+import { CLIMATE_PRESETS } from "./climate.ts";
+import { WIND_HEMISPHERES, WIND_SEASONS } from "./wind.ts";
+import { PLATE_BOUNDARIES } from "./plate.ts";
 
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();
@@ -81,10 +84,31 @@ const seasonsData = z.strictObject({
   tiltMode: z.enum(["earth", "upright"]),
 });
 
+const climateData = z.strictObject({
+  preset: z.enum(CLIMATE_PRESETS),
+  tempOffsetC: finiteNumber.min(-5).max(5),
+  rainScale: finiteNumber.min(0.5).max(1.5),
+});
+
+const windData = z.strictObject({
+  season: z.enum(WIND_SEASONS),
+  hemisphere: z.enum(WIND_HEMISPHERES),
+  mountainHeightM: finiteNumber.min(0).max(3000),
+});
+
+const plateData = z.strictObject({
+  boundaryType: z.enum(PLATE_BOUNDARIES),
+  rateCmPerYear: finiteNumber.min(1).max(12),
+  millionYears: finiteNumber.min(1).max(50),
+});
+
 export const schemas = {
   "edu-geo-contour": envelope("edu-geo-contour", contourData),
   "edu-geo-graticule": envelope("edu-geo-graticule", graticuleData),
   "edu-geo-seasons": envelope("edu-geo-seasons", seasonsData),
+  "edu-geo-climate": envelope("edu-geo-climate", climateData),
+  "edu-geo-wind": envelope("edu-geo-wind", windData),
+  "edu-geo-plate": envelope("edu-geo-plate", plateData),
 };
 
 export type GeographyKind = keyof typeof schemas;
