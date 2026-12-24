@@ -12,6 +12,8 @@ import {
 import { createOpticsMaterials, type OpticsMaterials } from "./optics-materials.ts";
 import {
   buildBench,
+  SOURCE_FACE_OFFSET,
+  SCREEN_FACE_OFFSET,
   buildFocalMarkers,
   buildLensAssembly,
   buildOpticalAxis,
@@ -29,8 +31,6 @@ export interface OpticsStageCallbacks {
   on2D?: () => void;
 }
 
-const SOURCE_FACE_OFFSET = 0.462;
-const SCREEN_FACE_OFFSET = 0.069;
 
 function disposeObject(root: T.Object3D) {
   root.traverse((obj) => {

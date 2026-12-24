@@ -223,3 +223,12 @@ test("PHY01 物理严格契约：合法信封通过、未知字段与越界值�
   });
   assert.equal(badUnknown?.code, "SCHEMA");
 });
+
+test("optical ruler matches bench coordinates including screen limits", async () => {
+  const { OPTICS_BENCH:b, makeRulerTicks, rulerWidth } = await import("../packages/physics/src/optics-geometry.ts");
+  for (const t of makeRulerTicks(-b.rulerHalfCm, b.rulerHalfCm)) {
+    assert.ok(Math.abs((t.x / 2048 - 0.5) * rulerWidth - t.cm * b.scaleCm) < 1e-8);
+  }
+  assert.ok(b.imageMaxX >= b.screenMaxCm * b.scaleCm);
+  assert.ok(b.imageMinX <= b.screenMinCm * b.scaleCm);
+});

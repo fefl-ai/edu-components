@@ -1,7 +1,7 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { Edu3DStage, type Edu3DTheme } from "./core-3d.ts";
-import type { StructureResult } from "./structure.ts";
+import { frameScale, type StructureResult } from "./structure.ts";
 
 interface SurfaceOptions {
   roughness?: number;
@@ -96,14 +96,15 @@ export class Structure3DStage extends Edu3DStage {
     super(container, {
       theme,
       on2D,
-      cameraPos: [0, 3.4, 7.6],
-      target: [0, 1.7, 0],
+      cameraPos: [0, 3.6, 8.2],
+      target: [0, 2.05, 0],
       fov: 36,
       gridSize: 18,
       floorRadius: 10,
       hint: "拖拽旋转 · 看重心力线、支撑面与剪切变形",
       views: [
-        { label: "正视", pos: [0, 2.0, 7.4], target: [0, 1.6, 0] },
+        { label: "正视", pos: [0, 2.05, 8.2], target: [0, 2.05, 0] },
+        { label: "侧斜", pos: [5.8, 3.5, 6.4], target: [0, 2.05, 0] },
         { label: "俯视", pos: [0, 9.6, 1.2], target: [0, 1.4, 0] },
       ],
     });
@@ -143,7 +144,7 @@ export class Structure3DStage extends Edu3DStage {
     this.clearWorld();
     const p = this.palette;
     const c = structureColors(this.theme);
-    const scale = 4.6 / Math.max(baseWidth, cgHeight * 1.25, 1);
+    const scale = frameScale(baseWidth, cgHeight);
     const w = baseWidth * scale;
     const cgH = cgHeight * scale;
     const h = cgH + Math.max(0.35, cgH * 0.25);
@@ -175,35 +176,35 @@ export class Structure3DStage extends Edu3DStage {
       roughness: 0.54,
       metalness: 0.05,
       envMapIntensity: 0.3,
-      clearcoat: 0.02,
-      anisotropy: 0.12,
+      clearcoat: 0,
+      anisotropy: 0,
     });
     const braceMat = makeSurface(c.woodBrace, {
       roughness: 0.56,
       metalness: 0.05,
       envMapIntensity: 0.29,
-      clearcoat: 0.02,
-      anisotropy: 0.12,
+      clearcoat: 0,
+      anisotropy: 0,
     });
     const steelMat = makeSurface(c.steel, {
-      roughness: 0.44,
+      roughness: 0.6,
       metalness: 0.68,
       envMapIntensity: 0.4,
-      clearcoat: 0.02,
-      anisotropy: 0.28,
+      clearcoat: 0,
+      anisotropy: 0.1,
     });
     const steelLightMat = makeSurface(c.steelLight, {
-      roughness: 0.42,
+      roughness: 0.59,
       metalness: 0.72,
       envMapIntensity: 0.4,
-      clearcoat: 0.02,
-      anisotropy: 0.28,
+      clearcoat: 0,
+      anisotropy: 0.1,
     });
     const steelDarkMat = makeSurface(c.steelDark, {
       roughness: 0.5,
       metalness: 0.6,
       envMapIntensity: 0.34,
-      clearcoat: 0.02,
+      clearcoat: 0,
       anisotropy: 0.22,
     });
     const creamMat = makeSurface(c.cream, {
@@ -225,9 +226,10 @@ export class Structure3DStage extends Edu3DStage {
     this.addTimberBeam(frame, bl, tl, beamSection, beamDepth, woodMat);
     this.addTimberBeam(frame, br, tr, beamSection, beamDepth, woodMat);
     this.addTimberBeam(frame, tl, tr, beamSection, beamDepth, woodMat);
+    const braceOffset = (beamDepth + braceDepth) / 2;
     if (frameType === "truss") {
-      this.addTimberBeam(frame, bl, tr, braceSection, braceDepth, braceMat, 0.044);
-      this.addTimberBeam(frame, br, tl, braceSection, braceDepth, braceMat, -0.044);
+      this.addTimberBeam(frame, bl, tr, braceSection, braceDepth, braceMat, braceOffset);
+      this.addTimberBeam(frame, br, tl, braceSection, braceDepth, braceMat, -braceOffset);
     }
 
     // 底脚由减振垫、浅色支座、垫圈和六角地脚螺栓组成。
@@ -287,7 +289,9 @@ export class Structure3DStage extends Edu3DStage {
       0.19,
       0.32,
     );
-    const plateDepth = Math.max(0.08, beamDepth + 0.035);
+    const plateDepth = frameType === "truss"
+      ? beamDepth + 2 * braceDepth + 0.025
+      : Math.max(0.08, beamDepth + 0.035);
     const plateGeo = makeGussetGeometry(plateW, plateH, plateDepth);
     const pinR = clamp(plateH * 0.14, 0.032, 0.052);
     const pinGeo = new T.CylinderGeometry(pinR, pinR, plateDepth + 0.1, 20);
@@ -455,7 +459,7 @@ export class Structure3DStage extends Edu3DStage {
             : "无剪切";
     this.labels.push(
       {
-        pos: new T.Vector3(topCenter.x, topCenter.y + 0.6, 0.04),
+        pos: new T.Vector3(topCenter.x, Math.max(tlWorld.y, trWorld.y) + 0.12, 0.04),
         title: `${frameName} · ${stateName}`,
         sub: forceDriven
           ? `临界 ${res.criticalAngleDeg.toFixed(1)}° · 裕度 ${res.marginDeg.toFixed(1)}° · 推力驱动矩已达倾覆条件`

@@ -200,3 +200,11 @@ test("TCH01 通用技术严格契约：合法信封通过、未知字段与越�
   });
   assert.equal(badUnknown?.code, "SCHEMA");
 });
+
+test("tilted frame fits the desktop stage without rescaling during tilt", async () => {
+  const { frameScale } = await import("../packages/tech/src/structure.ts");
+  for (const w of [20,60,120]) for (const h of [10,60,120]) {
+    const s = frameScale(w,h);
+    assert.ok(Math.hypot(w*s, h*s + Math.max(0.35,h*s/4)) <= 3.91);
+  }
+});

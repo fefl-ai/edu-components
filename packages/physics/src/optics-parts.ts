@@ -1,6 +1,6 @@
 import * as T from "three";
 import { createBeveledBoxGeometry, createKnurledGeometry, type OpticsMaterials } from "./optics-materials.ts";
-import { OPTICS_BENCH as B } from "./optics-geometry.ts";
+import { OPTICS_BENCH as B, rulerWidth } from "./optics-geometry.ts";
 
 export interface SourceParts {
   root: T.Group;
@@ -92,7 +92,7 @@ export function buildBench(mats: OpticsMaterials) {
   const fascia = new T.Mesh(createBeveledBoxGeometry(6.82, 0.255, 0.064, 0.05, 0.015), mats.graphite);
   fascia.position.set(0, 0.39, 0.367);
   group.add(fascia);
-  const ruler = new T.Mesh(new T.PlaneGeometry(6.42, 0.225), mats.ruler);
+  const ruler = new T.Mesh(new T.PlaneGeometry(rulerWidth, 0.225), mats.ruler);
   ruler.position.set(0, 0.39, 0.404);
   ruler.name = "precision-ruler";
   group.add(ruler);
@@ -158,13 +158,23 @@ function addBolt(parent: T.Object3D, mats: OpticsMaterials, x: number, y: number
 }
 
 /** 咬合 T 型槽的滑座、镀铬立柱与滚花锁紧旋钮。 */
-export function buildCarriage(mats: OpticsMaterials, postTopY: number, knobX = 0.23) {
+export const SOURCE_FACE_OFFSET = 0.462;
+export const SCREEN_FACE_OFFSET = 0.069;
+
+export function buildCarriage(mats: OpticsMaterials, postTopY: number, knobX = 0.23, indexX = 0) {
   const group = new T.Group();
   group.name = "calibrated-carriage";
 
   const base = new T.Mesh(createBeveledBoxGeometry(0.58, 0.25, 0.82, 0.055, 0.026), mats.graphite);
   base.position.y = 0.78;
   group.add(base);
+
+  // Read the optical plane, not the geometric centre of its carriage.
+  const indexArm = new T.Mesh(new T.BoxGeometry(Math.abs(indexX) + 0.064, 0.04, 0.04), mats.darkSteel);
+  indexArm.position.set(indexX / 2, 0.68, 0.44);
+  const index = new T.Mesh(new T.BoxGeometry(0.036, 0.215, 0.024), mats.accent);
+  index.position.set(indexX, 0.575, 0.445);
+  group.add(indexArm, index);
 
   const inset = new T.Mesh(new T.BoxGeometry(0.43, 0.075, 0.70), mats.graphiteSoft);
   inset.position.set(0, 0.922, 0);
@@ -287,7 +297,7 @@ export function buildLensAssembly(mats: OpticsMaterials) {
 export function buildSourceAssembly(mats: OpticsMaterials): SourceParts {
   const root = new T.Group();
   root.name = "precision-light-source";
-  root.add(buildCarriage(mats, 1.45, 0.24));
+  root.add(buildCarriage(mats, 1.45, 0.24, SOURCE_FACE_OFFSET));
 
   const head = new T.Group();
   head.name = "source-head";
@@ -393,7 +403,7 @@ export function buildSourceAssembly(mats: OpticsMaterials): SourceParts {
 export function buildScreenAssembly(mats: OpticsMaterials): ScreenParts {
   const root = new T.Group();
   root.name = "projection-screen-assembly";
-  root.add(buildCarriage(mats, 0.955, 0.22));
+  root.add(buildCarriage(mats, 0.955, 0.22, -SCREEN_FACE_OFFSET));
 
   const frame = new T.Mesh(createBeveledBoxGeometry(0.125, 1.49, 1.19, 0.07, 0.026), mats.screenFrame);
   frame.position.set(0, B.axisY + 0.01, 0);

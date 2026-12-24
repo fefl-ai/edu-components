@@ -48,8 +48,8 @@ export const OPTICS_BENCH = {
   objectMinX: -3.22,
   objectMaxX: -0.58,
   objectMaxDistanceWorld: 3.22,
-  imageMinX: 0.82,
-  imageMaxX: 3.12,
+  imageMinX: 9 * 0.09,
+  imageMaxX: 35 * 0.09,
   virtualMinX: -3.12,
   screenParkX: 2.82,
   screenMinCm: 9,
@@ -62,7 +62,7 @@ export const OPTICS_BENCH = {
   imageHeightLimit: 1.08,
   screenHalfHeight: 0.64,
   screenHalfWidth: 0.51,
-  rulerHalfCm: 40,
+  rulerHalfCm: 35,
 } as const;
 
 export interface RulerTick {
@@ -102,9 +102,12 @@ export function screenFocus(res: OpticsResult, screenDistanceCm?: number): Scree
 }
 
 /** 刻度尺贴图的像素布局：两端各留 30px 安装边，保证尺寸与标签完全确定。 */
+const rulerMargin = 30;
+export const rulerWidth = 2 * OPTICS_BENCH.rulerHalfCm * OPTICS_BENCH.scaleCm / (1 - 2 * rulerMargin / 2048);
+
 export function makeRulerTicks(startCm = -40, endCm = 40, stepCm = 1, widthPx = 2048): RulerTick[] {
   const ticks: RulerTick[] = [];
-  const margin = 30;
+  const margin = rulerMargin;
   const usable = widthPx - margin * 2;
   const count = Math.round((endCm - startCm) / stepCm);
   for (let i = 0; i <= count; i++) {

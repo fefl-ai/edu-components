@@ -95,3 +95,9 @@ export function evaluateStructure(opts: StructureOptions): StructureResult {
     summary,
   };
 }
+
+/** Fit the swept diagonal once so changing tilt never changes the apparent scale. */
+export function frameScale(width: number, cgHeight: number) {
+  return Math.min(3.9 / Math.hypot(width, cgHeight * 1.25),
+    3.55 / Math.hypot(width, cgHeight));
+}
