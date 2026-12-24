@@ -1,6 +1,6 @@
 # `@cleverfengliang/chemistry` — 初中化学 3D 交互实验组件选件与接入指南
 
-> **当前状态**：`@cleverfengliang/chemistry@0.1.0` 已发布至 npmjs.org（源码位于 `packages/chemistry`）。8 件组件均为**真实 3D 实验台**，运行依赖 `lit`，3D 舞台需可选 `three@0.180.0` 与 WebGL2；与 `@cleverfengliang/it`、`math`、`physics`、`tech` 完全隔离。
+> **当前状态**：`@cleverfengliang/chemistry@0.1.1` 已发布至 npmjs.org（源码位于 `packages/chemistry`）。8 件组件均为**真实 3D 实验台**，运行依赖 `lit`，3D 舞台需可选 `three@0.180.0` 与 WebGL2；与 `@cleverfengliang/it`、`math`、`physics`、`tech` 完全隔离。0.1.1 为器材精修与绘制调用优化补丁版。
 
 ## 1. 何时使用 / 何时不用
 
@@ -12,7 +12,7 @@
 
 ## 2. 包边界与子路径
 
-- **包名**：`@cleverfengliang/chemistry@0.1.0`（源码位于 `packages/chemistry`）
+- **包名**：`@cleverfengliang/chemistry@0.1.1`（源码位于 `packages/chemistry`）
 - **运行依赖**：`lit@^3.3.1`
 - **可选 Peer 依赖**：`three@0.180.0`（8 件均为 3D 实验台，需 WebGL2）
 - **子路径**：
@@ -81,4 +81,4 @@ document.body.append(el);
 ## 7. 验证与已知限制
 
 - 8 件实验各有专属内核反例测试（`tests/chem-c01.mjs` … `chem-c08.mjs`）与控件一致性测试，全部通过；Edge 浏览器拖动器材、课堂回归与打包/宿主验证通过。
-- 化学包已发布 `0.1.0`；教材印次与节号未核验；真实教室触控设备帧率与多点手势未作为当前验收门槛。
+- 化学包已发布 `0.1.1`；教材印次与节号未核验；真实教室触控设备帧率与多点手势未作为当前验收门槛。

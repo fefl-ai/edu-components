@@ -1,6 +1,6 @@
 # EduKit 学科交互组件 Skill 套件 · 技能说明
 
-> 面向技能市场上传的使用说明。上传包为单一 `release/skills/edukit.zip`：入口 `SKILL.md`（学科路由、统一契约、44 个标签速查）加 `references/` 下五份学科详细文档；仓库内仍保留分学科 `edu-*` Skill 作为生成来源。
+> 面向技能市场上传的使用说明。上传包为单一 `release/skills/edukit.zip`：入口 `SKILL.md`（学科路由、统一契约、53 个标签速查）加 `references/` 下七份学科详细文档；仓库内仍保留分学科 `edu-*` Skill 作为生成来源。
 
 ## 这是什么
 
@@ -19,12 +19,14 @@ Skill 本身不执行代码、不生成整课课件。它向宿主 AI 说明：�
 | 参考文件 | 学科 | 组件数 | 发布状态 | 3D 范围 |
 |---|---|---|---|---|
 | `references/it.md` | 信息科技 | 28 | npm 已发布 `@cleverfengliang/it@0.2.0` | 仅 `edu-sorter` 智能分拣 |
-| `references/math.md` | 初中/高中数学 | 3 | npm `0.1.0` 已发布 | 纯 2D |
-| `references/physics.md` | 初中/高中物理 | 3 | npm `0.1.0` 已发布 | 3 件均含 3D |
+| `references/math.md` | 小学/初中/高中数学 | 6 | npm `0.2.0` 已发布 | 仅 `edu-math-blocks` 含 3D |
+| `references/physics.md` | 初中/高中物理 | 5 | npm `0.2.0` 已发布 | 运动学/电路/透镜 3 件含 3D |
 | `references/tech.md` | 高中通用技术 | 2 | npm `0.1.0` 已发布 | 仅 `edu-tech-structure` |
-| `references/chemistry.md` | 初中化学 | 8 | npm `0.1.0` 已发布 | 8 件均为 3D 实验台 |
+| `references/chemistry.md` | 初中化学 | 8 | npm `0.1.1` 已发布 | 8 件均为 3D 实验台 |
+| `references/science.md` | 小学科学 | 2 | npm `0.1.0` 已发布 | 纯 2D |
+| `references/geography.md` | 初中地理 | 2 | npm `0.1.0` 已发布 | 2 件均含 3D |
 
-> 五学科包均已发布至 npmjs.org（`@cleverfengliang/<学科>`），源码位于仓库 `packages/<学科>`，可直接 `pnpm add` 安装。
+> 七学科包均已发布至 npmjs.org（`@cleverfengliang/<学科>`），源码位于仓库 `packages/<学科>`，可直接 `pnpm add` 安装。
 
 ## 核心能力
 
@@ -38,7 +40,7 @@ Skill 本身不执行代码、不生成整课课件。它向宿主 AI 说明：�
 
 ## 宿主 AI 如何使用
 
-1. **加载 Skill**：加载 `edukit`，从入口 `SKILL.md` 读取学科路由与 44 个标签速查；需要教材触发、反例关键词与完整接入示例时，再加载对应 `references/<学科>.md`。
+1. **加载 Skill**：加载 `edukit`，从入口 `SKILL.md` 读取学科路由与 53 个标签速查；需要教材触发、反例关键词与完整接入示例时，再加载对应 `references/<学科>.md`。
 2. **选件**：依据教学主题/反例关键词匹配组件；无匹配时拒选，不得虚构标签名。
 3. **读取清单**：从包内 `manifest.json` 获取 `tag / schema / example`（化学为数组格式 `kind/controls`），优先基于示例改参。
 4. **安装与注册**：`pnpm add @cleverfengliang/<学科>`，3D 组件另装 `three@0.180.0`；调用对应 `register*()`。

@@ -940,7 +940,7 @@ async function route() {
                                                                 ? { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false }
                                                                 : {},
   };
-  const availability = local ? "本地开发版，需使用包含该组件的工作区构建包。" : "";
+  const availability = local ? "已发布至 npmjs.org，安装对应包后即可使用。" : "";
   el("snippet").textContent =
     `${availability ? "// " + availability + "\n" : ""}${hasModel3D ? "// 需要 three 0.180.0 和 WebGL2\n" : ""}import { ${register} } from '${pkg}${path}'
 ${register}()

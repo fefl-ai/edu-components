@@ -105,13 +105,13 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（HF14 · 2026-12-24T03:47:34.848Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-24T05:46:05.083Z）</div>
     </header>
 
     <div class="summary-grid">
       <div class="stat-card">
         <div class="stat-num">100%</div>
-        <div class="stat-label">总体完成率（107 / 107）</div>
+        <div class="stat-label">总体完成率（108 / 108）</div>
         <div class="bar-track"><div class="bar-fill"></div></div>
       </div>
       <div class="stat-card">
@@ -132,17 +132,17 @@
       <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- art.ts lesson.ts main.ts packages/math/src/blocks.ts packages/math/src/blocks-3d.ts packages/math/src/blocks-panel.ts packages/math/src/contracts.ts packages/math/src/index.ts packages/math/src/kernels.ts packages/geography/src/contour.ts packages/geography/src/contour-3d.ts packages/geography/src/contour-panel.ts packages/geography/src/graticule.ts packages/geography/src/graticule-3d.ts packages/geography/src/graticule-panel.ts packages/geography/src/contracts.ts packages/geography/src/index.ts packages/geography/src/kernels.ts packages/geography/src/tokens.ts packages/science/src/foodweb.ts packages/science/src/foodweb-panel.ts packages/science/src/contracts.ts packages/science/src/index.ts packages/science/src/kernels.ts scripts/build-manifest.mjs scripts/build-skill.mjs scripts/host-smoke.mjs scripts/pack.mjs scripts/sync-core.mjs scripts/hf14-shots.mjs tests/browser.mjs tests/math-kernel.mjs tests/science-kernel.mjs tests/geography-kernel.mjs tests/standard.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- main.ts → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
     
 
     <div class="controls">
-      <button class="filter-btn is-active" data-filter="all">全部 (107)</button>
+      <button class="filter-btn is-active" data-filter="all">全部 (108)</button>
       <button class="filter-btn" data-filter="active">进行中 (0)</button>
       <button class="filter-btn" data-filter="todo">待办 (0)</button>
-      <button class="filter-btn" data-filter="done">已完成 (107)</button>
+      <button class="filter-btn" data-filter="done">已完成 (108)</button>
       <button class="filter-btn" data-filter="blocked">阻塞 (0)</button>
       <input class="search-input" id="searchInput" type="search" placeholder="搜索编号、组件或知识点..." />
     </div>
@@ -150,9 +150,16 @@
     <section class="cluster">
   <div class="cluster-head">
     <h2>首批队列</h2>
-    <span class="cluster-stat">19 / 19 完成</span>
+    <span class="cluster-stat">20 / 20 完成</span>
   </div>
-  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="hf14 2026-12-24 义务教育 c 批并行开发。三路子代理完成数学积木三视图 `edu-math-blocks`（内嵌 3d，three 可选）、地理等高线剖面 `edu-geo-contour` 与经纬网 `edu-geo-graticule`（新建 `@cleverfengliang/geography` 包，[规格](specs/compulsory-c.md)）、科学食物网 `edu-sci-foodweb`。主线统一集成画廊 51 入口、地理学科筛选、课堂三档视口、skill 工作区标记与六条本地包 13 例宿主冒烟。[实拍与验收](hf14/readme.md)。212 项自动化测试、浏览器回归、打包与宿主通过。未测实体大屏与硬件帧率。 首批队列">
+  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="rel04 2026-12-24 五包发布与 skill 转正。math 0.2.0（6 标签）、physics 0.2.0（5 标签）、chemistry 0.1.1（精修补丁）、science 0.1.0（2 标签首发）、geography 0.1.0（2 标签首发）发布至 npmjs.org（账号 cleverfengliang）。10 个新标签由工作区标记转为公开，edukit 重建为 7 参考 53 标签，readme/技能说明/展示站文案同步为已发布。发布前 13 例干净宿主冒烟通过。 首批队列">
+  <div class="task-head">
+    <span class="task-id">REL04</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">2026-12-24 五包发布与 Skill 转正。math 0.2.0（6 标签）、physics 0.2.0（5 标签）、chemistry 0.1.1（精修补丁）、science 0.1.0（2 标签首发）、geography 0.1.0（2 标签首发）发布至 npmjs.org（账号 cleverfengliang）。10 个新标签由工作区标记转为公开，edukit 重建为 7 参考 53 标签，README/技能说明/展示站文案同步为已发布。发布前 13 例干净宿主冒烟通过。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="hf14 2026-12-24 义务教育 c 批并行开发。三路子代理完成数学积木三视图 `edu-math-blocks`（内嵌 3d，three 可选）、地理等高线剖面 `edu-geo-contour` 与经纬网 `edu-geo-graticule`（新建 `@cleverfengliang/geography` 包，[规格](specs/compulsory-c.md)）、科学食物网 `edu-sci-foodweb`。主线统一集成画廊 51 入口、地理学科筛选、课堂三档视口、skill 工作区标记与六条本地包 13 例宿主冒烟。[实拍与验收](hf14/readme.md)。212 项自动化测试、浏览器回归、打包与宿主通过。未测实体大屏与硬件帧率。 首批队列">
   <div class="task-head">
     <span class="task-id">HF14</span>
     <span class="badge badge-done">已完成</span>
@@ -1062,7 +1069,8 @@
 <li>2026-12-23 · SKILL02 完成。将 edu-it/math/physics/tech/chemistry 整合为单一可上传 Skill 包 `edukit`：入口 SKILL.md 提供学科路由、安装与依赖边界、统一契约、44 个组件标签速查、选件硬规则与最小接入示例；references/ 下五份学科详细文档由 scripts/build-skill.mjs 从原分学科 Skill 去除 frontmatter 生成，构建时校验全部 manifest 标签在入口与参考中均有覆盖。release/skills 仅保留 edukit.zip（SKILL.md + references），移除五个分学科 zip；技能市场说明与 README 同步为单一包表述（信息科技组件数按 manifest 更正为 28）。原 edu-* Skill 保留为事实来源与测试依赖；standard/skill-eval 9 项通过。</li>
 <li>2026-12-24 · HF12 完成。按 [义务教育扩展计划](textbooks/compulsory.md) 首批三路并行（化学按 C02–03、C04–05、C06–08 分组，数学分数条、物理杠杆各一路），子代理先补反例再实现，主线统一集成 manifest、画廊、课堂模式与 Skill 工作区标记并重拍对照截图。公开 Skill 仍为 44 个已发布标签，分数条与杠杆作为工作区标签待发布。C08 最大倾倒量等于漏斗容量，超容量溢出在当前参数内不可触发；C05、C04 透明层与重复零件的绘制调用优化留待 HF13。</li>
 <li>2026-12-24 · HF13 完成。按 [义务教育扩展计划](textbooks/compulsory.md) B 批四路并行（数学方格变换、物理浮力、科学热传递、化学 C01/C04/C05），子代理先补反例再实现。主线新建 science 包骨架与共享脚本接线（sync-core、build-manifest、standard、build-skill、pack、host-smoke），统一集成画廊、课堂、Skill 与文档。实拍复核修复热传递 SVG 命名空间渲染缺陷与 t=0 同温文案，补课堂压缩布局。公开 Skill 仍 44 标签，新标签工作区隔离。C 批（三视图、等高线、经纬网、食物网）为候选路线，未进入开发。</li>
-<li>2026-12-24 · HF14 完成。按 [义务教育扩展计划](textbooks/compulsory.md) C 批三路并行（数学积木三视图、地理两件、科学食物网），子代理先补反例再实现。主线新建 geography 包骨架与共享脚本接线，统一集成画廊、课堂、Skill 与文档。三件空间内容保留 3D（面板内嵌舞台，不进美术馆），食物网纯 2D。实拍复核压缩经纬网课堂布局，放宽快照往返对已处于默认基线组件的 reset 差异要求。公开 Skill 仍 44 标签，新标签工作区隔离。义务教育 A/B/C 三批扩展至此完成，后续为发布与真机验收阶段。</li></ul>
+<li>2026-12-24 · HF14 完成。按 [义务教育扩展计划](textbooks/compulsory.md) C 批三路并行（数学积木三视图、地理两件、科学食物网），子代理先补反例再实现。主线新建 geography 包骨架与共享脚本接线，统一集成画廊、课堂、Skill 与文档。三件空间内容保留 3D（面板内嵌舞台，不进美术馆），食物网纯 2D。实拍复核压缩经纬网课堂布局，放宽快照往返对已处于默认基线组件的 reset 差异要求。公开 Skill 仍 44 标签，新标签工作区隔离。义务教育 A/B/C 三批扩展至此完成，后续为发布与真机验收阶段。</li>
+<li>2026-12-24 · REL04 完成。五包发布至 npmjs.org：math/physics 升 0.2.0（新增分数条/方格变换/积木与杠杆/浮力），chemistry 0.1.1（C01–C08 精修补丁），science/geography 首发 0.1.0。公开标签 44→53，edukit 七学科参考。分学科 Skill 去除工作区标记并升版，README、技能市场说明、展示站 footer 与 snippet 文案同步。发布回执确认，registry 元数据传播有延迟。it/tech 无变更保持原版本。</li></ul>
     </section>
   </div>
 
