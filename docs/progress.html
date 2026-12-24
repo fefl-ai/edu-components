@@ -47,7 +47,7 @@
     .bar-track {
       height: 10px; background: #e8ecf6; border-radius: 999px; overflow: hidden; margin-top: 10px;
     }
-    .bar-fill { height: 100%; background: var(--accent); width: 99%; }
+    .bar-fill { height: 100%; background: var(--accent); width: 100%; }
     .focus-grid {
       display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 22px;
     }
@@ -105,17 +105,17 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（HF12 · 2026-12-24T02:30:38.153Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（回归 · 2026-12-24T03:16:35.494Z）</div>
     </header>
 
     <div class="summary-grid">
       <div class="stat-card">
-        <div class="stat-num">99%</div>
-        <div class="stat-label">总体完成率（105 / 106）</div>
+        <div class="stat-num">100%</div>
+        <div class="stat-label">总体完成率（106 / 106）</div>
         <div class="bar-track"><div class="bar-fill"></div></div>
       </div>
       <div class="stat-card">
-        <div class="stat-num">1</div>
+        <div class="stat-num">0</div>
         <div class="stat-label">进行中</div>
       </div>
       <div class="stat-card">
@@ -129,14 +129,10 @@
     </div>
 
     <div class="focus-grid">
-      <div class="next-card">
-  <div class="next-label">当前进行中</div>
-  <div class="next-title"><span class="task-id">HF13</span> · 首批队列</div>
-  <p>义务教育 B 批并行开发。数学方格变换、物理浮力、小学科学热传递（新建 science 包），化学 C01 精修与 C04/C05 绘制调用优化，统一集成验收。依据 [义务教育扩展计划](textbooks/compulsory.md)。</p>
-</div>
+      <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- art.ts lesson.ts main.ts packages/chemistry/src/c02-scene.ts packages/chemistry/src/c03-scene.ts packages/chemistry/src/c04-scene.ts packages/chemistry/src/c05-scene.ts packages/chemistry/src/c06-scene.ts packages/chemistry/src/c07-scene.ts packages/chemistry/src/c08-scene.ts packages/chemistry/src/stage.ts packages/math/src/contracts.ts packages/math/src/index.ts packages/math/src/kernels.ts packages/math/src/fraction.ts packages/math/src/fraction-panel.ts packages/physics/src/contracts.ts packages/physics/src/index.ts packages/physics/src/kernels.ts packages/physics/src/lever.ts packages/physics/src/lever-panel.ts scripts/build-skill.mjs scripts/host-smoke.mjs tests/browser.mjs tests/chem-c02.mjs tests/chem-c03.mjs tests/chem-c04.mjs tests/chem-c05.mjs tests/chem-c06.mjs tests/chem-c07.mjs tests/chem-c08.mjs tests/math-kernel.mjs tests/physics-kernel.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- art.ts lesson.ts main.ts packages/chemistry/src/c01-scene.ts packages/chemistry/src/c04-scene.ts packages/chemistry/src/c05-scene.ts packages/math/src/contracts.ts packages/math/src/index.ts packages/math/src/kernels.ts packages/math/src/transform.ts packages/math/src/transform-panel.ts packages/physics/src/contracts.ts packages/physics/src/index.ts packages/physics/src/kernels.ts packages/physics/src/buoyancy.ts packages/physics/src/buoyancy-panel.ts packages/science/src/contracts.ts packages/science/src/index.ts packages/science/src/kernels.ts packages/science/src/tokens.ts packages/science/src/heat.ts packages/science/src/heat-panel.ts scripts/build-manifest.mjs scripts/build-skill.mjs scripts/host-smoke.mjs scripts/pack.mjs scripts/sync-core.mjs scripts/hf13-shots.mjs tests/browser.mjs tests/chem-c01.mjs tests/chem-c04.mjs tests/chem-c05.mjs tests/math-kernel.mjs tests/physics-kernel.mjs tests/standard.mjs tests/science-kernel.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
@@ -144,9 +140,9 @@
 
     <div class="controls">
       <button class="filter-btn is-active" data-filter="all">全部 (106)</button>
-      <button class="filter-btn" data-filter="active">进行中 (1)</button>
+      <button class="filter-btn" data-filter="active">进行中 (0)</button>
       <button class="filter-btn" data-filter="todo">待办 (0)</button>
-      <button class="filter-btn" data-filter="done">已完成 (105)</button>
+      <button class="filter-btn" data-filter="done">已完成 (106)</button>
       <button class="filter-btn" data-filter="blocked">阻塞 (0)</button>
       <input class="search-input" id="searchInput" type="search" placeholder="搜索编号、组件或知识点..." />
     </div>
@@ -154,14 +150,14 @@
     <section class="cluster">
   <div class="cluster-head">
     <h2>首批队列</h2>
-    <span class="cluster-stat">17 / 18 完成</span>
+    <span class="cluster-stat">18 / 18 完成</span>
   </div>
-  <div class="task-grid"><article class="task-card status-active" data-status="active" data-search="hf13 义务教育 b 批并行开发。数学方格变换、物理浮力、小学科学热传递（新建 science 包），化学 c01 精修与 c04/c05 绘制调用优化，统一集成验收。依据 [义务教育扩展计划](textbooks/compulsory.md)。 首批队列">
+  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="hf13 2026-12-24 义务教育 b 批并行开发。四路子代理完成数学方格变换 `edu-math-transform`、物理浮力 `edu-phy-buoyancy`、小学科学热传递 `edu-sci-heat`（新建 `@cleverfengliang/science` 包，[规格](specs/science-v1.md)），化学 c01 精修与 c04/c05 合批（绘制调用 182→132、190→143）。主线统一集成画廊 47 入口、科学学科筛选、课堂三档视口、skill 工作区标记与五条本地包宿主冒烟。[实拍与验收](hf13/readme.md)。191 项自动化测试、浏览器回归、打包与宿主通过。未测实体大屏与硬件帧率。 首批队列">
   <div class="task-head">
     <span class="task-id">HF13</span>
-    <span class="badge badge-active">进行中</span>
+    <span class="badge badge-done">已完成</span>
   </div>
-  <p class="task-text">义务教育 B 批并行开发。数学方格变换、物理浮力、小学科学热传递（新建 science 包），化学 C01 精修与 C04/C05 绘制调用优化，统一集成验收。依据 [义务教育扩展计划](textbooks/compulsory.md)。</p>
+  <p class="task-text">2026-12-24 义务教育 B 批并行开发。四路子代理完成数学方格变换 `edu-math-transform`、物理浮力 `edu-phy-buoyancy`、小学科学热传递 `edu-sci-heat`（新建 `@cleverfengliang/science` 包，[规格](specs/science-v1.md)），化学 C01 精修与 C04/C05 合批（绘制调用 182→132、190→143）。主线统一集成画廊 47 入口、科学学科筛选、课堂三档视口、Skill 工作区标记与五条本地包宿主冒烟。[实拍与验收](hf13/README.md)。191 项自动化测试、浏览器回归、打包与宿主通过。未测实体大屏与硬件帧率。</p>
 </article>
 <article class="task-card status-done" data-status="done" data-search="hf12 2026-12-24 义务教育首批并行开发。五路子代理并行完成化学 c02–c08 精修（电解器刻度与极性、燃烧罩体与氧流、天平刻度盘、集气装置细节、试管双壁与独立变色、滴管停靠与羽流、过滤三靠接触基准），新增小学数学分数条 `edu-math-fraction` 与初中物理杠杆 `edu-phy-lever`，画廊 44 个入口。[实拍与验收](hf12/readme.md)，[义务教育扩展调研与后续批次](textbooks/compulsory.md)。定向 eslint、构建、170 项自动化测试、浏览器回归、it 打包与独立宿主通过。未测实体大屏亮度与硬件帧率。 首批队列">
   <div class="task-head">
@@ -1057,7 +1053,8 @@
 <li>2026-12-23 · SKILL01 完成。同步五学科 Skill 至最新组件与 3D 收敛状态：数学纯 2D、物理 3 件 3D、技术仅结构 3D、IT 仅分拣 3D（scenes-3d deprecated），新增 edu-chemistry 覆盖 8 项初中化学 3D 实验（含教材映射与反例索引、红磷/虚拟样品安全边界）。edu-it 头部更新为 0.2.0 已正式发布。产出 dist/skills/edu-{it,math,physics,tech,chemistry}.zip 供技能市场上传，[技能说明](skill-marketplace.md) 介绍套件能力与宿主接入流程；README 重写为图文并茂的组件展示（美术馆首页 + 化学/物理/分拣/结构真实截图）。standard 与 skill-eval 共 9 项通过；教材印次未核验、化学包未公网发布。</li>
 <li>2026-12-23 · REL03 完成。`@cleverfengliang/math`、`physics`、`tech`、`chemistry` 各 `0.1.0` 公开发布至 npmjs.org（账号 cleverfengliang）。新增 scripts/pack.mjs（按导出入口/化学整包编译为 js+d.ts、重写导出、生成 Schema 与 manifest，化学复制数组清单）与 scripts/host-smoke.mjs（干净宿主安装 tarball 并挂载代表组件）。发布前冒烟发现并修复物理包缺 three-bvh-csg 依赖声明、数学包携带未使用 core-3d 死代码（改按导出入口编译）。四包冒烟零报错后发布；五学科 Skill/README/技能市场说明同步为已发布并重打 zip。推送远程 origin/main。</li>
 <li>2026-12-23 · SKILL02 完成。将 edu-it/math/physics/tech/chemistry 整合为单一可上传 Skill 包 `edukit`：入口 SKILL.md 提供学科路由、安装与依赖边界、统一契约、44 个组件标签速查、选件硬规则与最小接入示例；references/ 下五份学科详细文档由 scripts/build-skill.mjs 从原分学科 Skill 去除 frontmatter 生成，构建时校验全部 manifest 标签在入口与参考中均有覆盖。release/skills 仅保留 edukit.zip（SKILL.md + references），移除五个分学科 zip；技能市场说明与 README 同步为单一包表述（信息科技组件数按 manifest 更正为 28）。原 edu-* Skill 保留为事实来源与测试依赖；standard/skill-eval 9 项通过。</li>
-<li>2026-12-24 · HF12 完成。按 [义务教育扩展计划](textbooks/compulsory.md) 首批三路并行（化学按 C02–03、C04–05、C06–08 分组，数学分数条、物理杠杆各一路），子代理先补反例再实现，主线统一集成 manifest、画廊、课堂模式与 Skill 工作区标记并重拍对照截图。公开 Skill 仍为 44 个已发布标签，分数条与杠杆作为工作区标签待发布。C08 最大倾倒量等于漏斗容量，超容量溢出在当前参数内不可触发；C05、C04 透明层与重复零件的绘制调用优化留待 HF13。</li></ul>
+<li>2026-12-24 · HF12 完成。按 [义务教育扩展计划](textbooks/compulsory.md) 首批三路并行（化学按 C02–03、C04–05、C06–08 分组，数学分数条、物理杠杆各一路），子代理先补反例再实现，主线统一集成 manifest、画廊、课堂模式与 Skill 工作区标记并重拍对照截图。公开 Skill 仍为 44 个已发布标签，分数条与杠杆作为工作区标签待发布。C08 最大倾倒量等于漏斗容量，超容量溢出在当前参数内不可触发；C05、C04 透明层与重复零件的绘制调用优化留待 HF13。</li>
+<li>2026-12-24 · HF13 完成。按 [义务教育扩展计划](textbooks/compulsory.md) B 批四路并行（数学方格变换、物理浮力、科学热传递、化学 C01/C04/C05），子代理先补反例再实现。主线新建 science 包骨架与共享脚本接线（sync-core、build-manifest、standard、build-skill、pack、host-smoke），统一集成画廊、课堂、Skill 与文档。实拍复核修复热传递 SVG 命名空间渲染缺陷与 t=0 同温文案，补课堂压缩布局。公开 Skill 仍 44 标签，新标签工作区隔离。C 批（三视图、等高线、经纬网、食物网）为候选路线，未进入开发。</li></ul>
     </section>
   </div>
 

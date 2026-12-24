@@ -55,3 +55,9 @@ pnpm add @cleverfengliang/physics@0.1.0 three@0.180.0
 
 `edu-phy-lever` 使用 /lever 的 registerPhysicsLever。用左右竖直力和力臂比较力矩，讲解同力不同臂的反例。只适用于理想水平杠杆。 完整输入见 packages/physics/examples.json。不要用 npm 0.1.0 调用。
 <!-- end-workspace-only -->
+<!-- workspace-only edu-phy-buoyancy -->
+
+## 仅限工作区构建，未发布
+
+`edu-phy-buoyancy` 使用 /buoyancy 的 registerPhysicsBuoyancy。竖直悬挂柱体准静态浸入均匀液体，同标尺对比重力与浮力，反例为完全浸没后继续下沉浮力不变。输入 areaCm2、heightCm、objectDensityGcm3、liquidDensityGcm3、immersionDepthCm，g 取 9.8 N/kg。不模拟加速动力学与液面上升。完整输入见 packages/physics/examples.json。不要用 npm 0.1.0 调用。
+<!-- end-workspace-only -->

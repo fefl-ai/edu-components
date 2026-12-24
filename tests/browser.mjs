@@ -41,17 +41,19 @@ try {
     await page.locator("edu-" + name).waitFor();
   };
   await page.locator("#jump-catalog").click();
-  assert.equal(await page.locator("#cards a").count(), 44);
+  assert.equal(await page.locator("#cards a").count(), 47);
   await page.locator(".subject-filters").getByRole("button", { name: "化学" }).click();
   assert.equal(await page.locator("#cards a").count(),8);
   await page.locator(".subject-filters").getByRole("button", { name: "数学" }).click();
-  assert.equal(await page.locator("#cards a").count(), 4);
+  assert.equal(await page.locator("#cards a").count(), 5);
   await page.locator(".subject-filters").getByRole("button", { name: "通用技术" }).click();
   assert.equal(await page.locator("#cards a").count(), 2);
   await page.locator(".subject-filters").getByRole("button", { name: "物理" }).click();
-  assert.equal(await page.locator("#cards a").count(), 4);
+  assert.equal(await page.locator("#cards a").count(), 5);
+  await page.locator(".subject-filters").getByRole("button", { name: "科学" }).click();
+  assert.equal(await page.locator("#cards a").count(), 1);
   await page.locator(".subject-filters").getByRole("button", { name: "全学科" }).click();
-  assert.equal(await page.locator("#cards a").count(), 44);
+  assert.equal(await page.locator("#cards a").count(), 47);
   await page.getByRole("searchbox").fill("波形观察");
   assert.equal(await page.locator("#cards a").count(), 1);
   await page.locator("#cards a").click();
@@ -750,8 +752,18 @@ try {
   console.log("O03 linked-analysis OK");
 
   const labs = await page.locator("#cards a").evaluateAll(links => links.map(link => link.hash.slice(1)));
-  assert.equal(new Set(labs).size, 44);
-  for (const [name, register] of [["math-fraction", "registerMathFraction"], ["phy-lever", "registerPhysicsLever"]]) {
+  assert.equal(new Set(labs).size, 47);
+  const setRange = (loc, value) => loc.evaluate((el, v) => {
+    el.value = String(v);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }, value);
+  for (const [name, register] of [
+    ["math-fraction", "registerMathFraction"],
+    ["phy-lever", "registerPhysicsLever"],
+    ["math-transform", "registerMathTransform"],
+    ["phy-buoyancy", "registerPhysicsBuoyancy"],
+    ["sci-heat", "registerScienceHeat"],
+  ]) {
     await open(name);
     const panel = page.locator("edu-" + name);
     assert.ok((await page.locator("#snippet").textContent()).includes(register));
@@ -763,7 +775,7 @@ try {
       assert.equal(await status.getAttribute("data-relation"), "left-greater");
       await panel.locator("[data-fraction-preset=denominator-trap]").click();
       assert.equal(await status.getAttribute("data-fraction-counterexample"), "true");
-    } else {
+    } else if (name === "phy-lever") {
       const status = panel.locator("[data-lever-status]");
       assert.equal(await status.getAttribute("data-balanced"), "true");
       const handle = panel.locator("[data-lever-handle=right]");
@@ -779,6 +791,50 @@ try {
       assert.equal(await status.getAttribute("data-balanced"), "false");
       await panel.locator("[data-lever-preset=inverse-balance]").click();
       assert.equal(await status.getAttribute("data-balanced"), "true");
+    } else if (name === "math-transform") {
+      const preserved = panel.locator("[data-transform-area-preserved]");
+      assert.equal(await preserved.getAttribute("data-transform-area-preserved"), "true");
+      const firstRow = panel.locator('[data-transform-correspondence="0"]');
+      const before = await firstRow.textContent();
+      await panel.locator('[data-transform-center="5:5"]').click();
+      await panel.evaluate(e => e.updateComplete);
+      assert.notEqual(await firstRow.textContent(), before);
+      assert.equal(await preserved.getAttribute("data-transform-area-preserved"), "true");
+      await panel.locator('[data-transform-angle="180"]').click();
+      await panel.evaluate(e => e.updateComplete);
+      assert.equal(await preserved.getAttribute("data-transform-area-preserved"), "true");
+    } else if (name === "phy-buoyancy") {
+      const buoyant = panel.locator('[data-buoyancy-metric="buoyant"] output');
+      assert.equal((await buoyant.textContent()).trim(), "0.98 N");
+      const depth = panel.locator('[data-buoyancy-control="immersionDepthCm"]');
+      await setRange(depth, 10);
+      await panel.evaluate(e => e.updateComplete);
+      assert.equal((await buoyant.textContent()).trim(), "1.96 N");
+      await setRange(depth, 14);
+      await panel.evaluate(e => e.updateComplete);
+      assert.equal((await buoyant.textContent()).trim(), "1.96 N");
+      await panel.locator('[data-buoyancy-liquid="saltwater"]').click();
+      await panel.evaluate(e => e.updateComplete);
+      assert.equal((await buoyant.textContent()).trim(), "2.16 N");
+    } else if (name === "sci-heat") {
+      assert.ok(await panel.evaluate(e => {
+        const p = e.shadowRoot.querySelector('[data-heat-curve="0:copper"]');
+        return !!p && p.namespaceURI === "http://www.w3.org/2000/svg" && p.getBoundingClientRect().width > 100;
+      }), "heat curve must render as SVG");
+      const copper = panel.locator('[data-heat-temperature="copper"]');
+      const wood = panel.locator('[data-heat-temperature="wood"]');
+      assert.ok(parseFloat(await copper.textContent()) > parseFloat(await wood.textContent()));
+      assert.equal(await panel.locator("[data-heat-equilibrium]").getAttribute("data-heat-equilibrium"), "false");
+      await setRange(panel.locator('[data-heat-control="time"]'), 30);
+      await panel.evaluate(e => e.updateComplete);
+      assert.equal(await panel.locator("[data-heat-equilibrium]").getAttribute("data-heat-equilibrium"), "true");
+      await panel.locator('[data-heat-mode="demo"]').click();
+      await panel.evaluate(e => e.updateComplete);
+      for (let i = 0; i < 3; i++) {
+        await panel.locator('[data-heat-step="next"]').click();
+        await panel.evaluate(e => e.updateComplete);
+      }
+      assert.equal(await panel.locator("[data-heat-final-relation]").getAttribute("data-heat-final-relation"), "equal");
     }
     assert.ok(await panel.evaluate(async e => {
       await e.updateComplete;
@@ -879,7 +935,7 @@ try {
     const panel = page.locator("edu-" + name);
     await page.locator("#teach").click();
     await page.locator("#lesson-start").click();
-    if (pilots.includes(name) || ["math-fraction", "phy-lever"].includes(name)) for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+    if (pilots.includes(name) || ["math-fraction", "phy-lever", "math-transform", "phy-buoyancy", "sci-heat"].includes(name)) for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
       await page.setViewportSize({width, height});
       const size = await page.locator("#classroom").evaluate(e => [e.scrollWidth, e.scrollHeight]);
       assert.deepEqual(size, [width, height], name + " classroom " + width);

@@ -323,55 +323,54 @@ export const build: Build = (root, bind) => {
     opacity: 0.16,
     depthWrite: false,
   });
+  const instanceDummy = new T.Object3D();
 
   // —— 象牙白底座与四只黄铜调平脚 ——
   const base = new T.Mesh(roundedSlab(7.72, 0.3, 3.18, 0.16, 0.035), ivory);
   base.name = "mass-base";
   base.position.y = 0.12;
   root.add(base);
-  for (const x of [-3.42, 3.42]) {
-    for (const z of [-1.2, 1.2]) {
-      addCylinder(
-        root,
-        `mass-foot-${x}-${z}`,
-        0.2,
-        0.22,
-        0.105,
-        brassSoft,
-        x,
-        0.0525,
-        z,
-        "y",
-        24,
-      );
-      addCylinder(
-        root,
-        `mass-foot-collar-${x}-${z}`,
-        0.225,
-        0.225,
-        0.026,
-        brass,
-        x,
-        0.108,
-        z,
-        "y",
-        24,
-      );
-      addCylinder(
-        root,
-        `mass-foot-pad-${x}-${z}`,
-        0.16,
-        0.18,
-        0.014,
-        graphiteDark,
-        x,
-        0.007,
-        z,
-        "y",
-        20,
-      );
-    }
-  }
+  const footPositions: Array<[number, number]> = [
+    [-3.42, -1.2],
+    [-3.42, 1.2],
+    [3.42, -1.2],
+    [3.42, 1.2],
+  ];
+  const footBodies = new T.InstancedMesh(
+    new T.CylinderGeometry(0.2, 0.22, 0.105, 24),
+    brassSoft,
+    footPositions.length,
+  );
+  footBodies.name = "mass-foot-instances";
+  const footCollars = new T.InstancedMesh(
+    new T.CylinderGeometry(0.225, 0.225, 0.026, 24),
+    brass,
+    footPositions.length,
+  );
+  footCollars.name = "mass-foot-collar-instances";
+  const footPads = new T.InstancedMesh(
+    new T.CylinderGeometry(0.16, 0.18, 0.014, 20),
+    graphiteDark,
+    footPositions.length,
+  );
+  footPads.name = "mass-foot-pad-instances";
+  footPositions.forEach(([x, z], index) => {
+    instanceDummy.rotation.set(0, 0, 0);
+    instanceDummy.scale.set(1, 1, 1);
+    instanceDummy.position.set(x, 0.0525, z);
+    instanceDummy.updateMatrix();
+    footBodies.setMatrixAt(index, instanceDummy.matrix);
+    instanceDummy.position.set(x, 0.108, z);
+    instanceDummy.updateMatrix();
+    footCollars.setMatrixAt(index, instanceDummy.matrix);
+    instanceDummy.position.set(x, 0.007, z);
+    instanceDummy.updateMatrix();
+    footPads.setMatrixAt(index, instanceDummy.matrix);
+  });
+  footBodies.instanceMatrix.needsUpdate = true;
+  footCollars.instanceMatrix.needsUpdate = true;
+  footPads.instanceMatrix.needsUpdate = true;
+  root.add(footBodies, footCollars, footPads);
 
   // —— 烧瓶离盘后的独立停放座：防滑垫、黄铜限位环与石墨承托面 ——
   const flaskRest = new T.Group();
@@ -502,66 +501,69 @@ export const build: Build = (root, bind) => {
     );
   }
 
+  const guardVerticalEdges = new T.InstancedMesh(
+    new T.BoxGeometry(0.02, 3.72, 0.02),
+    glassEdge,
+    4,
+  );
+  guardVerticalEdges.name = "mass-glass-edge-v-instances";
+  let guardIndex = 0;
   for (const x of [-3.83, 3.83]) {
     for (const z of [-1.5, 1.5]) {
-      addBox(
-        guard,
-        `mass-glass-edge-v-${x}-${z}`,
-        0.02,
-        3.72,
-        0.02,
-        glassEdge,
-        x,
-        GLASS_SHIELD_Y,
-        z,
-      );
+      instanceDummy.rotation.set(0, 0, 0);
+      instanceDummy.scale.set(1, 1, 1);
+      instanceDummy.position.set(x, GLASS_SHIELD_Y, z);
+      instanceDummy.updateMatrix();
+      guardVerticalEdges.setMatrixAt(guardIndex++, instanceDummy.matrix);
     }
   }
-  for (const z of [-1.5, 1.5]) {
-    addBox(
-      guard,
-      `mass-glass-edge-t-${z}`,
-      7.66,
-      0.02,
-      0.02,
-      glassEdge,
-      0,
-      4.16,
-      z,
-    );
-  }
+  guard.add(guardVerticalEdges);
+
+  const guardTopEdges = new T.InstancedMesh(
+    new T.BoxGeometry(7.66, 0.02, 0.02),
+    glassEdge,
+    2,
+  );
+  guardTopEdges.name = "mass-glass-edge-t-instances";
+  [-1.5, 1.5].forEach((z, index) => {
+    instanceDummy.position.set(0, 4.16, z);
+    instanceDummy.updateMatrix();
+    guardTopEdges.setMatrixAt(index, instanceDummy.matrix);
+  });
+  guard.add(guardTopEdges);
+
+  const guardCaps = new T.InstancedMesh(
+    new T.BoxGeometry(0.26, 0.085, 0.18),
+    brass,
+    4,
+  );
+  guardCaps.name = "mass-guard-cap-instances";
+  guardIndex = 0;
   for (const x of [-3.76, 3.76]) {
     for (const z of [-1.43, 1.43]) {
-      addBox(
-        guard,
-        `mass-guard-cap-${x}-${z}`,
-        0.26,
-        0.085,
-        0.18,
-        brass,
-        x,
-        4.13,
-        z,
-      );
+      instanceDummy.position.set(x, 4.13, z);
+      instanceDummy.updateMatrix();
+      guardCaps.setMatrixAt(guardIndex++, instanceDummy.matrix);
     }
   }
+  guard.add(guardCaps);
+
+  const guardHinges = new T.InstancedMesh(
+    new T.CylinderGeometry(0.07, 0.07, 0.09, 18),
+    brassSoft,
+    4,
+  );
+  guardHinges.name = "mass-guard-hinge-instances";
+  guardIndex = 0;
   for (const x of [-3.85, 3.85]) {
     for (const z of [-1.22, 1.22]) {
-      addCylinder(
-        guard,
-        `mass-guard-hinge-${x}-${z}`,
-        0.07,
-        0.07,
-        0.09,
-        brassSoft,
-        x,
-        2.42,
-        z,
-        "x",
-        18,
-      );
+      instanceDummy.rotation.set(0, 0, Math.PI / 2);
+      instanceDummy.position.set(x, 2.42, z);
+      instanceDummy.updateMatrix();
+      guardHinges.setMatrixAt(guardIndex++, instanceDummy.matrix);
     }
   }
+  guard.add(guardHinges);
   addCylinder(
     guard,
     "mass-top-knob-base",
@@ -860,22 +862,40 @@ export const build: Build = (root, bind) => {
       0.33,
     );
   }
+  addBox(
+    balance,
+    "mass-scale-tick-0",
+    0.026,
+    0.115,
+    0.016,
+    orangeNeedle,
+    0,
+    2.65,
+    0.347,
+  );
+  const scaleTicks = new T.InstancedMesh(
+    new T.BoxGeometry(1, 1, 1),
+    brassSoft,
+    10,
+  );
+  scaleTicks.name = "mass-scale-tick-instances";
+  let tickIndex = 0;
   for (let i = -5; i <= 5; i++) {
+    if (i === 0) continue;
     const angle = i * 0.04;
     const major = i % 5 === 0;
-    const tick = addBox(
-      balance,
-      "mass-scale-tick-" + i,
-      major ? 0.026 : 0.014,
-      i === 0 ? 0.115 : major ? 0.095 : 0.065,
-      0.016,
-      i === 0 ? orangeNeedle : brassSoft,
+    instanceDummy.position.set(
       -1.38 * Math.sin(angle),
       1.27 + 1.38 * Math.cos(angle),
       0.347,
     );
-    tick.rotation.z = angle;
+    instanceDummy.rotation.set(0, 0, angle);
+    instanceDummy.scale.set(major ? 0.026 : 0.014, major ? 0.095 : 0.065, 0.016);
+    instanceDummy.updateMatrix();
+    scaleTicks.setMatrixAt(tickIndex++, instanceDummy.matrix);
   }
+  scaleTicks.instanceMatrix.needsUpdate = true;
+  balance.add(scaleTicks);
   addBox(
     balance,
     "mass-window-glass",
@@ -1125,22 +1145,40 @@ export const build: Build = (root, bind) => {
     ["left", leftPanGroup],
     ["right", rightPanGroup],
   ] as const) {
-    for (let i = 0; i < 6; i++) {
+    const firstAngle = 0.25;
+    addCylinder(
+      group,
+      `mass-pan-${side}-rivet-0`,
+      0.028,
+      0.028,
+      0.018,
+      brassSoft,
+      Math.cos(firstAngle) * 0.86,
+      0.062,
+      Math.sin(firstAngle) * 0.86,
+      "y",
+      14,
+    );
+    const rivets = new T.InstancedMesh(
+      new T.CylinderGeometry(0.028, 0.028, 0.018, 14),
+      brassSoft,
+      5,
+    );
+    rivets.name = `mass-pan-${side}-rivet-instances`;
+    for (let i = 1; i < 6; i++) {
       const angle = (i / 6) * Math.PI * 2 + 0.25;
-      addCylinder(
-        group,
-        `mass-pan-${side}-rivet-${i}`,
-        0.028,
-        0.028,
-        0.018,
-        brassSoft,
+      instanceDummy.position.set(
         Math.cos(angle) * 0.86,
         0.062,
         Math.sin(angle) * 0.86,
-        "y",
-        14,
       );
+      instanceDummy.rotation.set(0, 0, 0);
+      instanceDummy.scale.set(1, 1, 1);
+      instanceDummy.updateMatrix();
+      rivets.setMatrixAt(i - 1, instanceDummy.matrix);
     }
+    rivets.instanceMatrix.needsUpdate = true;
+    group.add(rivets);
   }
 
   // —— 右盘黄铜砝码 ——
@@ -1405,14 +1443,12 @@ export const build: Build = (root, bind) => {
   bubbleGroup.name = "mass-bubbles";
   flaskRoot.add(bubbleGroup);
   const bubbleGeo = new T.SphereGeometry(0.032, 10, 8);
-  const bubbleMeshes: T.Mesh[] = [];
-  for (let i = 0; i < 15; i++) {
-    const bubble = new T.Mesh(bubbleGeo, bubbleMat);
-    bubble.name = `mass-bubble-${i}`;
-    bubble.visible = false;
-    bubbleGroup.add(bubble);
-    bubbleMeshes.push(bubble);
-  }
+  const bubbleInstances = new T.InstancedMesh(bubbleGeo, bubbleMat, 15);
+  bubbleInstances.name = "mass-bubble-instances";
+  bubbleInstances.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  bubbleInstances.frustumCulled = false;
+  bubbleInstances.count = 0;
+  bubbleGroup.add(bubbleInstances);
 
   const sealGroup = new T.Group();
   sealGroup.name = "mass-seal";
@@ -1519,14 +1555,12 @@ export const build: Build = (root, bind) => {
   escapeGroup.position.set(0, 1.48, 0.02);
   flaskRoot.add(escapeGroup);
   const escapeGeo = new T.SphereGeometry(0.06, 10, 8);
-  const escapeMeshes: T.Mesh[] = [];
-  for (let i = 0; i < 4; i++) {
-    const puff = new T.Mesh(escapeGeo, escapeMat);
-    puff.name = `mass-escape-${i}`;
-    puff.visible = false;
-    escapeGroup.add(puff);
-    escapeMeshes.push(puff);
-  }
+  const escapeInstances = new T.InstancedMesh(escapeGeo, escapeMat, 4);
+  escapeInstances.name = "mass-escape-instances";
+  escapeInstances.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  escapeInstances.frustumCulled = false;
+  escapeInstances.count = 0;
+  escapeGroup.add(escapeInstances);
 
   // —— 点击/拖动绑定：装置位置、密封方式、去皮与反应物质量 ——
   bind(flaskRoot, "onPan");
@@ -1593,45 +1627,52 @@ export const build: Build = (root, bind) => {
 
     massDial.rotation.z = ((reactantMass - 5) / 55) * Math.PI * 2;
     liquidMesh.scale.y = 0.88 + 0.18 * (reactantMass / 60);
-    bubbleMeshes.forEach((bubble, i) => {
-      if (bubbleLevel < 0.015) {
-        bubble.visible = false;
-        return;
+    if (bubbleLevel < 0.015) {
+      bubbleInstances.count = 0;
+    } else {
+      bubbleInstances.count = 15;
+      for (let i = 0; i < 15; i++) {
+        const phase = (time * 2.1 + i * 0.173) % 1;
+        const angle = i * 2.399;
+        const radius = 0.15 + 0.18 * (1 - phase);
+        instanceDummy.position.set(
+          Math.cos(angle) * radius,
+          0.13 + phase * 0.38,
+          Math.sin(angle) * radius * 0.72,
+        );
+        instanceDummy.rotation.set(0, 0, 0);
+        instanceDummy.scale.setScalar((0.58 + phase * 0.48) * bubbleLevel);
+        instanceDummy.updateMatrix();
+        bubbleInstances.setMatrixAt(i, instanceDummy.matrix);
       }
-      bubble.visible = true;
-      const phase = (time * 2.1 + i * 0.173) % 1;
-      const angle = i * 2.399;
-      const radius = 0.15 + 0.18 * (1 - phase);
-      bubble.position.set(
-        Math.cos(angle) * radius,
-        0.13 + phase * 0.38,
-        Math.sin(angle) * radius * 0.72,
-      );
-      bubble.scale.setScalar((0.58 + phase * 0.48) * bubbleLevel);
-    });
+      bubbleInstances.instanceMatrix.needsUpdate = true;
+    }
 
-    escapeMeshes.forEach((puff, i) => {
-      const visible =
-        seal !== 0 && bubbleLevel > 0.02 && i < (seal === 1 ? 4 : 2);
-      puff.visible = visible;
-      if (!visible) return;
+    const escapeCount =
+      seal !== 0 && bubbleLevel > 0.02 ? (seal === 1 ? 4 : 2) : 0;
+    escapeInstances.count = escapeCount;
+    for (let i = 0; i < escapeCount; i++) {
       const phase = (time * 1.8 + i * 0.23) % 1;
       if (seal === 1) {
-        puff.position.set(
+        instanceDummy.position.set(
           Math.sin(i * 1.7 + time * 5.2) * 0.1,
           0.18 + phase * 1.02,
           Math.cos(i * 1.3 + time * 4.1) * 0.08,
         );
-        puff.scale.setScalar(0.65 + phase * 0.8);
+        instanceDummy.scale.setScalar(0.65 + phase * 0.8);
       } else {
-        puff.position.set(
+        instanceDummy.position.set(
           0.22 + phase * 0.55,
           0.14 + phase * 0.58,
           (i === 0 ? -1 : 1) * (0.06 + phase * 0.12),
         );
-        puff.scale.setScalar(0.45 + phase * 0.52);
+        instanceDummy.scale.setScalar(0.45 + phase * 0.52);
       }
-    });
+      instanceDummy.rotation.set(0, 0, 0);
+      instanceDummy.updateMatrix();
+      escapeInstances.setMatrixAt(i, instanceDummy.matrix);
+    }
+    escapeInstances.instanceMatrix.needsUpdate = true;
 
     trimWeight.visible = tare > 0.05;
     trimWeight.scale.y = 0.65 + 0.35 * (tare / 4);

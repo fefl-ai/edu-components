@@ -56,3 +56,9 @@ pnpm add @cleverfengliang/math@0.1.0
 
 `edu-math-fraction` 使用 /fraction 的 registerMathFraction。两个相同整体比较等分与等值分数。输入 left、right 各含 numerator 和 denominator，示例 1/2 与 2/4。 完整输入见 packages/math/examples.json。不要用 npm 0.1.0 调用。
 <!-- end-workspace-only -->
+<!-- workspace-only edu-math-transform -->
+
+## 仅限工作区构建，未发布
+
+`edu-math-transform` 使用 /transform 的 registerMathTransform。12×12 方格纸上先绕格点旋转（90/180/270 度、顺逆时针）再整数平移，追踪对应顶点并验证面积不变。反例为同图同角不同中心像不同。输入 vertices、rotationCenter、angle、direction、translation，越界输入拒收。完整输入见 packages/math/examples.json。不要用 npm 0.1.0 调用。
+<!-- end-workspace-only -->

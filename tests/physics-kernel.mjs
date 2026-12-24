@@ -354,3 +354,143 @@ test("HF12 杠杆预设覆盖平衡与两类反例，契约支持快照并拒绝
     "SCHEMA",
   );
 });
+
+test("HF13 浮力完全浸没反例：继续下沉浮力不变，半浸为全浸一半", async () => {
+  const { evaluateBuoyancy } = await import("../packages/physics/src/buoyancy.ts");
+  const base = {
+    areaCm2: 20,
+    heightCm: 10,
+    objectDensityGcm3: 2.5,
+    liquidDensityGcm3: 1,
+  };
+  const half = evaluateBuoyancy({ ...base, immersionDepthCm: 5 });
+  const full = evaluateBuoyancy({ ...base, immersionDepthCm: 10 });
+  const deeper = evaluateBuoyancy({ ...base, immersionDepthCm: 18 });
+
+  assert.equal(half.displacedVolumeCm3, 100);
+  assert.equal(half.buoyantForceN, 0.98);
+  assert.equal(full.displacedVolumeCm3, 200);
+  assert.equal(full.buoyantForceN, 1.96);
+  assert.equal(full.weightN, 4.9);
+  assert.equal(full.tensionN, 2.94);
+  assert.equal(full.springScaleReadingN, 2.94);
+  assert.equal(deeper.displacedVolumeCm3, full.displacedVolumeCm3);
+  assert.equal(deeper.buoyantForceN, full.buoyantForceN);
+  assert.equal(deeper.regime, "fully-submerged");
+});
+
+test("HF13 浮力随液体密度按比例变化，低密度物体松线后浸入比等于密度比", async () => {
+  const { BUOYANCY_DEMO_STEPS, LIQUID_PRESETS, evaluateBuoyancy } = await import(
+    "../packages/physics/src/buoyancy.ts"
+  );
+  const base = {
+    areaCm2: 20,
+    heightCm: 10,
+    objectDensityGcm3: 2.5,
+    immersionDepthCm: 10,
+  };
+  const water = evaluateBuoyancy({ ...base, liquidDensityGcm3: 1 });
+  const saltwater = evaluateBuoyancy({ ...base, liquidDensityGcm3: 1.1 });
+  assert.ok(
+    Math.abs(saltwater.buoyantForceN / water.buoyantForceN - 1.1) < 1e-9,
+  );
+
+  const floating = evaluateBuoyancy({
+    areaCm2: 20,
+    heightCm: 10,
+    objectDensityGcm3: 0.8,
+    liquidDensityGcm3: 1,
+    immersionDepthCm: 5,
+  });
+  assert.equal(floating.willFloat, true);
+  assert.equal(floating.floatingImmersionRatio, 0.8);
+  assert.equal(floating.floatingImmersionDepthCm, 8);
+  assert.ok(
+    Math.abs(floating.floatingEquilibriumBuoyantForceN - floating.weightN) < 1e-9,
+  );
+
+  const submergedLight = evaluateBuoyancy({
+    areaCm2: 20,
+    heightCm: 10,
+    objectDensityGcm3: 0.6,
+    liquidDensityGcm3: 1,
+    immersionDepthCm: 10,
+  });
+  assert.equal(submergedLight.lineSlack, true);
+  assert.equal(submergedLight.springScaleReadingN, 0);
+  assert.ok(submergedLight.tensionN < 0);
+
+  assert.deepEqual(
+    LIQUID_PRESETS.map((preset) => preset.densityGcm3),
+    [0.8, 1, 1.1],
+  );
+  assert.deepEqual(
+    BUOYANCY_DEMO_STEPS.map(step => evaluateBuoyancy(step.params).buoyantForceN),
+    [0, 0.98, 1.96, 1.96],
+  );
+});
+
+test("HF13 浮力越界参数给出结构化错误，严格契约支持快照并拒绝未知字段", async () => {
+  const { evaluateBuoyancy } = await import("../packages/physics/src/buoyancy.ts");
+  assert.throws(
+    () =>
+      evaluateBuoyancy({
+        areaCm2: 20,
+        heightCm: 10,
+        objectDensityGcm3: 2.5,
+        liquidDensityGcm3: 1.5,
+        immersionDepthCm: 5,
+      }),
+    (error) => {
+      assert.equal(error.name, "BuoyancyEvaluationError");
+      assert.equal(error.code, "RANGE");
+      assert.equal(error.path, "data.liquidDensityGcm3");
+      assert.equal(error.eduError.code, "RANGE");
+      assert.match(error.hint, /1\.4/);
+      return true;
+    },
+  );
+
+  const base = {
+    version: 1,
+    id: "edu-phy-buoyancy-test",
+    kind: "edu-phy-buoyancy",
+    config: { mode: "interactive" },
+    data: {
+      areaCm2: 20,
+      heightCm: 10,
+      objectDensityGcm3: 2.5,
+      liquidDensityGcm3: 1,
+      immersionDepthCm: 5,
+    },
+  };
+  assert.equal(validatePhysicsInput(base, "edu-phy-buoyancy"), null);
+  assert.equal(
+    validatePhysicsInput(
+      {
+        ...base,
+        state: {
+          mode: "demo",
+          frame: 2,
+          params: { ...base.data, immersionDepthCm: 10 },
+        },
+      },
+      "edu-phy-buoyancy",
+    ),
+    null,
+  );
+
+  const outOfRange = validatePhysicsInput(
+    { ...base, data: { ...base.data, liquidDensityGcm3: 1.5 } },
+    "edu-phy-buoyancy",
+  );
+  assert.equal(outOfRange?.code, "SCHEMA");
+  assert.equal(outOfRange?.path, "data.liquidDensityGcm3");
+  assert.equal(
+    validatePhysicsInput(
+      { ...base, data: { ...base.data, extra: 1 } },
+      "edu-phy-buoyancy",
+    )?.code,
+    "SCHEMA",
+  );
+});

@@ -798,6 +798,299 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "tag": "edu-math-transform",
+      "example": {
+        "version": 1,
+        "id": "edu-math-transform-example",
+        "kind": "edu-math-transform",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "vertices": [
+            {
+              "x": 2,
+              "y": 2
+            },
+            {
+              "x": 5,
+              "y": 2
+            },
+            {
+              "x": 5,
+              "y": 4
+            },
+            {
+              "x": 3,
+              "y": 4
+            },
+            {
+              "x": 3,
+              "y": 6
+            },
+            {
+              "x": 2,
+              "y": 6
+            }
+          ],
+          "rotationCenter": {
+            "x": 6,
+            "y": 5
+          },
+          "angle": 90,
+          "direction": "counterclockwise",
+          "translation": {
+            "dx": 1,
+            "dy": 0
+          }
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-math-transform"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "vertices": {
+                "minItems": 3,
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 11
+                    },
+                    "y": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 11
+                    }
+                  },
+                  "required": [
+                    "x",
+                    "y"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "rotationCenter": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 11
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 11
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false
+              },
+              "angle": {
+                "type": "integer",
+                "minimum": 90,
+                "maximum": 270,
+                "multipleOf": 90
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "counterclockwise",
+                  "clockwise"
+                ]
+              },
+              "translation": {
+                "type": "object",
+                "properties": {
+                  "dx": {
+                    "type": "integer",
+                    "minimum": -11,
+                    "maximum": 11
+                  },
+                  "dy": {
+                    "type": "integer",
+                    "minimum": -11,
+                    "maximum": 11
+                  }
+                },
+                "required": [
+                  "dx",
+                  "dy"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "vertices",
+              "rotationCenter",
+              "angle",
+              "direction",
+              "translation"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "vertices": {
+                    "minItems": 3,
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 11
+                        },
+                        "y": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 11
+                        }
+                      },
+                      "required": [
+                        "x",
+                        "y"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "rotationCenter": {
+                    "type": "object",
+                    "properties": {
+                      "x": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 11
+                      },
+                      "y": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 11
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "angle": {
+                    "type": "integer",
+                    "minimum": 90,
+                    "maximum": 270,
+                    "multipleOf": 90
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": [
+                      "counterclockwise",
+                      "clockwise"
+                    ]
+                  },
+                  "translation": {
+                    "type": "object",
+                    "properties": {
+                      "dx": {
+                        "type": "integer",
+                        "minimum": -11,
+                        "maximum": 11
+                      },
+                      "dy": {
+                        "type": "integer",
+                        "minimum": -11,
+                        "maximum": 11
+                      }
+                    },
+                    "required": [
+                      "dx",
+                      "dy"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "vertices",
+                  "rotationCenter",
+                  "angle",
+                  "direction",
+                  "translation"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 2
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }

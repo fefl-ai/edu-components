@@ -1,5 +1,9 @@
 # 信息技术首批 · 本地验证版
 
+## HF13 义务教育 B 批与科学包
+
+数学新增方格变换（`/transform`），物理新增浮力（`/buoyancy`），新建小学科学包 `@cleverfengliang/science` 并交付热传递（`/heat`）。三件均为纯 2D，统一使用包内 `examples.json` 作为画廊和 manifest 数据来源。化学 C01 按 HF12 标杆精修，C04/C05 合批降低绘制调用。见[分批计划](textbooks/compulsory.md)、[科学首件规格](specs/science-v1.md)、[桌面实拍](hf13/README.md)。
+
 ## HF12 义务教育扩展与七件化学教具
 
 数学和物理各新增一件 2D 组件，统一使用包内 `examples.json` 作为画廊和 manifest 的数据来源。接入时在对应包的本地构建产物中使用 `/fraction` 或 `/lever` 子路径。分数条用等长整体，杠杆以水平状态比较力矩。化学 C02–C08 保留原标签与输入。见[选题依据与分批计划](textbooks/compulsory.md)、[桌面实拍](hf12/README.md)。
