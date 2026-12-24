@@ -60,7 +60,7 @@
 
 | 包 | 学科 | 组件数 | 状态 | 3D |
 |---|---|---|---|---|
-| `@cleverfengliang/it` | 信息科技 | 26 | npm `0.2.0` 已发布 | 仅分拣 |
+| `@cleverfengliang/it` | 信息科技 | 28 | npm `0.2.0` 已发布 | 仅分拣 |
 | `@cleverfengliang/math` | 初中/高中数学 | 3 | npm `0.1.0` 已发布 | 纯 2D |
 | `@cleverfengliang/physics` | 初中/高中物理 | 3 | npm `0.1.0` 已发布 | 3 件 |
 | `@cleverfengliang/tech` | 高中通用技术 | 2 | npm `0.1.0` 已发布 | 仅结构 |
@@ -100,11 +100,7 @@ Lit Web Components 可直接用于原生页面、Vue、React 等任意 Web 宿�
 
 ## 面向宿主 AI 与技能市场
 
-每个学科配套说明型 Skill，向宿主 AI 说明组件目录、教材触发场景、依赖条件、反例关键词与拒选边界：
-
-[edu-it](.agents/skills/edu-it/SKILL.md) · [edu-math](.agents/skills/edu-math/SKILL.md) · [edu-physics](.agents/skills/edu-physics/SKILL.md) · [edu-tech](.agents/skills/edu-tech/SKILL.md) · [edu-chemistry](.agents/skills/edu-chemistry/SKILL.md)
-
-技能市场上传说明见 [技能说明](docs/skill-marketplace.md)。Skill 只负责选件与接入指引，实际安装、注册、状态维护与资源卸载由宿主完成。
+五学科已整合为一个 Skill 包 [edukit](.agents/skills/edukit/SKILL.md)：入口文件提供学科路由、统一契约与 44 个标签速查，`references/` 下按学科承载教材触发、反例索引与完整接入示例。技能市场直接上传 [release/skills/edukit.zip](release/skills/edukit.zip)，上传说明见 [技能说明](docs/skill-marketplace.md)。Skill 只负责选件与接入指引，实际安装、注册、状态维护与资源卸载由宿主完成。
 
 ## 展示站与开发
 

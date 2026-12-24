@@ -145,6 +145,7 @@
 - [x] HOME01 官网统一为 3D 科学美术馆。2026-12-23 完成。移除长廊/沙盘/三模式切换与展台弹窗，首页仅保留全屏美术馆；展品收敛为 13 项真实 3D 模型（物理 3、分拣 1、结构 1、化学 8），化学北厅以开放式展台陈列真实实验场景（懒加载 c01–c08 场景并按 9 秒进度循环驱动）；底部控制坞提供展区筛选、展品轨道、上一个/下一个与一键进入实验台，3D 点选与轨道双向同步；保留 Index 全库目录与详情入口。铭牌叠加层移出 #museum-canvas 使渲染器画布唯一。定向 ESLint、tsc、构建、内核与浏览器回归、打包与宿主通过；移动端 375 无横向溢出。真机触控未测。
 - [x] SKILL01 五学科 Skill 同步与市场化。2026-12-23 完成。按 HF10 收敛后事实修正 edu-math（纯 2D）、edu-physics（3 件 3D，three 可选 peer）、edu-tech（仅结构 3D）的 3D 与依赖描述；更新 edu-it 0.2.0 已发布说明与测试计数；新增 edu-chemistry（8 件 3D 实验台、教材映射、反例索引、输入约定与安全边界）。打包 5 个技能 zip，撰写 [技能市场说明](skill-marketplace.md)，重写 README 以真实截图展示最炫酷组件。standard/skill-eval 9 项通过。
 - [x] REL03 四学科包公网发布与推送。2026-12-23 完成。新增泛化打包 [pack.mjs](../scripts/pack.mjs) 与发布前宿主冒烟 [host-smoke.mjs](../scripts/host-smoke.mjs)；修复物理包未声明 three-bvh-csg 依赖、数学包剔除未使用 core-3d 死代码。math/physics/tech/chemistry 各 0.1.0 发布至 npmjs.org，干净宿主安装+挂载零报错；Skill/README/技能说明同步为已发布并重打 zip，推送远程。
+- [x] SKILL02 五学科 Skill 整合为单一 `edukit` 包。2026-12-23 完成。新增 [edukit/SKILL.md](../.agents/skills/edukit/SKILL.md)（学科路由、统一契约、44 标签速查、选件硬规则、最小接入）与 `references/{it,math,physics,tech,chemistry}.md`；新增 [build-skill.mjs](../scripts/build-skill.mjs) 从五份学科 Skill 生成参考、校验全部 manifest 标签覆盖并打包；release/skills 仅保留 `edukit.zip`，更新技能市场说明与 README。standard/skill-eval 9 项通过。
 - [x] CH03 化学标杆器材定向拖动、吸附反馈和模型精修。
 - [x] CH02 化学实验对照、器材操作反馈与质量守恒、集气、过滤场景精修。
 - [x] CH01 化学八项实验建模、交互与教学回放，按 [逐件方案](chemistry-plan.md) 验收。
@@ -162,6 +163,8 @@
 - [x] HF08 museum 与 KNN 烟玻璃。2026-12-23 完成。烟玻璃去 transmission；美术馆反射降档、销毁/指针/键盘/插值清理；主线补弹窗异步世代令牌。子代理 Sagan。[实拍](hf-rollout/README.md)。
 
 ## 交接历史
+
+- 2026-12-23 · SKILL02 完成。将 edu-it/math/physics/tech/chemistry 整合为单一可上传 Skill 包 `edukit`：入口 SKILL.md 提供学科路由、安装与依赖边界、统一契约、44 个组件标签速查、选件硬规则与最小接入示例；references/ 下五份学科详细文档由 scripts/build-skill.mjs 从原分学科 Skill 去除 frontmatter 生成，构建时校验全部 manifest 标签在入口与参考中均有覆盖。release/skills 仅保留 edukit.zip（SKILL.md + references），移除五个分学科 zip；技能市场说明与 README 同步为单一包表述（信息科技组件数按 manifest 更正为 28）。原 edu-* Skill 保留为事实来源与测试依赖；standard/skill-eval 9 项通过。
 
 - 2026-12-23 · REL03 完成。`@cleverfengliang/math`、`physics`、`tech`、`chemistry` 各 `0.1.0` 公开发布至 npmjs.org（账号 cleverfengliang）。新增 scripts/pack.mjs（按导出入口/化学整包编译为 js+d.ts、重写导出、生成 Schema 与 manifest，化学复制数组清单）与 scripts/host-smoke.mjs（干净宿主安装 tarball 并挂载代表组件）。发布前冒烟发现并修复物理包缺 three-bvh-csg 依赖声明、数学包携带未使用 core-3d 死代码（改按导出入口编译）。四包冒烟零报错后发布；五学科 Skill/README/技能市场说明同步为已发布并重打 zip。推送远程 origin/main。
 
