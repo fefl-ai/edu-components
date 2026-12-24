@@ -105,13 +105,13 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（SKILL05 · 2026-12-24T08:09:30.744Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（HOME04 · 2026-12-24T10:15:38.788Z）</div>
     </header>
 
     <div class="summary-grid">
       <div class="stat-card">
         <div class="stat-num">100%</div>
-        <div class="stat-label">总体完成率（112 / 112）</div>
+        <div class="stat-label">总体完成率（114 / 114）</div>
         <div class="bar-track"><div class="bar-fill"></div></div>
       </div>
       <div class="stat-card">
@@ -132,17 +132,17 @@
       <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- .agents/skills/edukit/scripts/catalog.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- museum-3d.ts museum-stage.ts main.ts scripts/home04-shots.mjs scripts/home02-shots.mjs tests/browser.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
     
 
     <div class="controls">
-      <button class="filter-btn is-active" data-filter="all">全部 (112)</button>
+      <button class="filter-btn is-active" data-filter="all">全部 (114)</button>
       <button class="filter-btn" data-filter="active">进行中 (0)</button>
       <button class="filter-btn" data-filter="todo">待办 (0)</button>
-      <button class="filter-btn" data-filter="done">已完成 (112)</button>
+      <button class="filter-btn" data-filter="done">已完成 (114)</button>
       <button class="filter-btn" data-filter="blocked">阻塞 (0)</button>
       <input class="search-input" id="searchInput" type="search" placeholder="搜索编号、组件或知识点..." />
     </div>
@@ -150,9 +150,23 @@
     <section class="cluster">
   <div class="cluster-head">
     <h2>首批队列</h2>
-    <span class="cluster-stat">24 / 24 完成</span>
+    <span class="cluster-stat">26 / 26 完成</span>
   </div>
-  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="skill05 2026-12-24 skill 主动从公共 npm 读取七学科最新包清单、版本、导出及 peer 声明，按教学目标推荐并默认协助在目标宿主安装。已验证七包在线发现、2d 无 three.js 和 3d 按 peer 安装的独立宿主流程。自定义 3d 衔接锁定版 3dviz-pro-max，覆盖科学建模、器材、交互和多视角验收。定向 eslint、219 项测试、浏览器、打包、独立宿主与 skill 格式校验通过；推荐准确率和自定义 3d 产出尚未做模型实测。 首批队列">
+  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="home04 2026-12-24 将规整展厅升级为“暗色科学剧场”。完成非对称电影构图、七类学科专属装置、导演视角/漫游、可暂停自动导览与 10/12/15 cm 真实光学焦距控制；后排化学按需展开，光学近景消除透镜与地球仪轮廓冲突。主线集成两个子代理的场景装置与界面成果，保留 home03 校正。[设计约定](home-redesign/theater-design.md)、[实拍与验收](home-redesign/readme.md)。首屏绘制调用 1573→351，机械关节、包裹与灯效保持有效；三档桌面、键盘、暂停、减弱动态、导览中断、详情原项返回、219 项测试、全库浏览器、构建、打包及独立宿主通过。未测实体大屏和持续硬件帧率，未提交或推送。 首批队列">
+  <div class="task-head">
+    <span class="task-id">HOME04</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">2026-12-24 将规整展厅升级为“暗色科学剧场”。完成非对称电影构图、七类学科专属装置、导演视角/漫游、可暂停自动导览与 10/12/15 cm 真实光学焦距控制；后排化学按需展开，光学近景消除透镜与地球仪轮廓冲突。主线集成两个子代理的场景装置与界面成果，保留 HOME03 校正。[设计约定](home-redesign/theater-design.md)、[实拍与验收](home-redesign/README.md)。首屏绘制调用 1573→351，机械关节、包裹与灯效保持有效；三档桌面、键盘、暂停、减弱动态、导览中断、详情原项返回、219 项测试、全库浏览器、构建、打包及独立宿主通过。未测实体大屏和持续硬件帧率，未提交或推送。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="home03 2026-12-24 校正暗色首页正向构图。移除中央光具座及展台额外偏转 0.28 rad，主展台朝向与相机滚转均为 0，保留两侧展品朝向中央的空间层次。[校正前后实拍与验收](home-redesign/readme.md)。构图断言、14 件展品与筛选/缩放/全屏/详情返回、三档桌面视口通过；画布非暗像素 72.41%，连续帧有真实动态变化。定向 eslint、构建、219 项测试、全库浏览器、打包及独立宿主通过。未测实体大屏与持续硬件帧率，未提交或推送。 首批队列">
+  <div class="task-head">
+    <span class="task-id">HOME03</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">2026-12-24 校正暗色首页正向构图。移除中央光具座及展台额外偏转 0.28 rad，主展台朝向与相机滚转均为 0，保留两侧展品朝向中央的空间层次。[校正前后实拍与验收](home-redesign/README.md)。构图断言、14 件展品与筛选/缩放/全屏/详情返回、三档桌面视口通过；画布非暗像素 72.41%，连续帧有真实动态变化。定向 ESLint、构建、219 项测试、全库浏览器、打包及独立宿主通过。未测实体大屏与持续硬件帧率，未提交或推送。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="skill05 2026-12-24 skill 主动从公共 npm 读取七学科最新包清单、版本、导出及 peer 声明，按教学目标推荐并默认协助在目标宿主安装。已验证七包在线发现、2d 无 three.js 和 3d 按 peer 安装的独立宿主流程。自定义 3d 衔接锁定版 3dviz-pro-max，覆盖科学建模、器材、交互和多视角验收。定向 eslint、219 项测试、浏览器、打包、独立宿主与 skill 格式校验通过；推荐准确率和自定义 3d 产出尚未做模型实测。 首批队列">
   <div class="task-head">
     <span class="task-id">SKILL05</span>
     <span class="badge badge-done">已完成</span>

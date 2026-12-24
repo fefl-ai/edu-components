@@ -1016,12 +1016,19 @@ ${JSON.stringify(input, null, 2)}`;
   preview.replaceChildren(component);
   disposeLesson = bindLesson(it.name, it.title, component, input);
 }
-// 首页统一为 3D 科学美术馆：底部控制坞提供展区筛选、展品导航与实验台入口。
+// 首页为 3D 科学剧场：导演台、章节导航、光学控制与紧凑展品导航。
+type ViewMode = "curated" | "roam";
+type FocalLength = 10 | 12 | 15;
+const FOCAL_LENGTHS: readonly FocalLength[] = [10, 12, 15];
 type MuseumHandle = {
   teleportZone: (z: "center" | "it" | "chemistry" | "physics" | "tech" | "geography") => void;
   focusByName: (name: string) => void;
   resetView: () => void;
   zoomBy: (direction: 1 | -1) => void;
+  setViewMode: (mode: ViewMode) => void;
+  setTourPlaying: (playing: boolean) => void;
+  setMotionPlaying: (playing: boolean) => void;
+  setFocalLength: (value: number) => void;
   dispose: () => void;
 };
 let activeMuseum: MuseumHandle | undefined;
@@ -1029,11 +1036,26 @@ let activeMuseum: MuseumHandle | undefined;
 const MUSEUM_HALLS = ["physics", "it", "tech", "chemistry", "geography"] as const;
 type Hall = (typeof MUSEUM_HALLS)[number];
 const museumCatalog = retained3DEntries;
+const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 let currentHall: "all" | Hall = "all";
 let selectedName = museumCatalog[0].name;
+let viewMode: ViewMode = "curated";
+let tourPlaying = false;
+let motionPlaying = !reducedMotionQuery.matches;
+let focalLength: FocalLength = 12;
 
 const rail = el("museum-rail");
 const hallButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-hall]"));
+const modeButtons: Array<[ViewMode, HTMLButtonElement]> = [
+  ["curated", el("museum-mode-curated") as HTMLButtonElement],
+  ["roam", el("museum-mode-roam") as HTMLButtonElement],
+];
+const tourButton = el("museum-tour") as HTMLButtonElement;
+const motionButton = el("museum-motion") as HTMLButtonElement;
+const focalButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>("[data-focal-length]"),
+);
+const experimentPanel = el("experiment-panel");
 
 function visibleExhibits() {
   const list =
@@ -1049,6 +1071,10 @@ function visibleExhibits() {
 
 function updateDock() {
   const e = museumCatalog.find((x) => x.name === selectedName) ?? museumCatalog[0];
+  const list = visibleExhibits();
+  const index = Math.max(0, list.findIndex((item) => item.name === e.name));
+  el("dock-number").textContent =
+    `${String(index + 1).padStart(2, "0")} / ${String(list.length).padStart(2, "0")}`;
   const subject = el("dock-subject");
   subject.textContent = e.name === "phy-optics"
     ? "物理 · 几何光学"
@@ -1059,6 +1085,7 @@ function updateDock() {
   el("dock-title").textContent = e.name === "phy-optics" ? "光与成像" : e.title;
   el("dock-desc").textContent = e.desc;
   el("museum-enter").setAttribute("href", "#" + e.name);
+  experimentPanel.hidden = e.name !== "phy-optics";
   document.body.dataset.subject = e.subject;
 }
 
@@ -1075,6 +1102,7 @@ function renderRail() {
       btn.setAttribute("role", "option");
       btn.setAttribute("aria-label", e.title);
       btn.title = e.title;
+      btn.tabIndex = e.name === selectedName ? 0 : -1;
       const sel = String(e.name === selectedName);
       btn.setAttribute("aria-current", sel);
       btn.setAttribute("aria-selected", sel);
@@ -1094,7 +1122,43 @@ function syncHallTabs() {
   );
 }
 
-function selectExhibit(name: string, focus: boolean) {
+function syncModeButtons() {
+  modeButtons.forEach(([mode, button]) =>
+    button.setAttribute("aria-pressed", String(mode === viewMode)),
+  );
+}
+
+function syncTourButton() {
+  tourButton.dataset.playing = String(tourPlaying);
+  el("museum-tour-label").textContent = tourPlaying ? "暂停导览" : "自动导览";
+}
+
+function syncMotionButton() {
+  motionButton.dataset.playing = String(motionPlaying);
+  el("museum-motion-label").textContent = motionPlaying ? "暂停动态" : "继续动态";
+}
+
+function syncFocalButtons() {
+  focalButtons.forEach((button) =>
+    button.setAttribute("aria-pressed", String(Number(button.dataset.focalLength) === focalLength)),
+  );
+  el("focal-value").textContent = `${focalLength} cm`;
+}
+
+function focusRailItem(name: string) {
+  const item = rail.querySelector<HTMLButtonElement>(`[data-exhibit="${name}"]`);
+  if (!item) return;
+  item.scrollIntoView({ inline: "center", block: "nearest" });
+  item.focus({ preventScroll: true });
+}
+
+function stopTour() {
+  tourPlaying = false;
+  syncTourButton();
+  activeMuseum?.setTourPlaying?.(false);
+}
+
+function selectExhibit(name: string, focusScene: boolean, focusRail = false) {
   const e = museumCatalog.find((x) => x.name === name);
   if (!e) return;
   if (currentHall !== "all" && e.subject !== currentHall) {
@@ -1103,21 +1167,53 @@ function selectExhibit(name: string, focus: boolean) {
   }
   selectedName = name;
   renderRail();
-  rail
-    .querySelector<HTMLButtonElement>(`[data-exhibit="${name}"]`)
-    ?.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-  if (focus) activeMuseum?.focusByName(name);
+  if (focusScene) activeMuseum?.focusByName(name);
+  if (focusRail) focusRailItem(name);
 }
 
 function stepExhibit(dir: number) {
+  stopTour();
   const list = visibleExhibits();
   const idx = list.findIndex((e) => e.name === selectedName);
   const next = list[(idx + dir + list.length) % list.length];
   selectExhibit(next.name, true);
 }
 
+function changeViewMode(mode: ViewMode) {
+  stopTour();
+  viewMode = mode;
+  syncModeButtons();
+  activeMuseum?.setViewMode?.(mode);
+}
+
+function changeTourPlaying(playing: boolean) {
+  if (playing && viewMode !== "curated") {
+    viewMode = "curated";
+    syncModeButtons();
+    activeMuseum?.setViewMode?.("curated");
+  }
+  tourPlaying = playing;
+  syncTourButton();
+  activeMuseum?.setTourPlaying?.(playing);
+}
+
+function changeMotionPlaying(playing: boolean) {
+  motionPlaying = playing;
+  syncMotionButton();
+  activeMuseum?.setMotionPlaying?.(playing);
+}
+
+function changeFocalLength(value: number) {
+  if (!FOCAL_LENGTHS.includes(value as FocalLength)) return;
+  stopTour();
+  focalLength = value as FocalLength;
+  syncFocalButtons();
+  activeMuseum?.setFocalLength?.(focalLength);
+}
+
 hallButtons.forEach((btn) =>
   btn.addEventListener("click", () => {
+    stopTour();
     currentHall = (btn.dataset.hall ?? "all") as "all" | Hall;
     syncHallTabs();
     renderRail();
@@ -1126,19 +1222,55 @@ hallButtons.forEach((btn) =>
 );
 rail.addEventListener("click", (e) => {
   const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-exhibit]");
-  if (btn?.dataset.exhibit) selectExhibit(btn.dataset.exhibit, true);
+  if (!btn?.dataset.exhibit) return;
+  stopTour();
+  selectExhibit(btn.dataset.exhibit, true, true);
+});
+rail.addEventListener("keydown", (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  const target = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-exhibit]");
+  if (!target?.dataset.exhibit) return;
+  const list = visibleExhibits();
+  const index = list.findIndex((item) => item.name === target.dataset.exhibit);
+  if (index < 0) return;
+  let nextIndex = index;
+  if (event.key === "ArrowLeft") nextIndex = (index - 1 + list.length) % list.length;
+  else if (event.key === "ArrowRight") nextIndex = (index + 1) % list.length;
+  else if (event.key === "Home") nextIndex = 0;
+  else if (event.key === "End") nextIndex = list.length - 1;
+  else return;
+  event.preventDefault();
+  stopTour();
+  selectExhibit(list[nextIndex].name, true, true);
 });
 el("museum-next").addEventListener("click", () => stepExhibit(1));
 el("museum-prev").addEventListener("click", () => stepExhibit(-1));
 el("museum-reset").addEventListener("click", () => {
+  stopTour();
   currentHall = "all";
   syncHallTabs();
   selectedName = "phy-optics";
   renderRail();
   activeMuseum?.resetView();
 });
-el("museum-zoom-in").addEventListener("click", () => activeMuseum?.zoomBy(1));
-el("museum-zoom-out").addEventListener("click", () => activeMuseum?.zoomBy(-1));
+el("museum-zoom-in").addEventListener("click", () => {
+  stopTour();
+  activeMuseum?.zoomBy(1);
+});
+el("museum-zoom-out").addEventListener("click", () => {
+  stopTour();
+  activeMuseum?.zoomBy(-1);
+});
+modeButtons.forEach(([mode, button]) =>
+  button.addEventListener("click", () => changeViewMode(mode)),
+);
+tourButton.addEventListener("click", () => changeTourPlaying(!tourPlaying));
+motionButton.addEventListener("click", () => changeMotionPlaying(!motionPlaying));
+focalButtons.forEach((button) =>
+  button.addEventListener("click", () =>
+    changeFocalLength(Number(button.dataset.focalLength)),
+  ),
+);
 el("museum-fullscreen").addEventListener("click", async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -1152,6 +1284,9 @@ document.addEventListener("fullscreenchange", () => {
   el("museum-fullscreen").title = document.fullscreenElement ? "退出全屏" : "全屏";
   el("museum-fullscreen").setAttribute("aria-label", document.fullscreenElement ? "退出全屏" : "全屏");
 });
+reducedMotionQuery.addEventListener("change", (event) => {
+  if (event.matches && motionPlaying) changeMotionPlaying(false);
+});
 
 async function openMuseum() {
   if (activeMuseum) return;
@@ -1164,13 +1299,32 @@ async function openMuseum() {
       onSelect: (ex) => {
         if (ex) selectExhibit(ex.name, false);
       },
+      onTourChange: (playing) => {
+        tourPlaying = playing;
+        syncTourButton();
+      },
     });
+    const restoreName = selectedName;
+    if (currentHall !== "all") activeMuseum.teleportZone(currentHall);
+    if (restoreName === museumCatalog[0].name && currentHall === "all") {
+      activeMuseum.resetView();
+    } else {
+      activeMuseum.focusByName(restoreName);
+    }
+    activeMuseum?.setViewMode?.(viewMode);
+    activeMuseum?.setTourPlaying?.(tourPlaying);
+    activeMuseum?.setMotionPlaying?.(motionPlaying);
+    activeMuseum?.setFocalLength?.(focalLength);
   } catch {
-    host.textContent = "3D 美术馆需要 WebGL 支持。";
+    host.textContent = "3D 科学剧场需要 WebGL 支持。";
   }
 }
 
 syncHallTabs();
+syncModeButtons();
+syncTourButton();
+syncMotionButton();
+syncFocalButtons();
 renderRail();
 void route();
 

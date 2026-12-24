@@ -16,7 +16,8 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1100, height: 840 },
   });
-  page.setDefaultTimeout(5000);
+  // Software WebGL can compile the full chemistry gallery on its first reveal.
+  page.setDefaultTimeout(15000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(server.resolvedUrls.local[0]);
@@ -26,7 +27,7 @@ try {
   const exhibits = page.locator("[data-exhibit]");
   assert.equal(await exhibits.count(),14);
   assert.equal(await page.locator(".museum-hint").count(),0);
-  assert.equal(await page.locator(".main-nav").getByText("科学美术馆",{exact:true}).count(),1);
+  assert.equal(await page.locator(".main-nav").getByText("科学剧场",{exact:true}).count(),1);
   for (const id of ["museum-reset","museum-zoom-out","museum-zoom-in","museum-fullscreen"]) {
     assert.equal(await page.locator("#"+id).count(),1,id);
   }
