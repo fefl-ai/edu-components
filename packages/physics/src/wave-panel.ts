@@ -1,7 +1,7 @@
 import { LitElement, css, html, svg } from "lit";
-import { PlaybackController } from "./core-playback.ts";
-import { withErrorCard } from "./core-error-card.ts";
-import { rangeError } from "./core-errors.ts";
+import { PlaybackController } from "@cleverfengliang/core/playback";
+import { withErrorCard } from "@cleverfengliang/core/error-card";
+import { rangeError } from "@cleverfengliang/core/errors";
 import { validatePhysicsInput, type PhysicsComponentInput } from "./contracts.ts";
 import { physicsTokensStyles, registerPhysicsElement } from "./tokens.ts";
 import {

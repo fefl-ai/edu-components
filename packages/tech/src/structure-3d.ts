@@ -1,6 +1,6 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { Edu3DStage, type Edu3DTheme } from "./core-3d.ts";
+import { Edu3DStage, type Edu3DTheme } from "@cleverfengliang/core/3d";
 import { frameScale, type StructureResult } from "./structure.ts";
 
 interface SurfaceOptions {

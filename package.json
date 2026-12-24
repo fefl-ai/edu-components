@@ -4,7 +4,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "pack:it": "node scripts/pack-it.mjs",
+    "pack:it": "node scripts/pack.mjs core && node scripts/pack-it.mjs",
     "test:host": "node tests/host.mjs",
     "resume": "node scripts/work.mjs resume",
     "verify": "node scripts/work.mjs verify",

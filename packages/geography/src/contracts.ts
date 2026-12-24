@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { describeIssue, kindError, type EduError } from "./core-errors.ts";
+import { describeIssue, kindError, type EduError } from "@cleverfengliang/core/errors";
 import {
   CONTOUR_GRID_SIZE,
   type ContourIntervalM,

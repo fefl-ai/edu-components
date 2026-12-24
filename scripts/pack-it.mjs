@@ -15,14 +15,12 @@ const dir = mkdtempSync(resolve(tmpdir(), "edu-kit-pack-"));
 const dist = resolve("dist");
 mkdirSync(dist, { recursive: true });
 const pkg = JSON.parse(readFileSync("packages/it/package.json", "utf8"));
-const run = (args, cwd) =>
-  execFileSync(process.execPath, [process.env.npm_execpath, ...args], {
-    cwd,
-    stdio: "inherit",
-  });
-run([
-  "exec",
-  "tsc",
+const tscBin = resolve("node_modules/typescript/bin/tsc");
+const runTsc = (args) =>
+  execFileSync(process.execPath, [tscBin, ...args], { stdio: "inherit" });
+const runNpm = (args, cwd) =>
+  execFileSync("npm", args, { cwd, stdio: "inherit", shell: true });
+runTsc([
   "--target",
   "es2022",
   "--module",
@@ -52,6 +50,10 @@ for (const [name, file] of Object.entries(pkg.exports)) {
     import: "./" + stem + ".js",
   };
 }
+const corePkg = JSON.parse(readFileSync("packages/core/package.json", "utf8"));
+if (pkg.dependencies?.["@cleverfengliang/core"]?.startsWith("workspace:")) {
+  pkg.dependencies["@cleverfengliang/core"] = corePkg.version;
+}
 pkg.exports["./schemas/*"] = "./schemas/*";
 pkg.exports["./manifest.json"] = "./manifest.json";
 writeFileSync(resolve(dir, "package.json"), JSON.stringify(pkg, null, 2));
@@ -67,7 +69,7 @@ for (const [name, schema] of Object.entries(schemas)) {
   const json = JSON.stringify(schema.toJSONSchema(), null, 2);
   writeFileSync(resolve(dir, "schemas", name + ".json"), json);
 }
-run(["pack", "--pack-destination", dist], dir);
+runNpm(["pack", "--pack-destination", dist], dir);
 const tgzName = pkg.name.replace(/^@/, "").replace("/", "-") + "-" + pkg.version + ".tgz";
 const file = resolve(dist, tgzName);
 const sha = createHash("sha256").update(readFileSync(file)).digest("hex");

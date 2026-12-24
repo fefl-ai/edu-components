@@ -1,4 +1,4 @@
-import { rangeError, type EduError } from "./core-errors.ts";
+import { rangeError, type EduError } from "@cleverfengliang/core/errors";
 
 export const CONTOUR_GRID_SIZE = 24;
 export const CONTOUR_GRID_SPACING_M = 100;

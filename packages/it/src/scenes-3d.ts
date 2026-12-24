@@ -1,4 +1,4 @@
-import type { Edu3DStage, Edu3DTheme } from "./core-3d.ts";
+import type { Edu3DStage, Edu3DTheme } from "@cleverfengliang/core/3d";
 import { DEFAULT_LINKED_RECORDS, type LinkedRecord } from "./analysis.ts";
 
 /**

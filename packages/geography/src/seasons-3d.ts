@@ -1,5 +1,5 @@
 import * as T from "three";
-import { Edu3DStage, type Edu3DTheme } from "./core-3d.ts";
+import { Edu3DStage, type Edu3DTheme } from "@cleverfengliang/core/3d";
 import type { SeasonsResult } from "./seasons.ts";
 
 export interface SeasonsStageCallbacks {

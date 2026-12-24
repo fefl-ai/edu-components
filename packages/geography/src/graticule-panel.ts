@@ -1,8 +1,8 @@
 import { LitElement, css, html, svg } from "lit";
-import { themeFromHost } from "./core-3d.ts";
-import { withErrorCard } from "./core-error-card.ts";
-import { rangeError, type EduError } from "./core-errors.ts";
-import { PlaybackController } from "./core-playback.ts";
+import { themeFromHost } from "@cleverfengliang/core/3d";
+import { withErrorCard } from "@cleverfengliang/core/error-card";
+import { rangeError, type EduError } from "@cleverfengliang/core/errors";
+import { PlaybackController } from "@cleverfengliang/core/playback";
 import {
   validateGeographyInput,
   type GeographyComponentInput,

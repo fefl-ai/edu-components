@@ -1,4 +1,4 @@
-import { rangeError, type EduError } from "./core-errors.ts";
+import { rangeError, type EduError } from "@cleverfengliang/core/errors";
 
 export interface WaveParams {
   amplitudeCm: number;

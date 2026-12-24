@@ -13,6 +13,7 @@ import { createServer } from "vite";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 const { file, sha } = JSON.parse(readFileSync("dist/it-release.json", "utf8"));
+const { file: coreFile } = JSON.parse(readFileSync("dist/core-release.json", "utf8"));
 assert.equal(
   createHash("sha256").update(readFileSync(file)).digest("hex"),
   sha,
@@ -20,27 +21,37 @@ assert.equal(
 const root = mkdtempSync(resolve(tmpdir(), "edu-host-"));
 const write = (p, s) => writeFileSync(resolve(root, p), s);
 const install = () => {
-  const args = [
-    process.env.npm_execpath,
+  const exec = process.env.npm_execpath;
+  const isJs = exec && /\.[cm]?js$/i.test(exec);
+  const cmd = isJs ? process.execPath : exec || "pnpm";
+  const baseArgs = [
+    ...(isJs ? [exec] : []),
     "install",
     "--ignore-scripts",
     "--registry=https://registry.npmjs.org",
   ];
   try {
-    execFileSync(process.execPath, [...args, "--offline"], {
+    execFileSync(cmd, [...baseArgs, "--offline"], {
       cwd: root,
       stdio: "pipe",
     });
   } catch {
-    execFileSync(process.execPath, args, { cwd: root, stdio: "inherit" });
+    execFileSync(cmd, baseArgs, { cwd: root, stdio: "inherit" });
   }
 };
 const pkg = {
   name: "isolated-host",
   private: true,
   type: "module",
-  dependencies: { "@cleverfengliang/it": "file:" + file.replaceAll("\\", "/") },
+  dependencies: {
+    "@cleverfengliang/core": "file:" + coreFile.replaceAll("\\", "/"),
+    "@cleverfengliang/it": "file:" + file.replaceAll("\\", "/"),
+  },
 };
+write(
+  "pnpm-workspace.yaml",
+  `overrides:\n  "@cleverfengliang/core": "file:${coreFile.replaceAll("\\", "/")}"\n`,
+);
 write("package.json", JSON.stringify(pkg));
 install();
 assert.ok(
@@ -98,7 +109,8 @@ execFileSync(
   ],
   { cwd: root, stdio: "inherit" },
 );
-const browser = await chromium.launch({ channel: "msedge" });
+const channel = process.env.EDU_BROWSER_CHANNEL || (process.env.CI ? "chromium" : "msedge");
+const browser = await chromium.launch(channel === "chromium" ? {} : { channel });
 try {
   for (const three of [false, true]) {
     if (three) {

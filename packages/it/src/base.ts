@@ -1,6 +1,6 @@
-import { eduThemeVars } from "./core-theme.ts";
-import { withErrorCard } from "./core-error-card.ts";
-import { rangeError } from "./core-errors.ts";
+import { eduThemeVars } from "@cleverfengliang/core/theme";
+import { withErrorCard } from "@cleverfengliang/core/error-card";
+import { rangeError } from "@cleverfengliang/core/errors";
 import { validateInput, type BeltMaterial } from "./contracts";
 import { parameters, playback } from "./control-views";
 import { LitElement, css, html } from "lit";

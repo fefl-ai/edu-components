@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { describeIssue, kindError, type EduError } from "./core-errors.ts";
+import { describeIssue, kindError, type EduError } from "@cleverfengliang/core/errors";
 import {
   HEAT_LIMITS,
   HEAT_MATERIAL_ORDER,

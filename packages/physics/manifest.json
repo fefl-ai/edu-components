@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "package": "@cleverfengliang/physics",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "components": [
     {
       "tag": "edu-phy-kinematics",

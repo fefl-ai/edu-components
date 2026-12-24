@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { describeIssue, kindError, type EduError } from "./core-errors.ts";
+import { describeIssue, kindError, type EduError } from "@cleverfengliang/core/errors";
 const integer = (low: number, high: number) =>
   z.int().min(low).max(high).optional();
 const number = z.number();

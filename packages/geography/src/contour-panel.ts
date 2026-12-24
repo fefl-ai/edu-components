@@ -1,8 +1,8 @@
-import { LitElement, css, html, svg } from "lit";
-import { themeFromHost } from "./core-3d.ts";
-import { withErrorCard } from "./core-error-card.ts";
-import { rangeError, type EduError } from "./core-errors.ts";
-import { PlaybackController } from "./core-playback.ts";
+import { LitElement, html } from "lit";
+import { themeFromHost } from "@cleverfengliang/core/3d";
+import { withErrorCard } from "@cleverfengliang/core/error-card";
+import { rangeError, type EduError } from "@cleverfengliang/core/errors";
+import { PlaybackController } from "@cleverfengliang/core/playback";
 import {
   validateGeographyInput,
   type GeographyComponentInput,
@@ -24,6 +24,16 @@ import {
   type ContourEndpoint,
 } from "./contour-3d.ts";
 import { geographyTokensStyles, registerGeographyElement } from "./tokens.ts";
+import { contourStyles } from "./contour-styles.ts";
+import {
+  MAP_PAD,
+  MAP_PLOT,
+  MAP_SIZE,
+  mapCoordinate,
+  renderContourDemoStrip,
+  renderContourMap,
+  renderContourProfile,
+} from "./contour-render.ts";
 
 export interface GeographyContourState {
   mode: "interactive" | "demo";
@@ -44,17 +54,6 @@ type ContourPresetName = "twin" | "single" | "three";
 
 const LAST_DEMO_FRAME = 3;
 const GRID_MAX = CONTOUR_GRID_SIZE - 1;
-const MAP_SIZE = 240;
-const MAP_PAD = 12;
-const MAP_PLOT = MAP_SIZE - MAP_PAD * 2;
-const PROFILE_WIDTH = 520;
-const PROFILE_HEIGHT = 276;
-const PROFILE_LEFT = 52;
-const PROFILE_RIGHT = 16;
-const PROFILE_TOP = 20;
-const PROFILE_BOTTOM = 40;
-const PROFILE_PLOT_WIDTH = PROFILE_WIDTH - PROFILE_LEFT - PROFILE_RIGHT;
-const PROFILE_PLOT_HEIGHT = PROFILE_HEIGHT - PROFILE_TOP - PROFILE_BOTTOM;
 
 const PRESETS: Record<ContourPresetName, ContourHill[]> = {
   twin: structuredClone(CONTOUR_DEFAULT_PARAMS.hills),
@@ -136,378 +135,8 @@ function errorFromKernel(error: unknown): EduError {
   );
 }
 
-function mapCoordinate(index: number) {
-  return MAP_PAD + (index / GRID_MAX) * MAP_PLOT;
-}
-
-function profilePath(result: ContourResult) {
-  return result.profile.samples
-    .map((sample, index) => {
-      const x = PROFILE_LEFT + sample.t * PROFILE_PLOT_WIDTH;
-      const y =
-        PROFILE_TOP +
-        (1 - sample.elevationM / 1000) * PROFILE_PLOT_HEIGHT;
-      return `${index === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`;
-    })
-    .join(" ");
-}
-
-function profileAreaPath(result: ContourResult) {
-  const bottom = PROFILE_TOP + PROFILE_PLOT_HEIGHT;
-  return `${profilePath(result)} L${(
-    PROFILE_LEFT + PROFILE_PLOT_WIDTH
-  ).toFixed(2)} ${bottom.toFixed(2)} L${PROFILE_LEFT.toFixed(2)} ${bottom.toFixed(2)} Z`;
-}
-
-function contourPath(result: ContourResult, levelIndex: number) {
-  return result.contourLevels[levelIndex].segments
-    .map(
-      (segment) =>
-        `M${mapCoordinate(segment.start[0]).toFixed(2)} ${mapCoordinate(
-          segment.start[1],
-        ).toFixed(2)} L${mapCoordinate(segment.end[0]).toFixed(2)} ${mapCoordinate(
-          segment.end[1],
-        ).toFixed(2)}`,
-    )
-    .join(" ");
-}
-
 export class ContourPanel extends withErrorCard(LitElement) {
-  static styles = [
-    geographyTokensStyles,
-    css`
-      * {
-        box-sizing: border-box;
-      }
-      .panel {
-        padding: 12px;
-        gap: 10px;
-      }
-      .panel-head,
-      .stage-head,
-      .toolbar,
-      .editor-row,
-      .demo-strip,
-      .profile-head,
-      .summary-strip {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px 12px;
-      }
-      .title-group {
-        display: grid;
-        gap: 2px;
-        min-width: 0;
-      }
-      .scene-title {
-        margin: 0;
-        font-size: 18px;
-        line-height: 1.3;
-        letter-spacing: 0;
-      }
-      .scene-note {
-        color: var(--_edu-muted);
-        font-size: 13px;
-        line-height: 1.45;
-      }
-      .editor,
-      .profile-shell,
-      .readout-card,
-      .insight-strip {
-        border: 1px solid var(--_edu-border);
-        border-radius: 12px;
-        background: var(--_edu-control-bg);
-      }
-      .editor {
-        display: grid;
-        gap: 8px;
-        padding: 9px 10px;
-      }
-      .editor-row {
-        justify-content: flex-start;
-      }
-      .editor-label {
-        color: var(--_edu-muted);
-        font-size: 12px;
-        font-weight: 700;
-        white-space: nowrap;
-      }
-      .coord-group {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        align-items: center;
-      }
-      .coord-field {
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 3px 7px;
-        border: 1px solid var(--_edu-border);
-        border-radius: 8px;
-        background: var(--_edu-surface);
-        color: var(--_edu-muted);
-        font-family: var(--_edu-mono);
-        font-size: 12px;
-      }
-      .coord-field input {
-        width: 48px;
-        min-height: 28px;
-        padding: 2px 4px;
-        border: 1px solid var(--_edu-border);
-        border-radius: 6px;
-        background: var(--_edu-control-bg);
-        color: var(--_edu-text);
-        font: inherit;
-        text-align: center;
-      }
-      .workspace {
-        display: grid;
-        grid-template-columns: minmax(0, 1.18fr) minmax(330px, 0.82fr);
-        gap: 10px;
-        align-items: start;
-        min-width: 0;
-      }
-      .left-stack,
-      .right-stack {
-        display: grid;
-        gap: 9px;
-        min-width: 0;
-      }
-      .stage-card {
-        display: grid;
-        gap: 6px;
-        min-width: 0;
-        padding: 8px;
-        border: 1px solid var(--_edu-border);
-        border-radius: 14px;
-        background: var(--_edu-stage);
-        color: var(--_edu-stage-fg);
-      }
-      .stage-title {
-        font-size: 14px;
-        font-weight: 700;
-      }
-      .stage-3d {
-        position: relative;
-        height: clamp(280px, 31vw, 360px);
-        overflow: hidden;
-        border: 1px solid var(--_edu-border);
-        border-radius: 12px;
-        background: var(--_edu-stage);
-      }
-      .stage-3d > div {
-        width: 100%;
-        height: 100%;
-      }
-      .map-svg,
-      .profile-svg {
-        display: block;
-        width: 100%;
-        height: auto;
-        touch-action: none;
-        user-select: none;
-      }
-      .map-svg {
-        max-height: 350px;
-        aspect-ratio: 1;
-        margin: 0 auto;
-        cursor: crosshair;
-      }
-      :host([mode="demo"]) .map-svg {
-        cursor: default;
-      }
-      .map-bg,
-      .plot-bg {
-        fill: var(--_edu-control-bg);
-        stroke: var(--_edu-border);
-        stroke-width: 1;
-      }
-      .map-grid,
-      .grid-line {
-        stroke: var(--_edu-border);
-        stroke-width: 1;
-        opacity: 0.55;
-      }
-      .contour-level {
-        fill: none;
-        stroke: var(--_edu-compare);
-        stroke-width: 1.7;
-        stroke-linecap: round;
-        vector-effect: non-scaling-stroke;
-      }
-      .map-profile {
-        stroke: var(--_edu-accent-bright);
-        stroke-width: 3;
-        stroke-linecap: round;
-      }
-      .map-handle {
-        fill: var(--_edu-accent-bright);
-        stroke: var(--_edu-stage-fg);
-        stroke-width: 2;
-        vector-effect: non-scaling-stroke;
-      }
-      .map-handle.end {
-        fill: var(--_edu-compare);
-      }
-      .profile-shell {
-        display: grid;
-        gap: 6px;
-        padding: 9px;
-        min-width: 0;
-      }
-      .profile-title {
-        font-size: 14px;
-        font-weight: 700;
-      }
-      .profile-slope {
-        color: var(--_edu-accent-text);
-        font-family: var(--_edu-mono);
-        font-size: 12px;
-        font-weight: 700;
-      }
-      .profile-svg {
-        max-height: 245px;
-        aspect-ratio: 520 / 276;
-      }
-      .axis-line {
-        stroke: var(--_edu-muted);
-        stroke-width: 1.2;
-      }
-      .curve-area {
-        fill: var(--_edu-accent-soft);
-        opacity: 0.72;
-      }
-      .curve {
-        fill: none;
-        stroke: var(--_edu-accent-bright);
-        stroke-width: 4;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        vector-effect: non-scaling-stroke;
-      }
-      .end-dot {
-        fill: var(--_edu-accent-bright);
-        stroke: var(--_edu-stage);
-        stroke-width: 3;
-      }
-      .end-dot.end {
-        fill: var(--_edu-compare);
-      }
-      .axis-label {
-        fill: var(--_edu-muted);
-        font-family: var(--_edu-mono);
-        font-size: 10.5px;
-      }
-      .axis-title {
-        fill: var(--_edu-muted);
-        font-size: 11.5px;
-        font-weight: 700;
-      }
-      .point-label {
-        fill: var(--_edu-stage-fg);
-        font-size: 11px;
-        font-weight: 700;
-      }
-      .metrics {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 7px;
-      }
-      .metric {
-        min-width: 0;
-        padding: 7px 9px;
-      }
-      .metric output {
-        font-size: 16px;
-        line-height: 1.2;
-      }
-      .insight-strip {
-        padding: 8px 10px;
-        border-left: 4px solid var(--_edu-compare);
-        font-size: 12.5px;
-        line-height: 1.45;
-      }
-      .insight-strip strong {
-        color: var(--_edu-text);
-      }
-      .demo-strip {
-        padding: 9px 11px;
-        border: 1px solid var(--_edu-border);
-        border-radius: 11px;
-        background: var(--_edu-accent-soft);
-      }
-      .demo-copy {
-        display: grid;
-        gap: 2px;
-        flex: 1 1 430px;
-        min-width: 0;
-      }
-      .demo-copy strong {
-        font-size: 14px;
-      }
-      .demo-question {
-        color: var(--_edu-muted);
-        font-size: 12.5px;
-        line-height: 1.45;
-      }
-      .demo-controls {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        align-items: center;
-      }
-      .summary-strip {
-        align-items: flex-start;
-        padding: 9px 12px;
-        border: 1px solid var(--_edu-border);
-        border-left: 4px solid var(--_edu-done);
-        border-radius: 10px;
-        background: var(--_edu-control-bg);
-        font-size: 13px;
-        line-height: 1.5;
-      }
-      :host([data-classroom]) .panel {
-        padding: 8px 12px;
-        gap: 6px;
-      }
-      :host([data-classroom]) .scene-title {
-        font-size: 21px;
-      }
-      :host([data-classroom]) .scene-note,
-      :host([data-classroom]) .demo-question,
-      :host([data-classroom]) .insight-strip,
-      :host([data-classroom]) .summary-strip {
-        font-size: 16px;
-      }
-      :host([data-classroom]) .stage-3d {
-        height: clamp(240px, 25vw, 300px);
-      }
-      :host([data-classroom]) .profile-svg {
-        max-height: 195px;
-      }
-      :host([data-classroom]) .profile-title,
-      :host([data-classroom]) .stage-title {
-        font-size: 17px;
-      }
-      :host([data-classroom]) .profile-slope,
-      :host([data-classroom]) .coord-field {
-        font-size: 15px;
-      }
-      :host([data-classroom]) .metric output {
-        font-size: 19px;
-      }
-      :host([data-classroom]) .metric small {
-        font-size: 14px;
-      }
-      @container (max-width: 900px) {
-        .workspace {
-          grid-template-columns: 1fr;
-        }
-      }
-    `,
-  ];
+  static styles = [geographyTokensStyles, contourStyles];
 
   static properties = {
     mode: { type: String, reflect: true },
@@ -1187,300 +816,13 @@ export class ContourPanel extends withErrorCard(LitElement) {
     `;
   }
 
-  private renderDemoStrip(frame: number) {
-    const current = DEMO_FRAMES[frame] ?? DEMO_FRAMES[0];
-    return html`
-      <div
-        class="demo-strip"
-        data-contour-demo
-        data-contour-frame=${frame}
-        data-contour-frame-id=${current.id}
-      >
-        <div class="demo-copy">
-          <div class="group">
-            <span class="step-counter">
-              步骤 ${frame + 1} / ${DEMO_FRAMES.length}
-            </span>
-            <strong>${current.label}</strong>
-          </div>
-          <span class="demo-question">${current.question}</span>
-        </div>
-        <div class="demo-controls" role="group" aria-label="演示播放控制">
-          <button
-            data-contour-step="prev"
-            ?disabled=${frame <= 0}
-            @click=${() => {
-              this.pause();
-              this.seek(frame - 1);
-            }}
-          >
-            上一步
-          </button>
-          <button
-            class="primary"
-            data-contour-step="play"
-            @click=${() => (this.playing ? this.pause() : this.play())}
-          >
-            ${this.playing ? "暂停" : "播放"}
-          </button>
-          <button
-            data-contour-step="next"
-            ?disabled=${frame >= LAST_DEMO_FRAME}
-            @click=${() => {
-              this.pause();
-              this.seek(frame + 1);
-            }}
-          >
-            下一步
-          </button>
-        </div>
-      </div>
-    `;
-  }
-
-  private renderMap(result: ContourResult) {
-    const { profileStart, profileEnd } = result.params;
-    const gridTicks = [0, 0.25, 0.5, 0.75, 1];
-    return html`
-      <svg
-        class="map-svg"
-        data-contour-map
-        viewBox=${`0 0 ${MAP_SIZE} ${MAP_SIZE}`}
-        role="img"
-        aria-label="等高线平面图，可拖动 A、B 端点"
-        tabindex=${this.mode === "interactive" ? "0" : "-1"}
-        @pointerdown=${this.onMapPointerDown}
-        @pointermove=${this.onMapPointerMove}
-        @pointerup=${this.onMapPointerUp}
-        @pointercancel=${() => this.finishMapDrag(true)}
-        @focusout=${this.onMapFocusOut}
-        @keydown=${this.onMapKeyDown}
-      >
-        <rect
-          class="map-bg"
-          x="0"
-          y="0"
-          width=${MAP_SIZE}
-          height=${MAP_SIZE}
-          rx="10"
-        ></rect>
-        ${gridTicks.map((tick) => {
-          const p = MAP_PAD + tick * MAP_PLOT;
-          return svg`
-            <line
-              class="map-grid"
-              x1=${p}
-              x2=${p}
-              y1=${MAP_PAD}
-              y2=${MAP_SIZE - MAP_PAD}
-            ></line>
-            <line
-              class="map-grid"
-              x1=${MAP_PAD}
-              x2=${MAP_SIZE - MAP_PAD}
-              y1=${p}
-              y2=${p}
-            ></line>
-          `;
-        })}
-        ${result.contourLevels.map(
-          (level, index) => svg`
-            <path
-              class="contour-level"
-              data-contour-level=${level.levelM}
-              d=${contourPath(result, index)}
-            ></path>
-          `,
-        )}
-        <line
-          class="map-profile"
-          x1=${mapCoordinate(profileStart[0])}
-          y1=${mapCoordinate(profileStart[1])}
-          x2=${mapCoordinate(profileEnd[0])}
-          y2=${mapCoordinate(profileEnd[1])}
-        ></line>
-        <circle
-          class="map-handle"
-          cx=${mapCoordinate(profileStart[0])}
-          cy=${mapCoordinate(profileStart[1])}
-          r="6"
-        ></circle>
-        <circle
-          class="map-handle end"
-          cx=${mapCoordinate(profileEnd[0])}
-          cy=${mapCoordinate(profileEnd[1])}
-          r="6"
-        ></circle>
-        <text
-          class="point-label"
-          x=${mapCoordinate(profileStart[0]) + 9}
-          y=${mapCoordinate(profileStart[1]) - 8}
-        >
-          A
-        </text>
-        <text
-          class="point-label"
-          x=${mapCoordinate(profileEnd[0]) + 9}
-          y=${mapCoordinate(profileEnd[1]) - 8}
-        >
-          B
-        </text>
-      </svg>
-    `;
-  }
-
-  private renderProfile(result: ContourResult) {
-    const profile = result.profile;
-    const yTicks = [0, 250, 500, 750, 1000];
-    const xTicks = [0, 0.5, 1];
-    const bottom = PROFILE_TOP + PROFILE_PLOT_HEIGHT;
-    const startY =
-      PROFILE_TOP + (1 - profile.startElevationM / 1000) * PROFILE_PLOT_HEIGHT;
-    const endY =
-      PROFILE_TOP + (1 - profile.endElevationM / 1000) * PROFILE_PLOT_HEIGHT;
-    return html`
-      <section class="profile-shell" aria-label="地形剖面曲线">
-        <div class="profile-head">
-          <span class="profile-title">剖面曲线 · 同屏 2D 对照</span>
-          <span class="profile-slope" data-contour-profile-slope>
-            ${profile.slopePercent.toFixed(1)}% · ${profile.angleDeg.toFixed(1)}°
-          </span>
-        </div>
-        <svg
-          class="profile-svg"
-          data-contour-profile
-          viewBox=${`0 0 ${PROFILE_WIDTH} ${PROFILE_HEIGHT}`}
-          role="img"
-          aria-label="A 到 B 的地形剖面曲线"
-        >
-          <rect
-            class="plot-bg"
-            x=${PROFILE_LEFT}
-            y=${PROFILE_TOP}
-            width=${PROFILE_PLOT_WIDTH}
-            height=${PROFILE_PLOT_HEIGHT}
-            rx="8"
-          ></rect>
-          ${yTicks.map((elevation) => {
-            const y =
-              PROFILE_TOP +
-              (1 - elevation / 1000) * PROFILE_PLOT_HEIGHT;
-            return svg`
-              <line
-                class="grid-line"
-                x1=${PROFILE_LEFT}
-                x2=${PROFILE_LEFT + PROFILE_PLOT_WIDTH}
-                y1=${y}
-                y2=${y}
-              ></line>
-              <text
-                class="axis-label"
-                x=${PROFILE_LEFT - 7}
-                y=${y + 3.5}
-                text-anchor="end"
-              >
-                ${elevation}
-              </text>
-            `;
-          })}
-          ${xTicks.map((tick) => {
-            const x = PROFILE_LEFT + tick * PROFILE_PLOT_WIDTH;
-            const distance = Math.round(tick * profile.horizontalDistanceM);
-            const label =
-              distance >= 1000
-                ? `${(distance / 1000).toFixed(2)} km`
-                : `${distance} m`;
-            return svg`
-              <line
-                class="grid-line"
-                x1=${x}
-                x2=${x}
-                y1=${PROFILE_TOP}
-                y2=${bottom}
-              ></line>
-              <text
-                class="axis-label"
-                x=${x}
-                y=${bottom + 17}
-                text-anchor="middle"
-              >
-                ${label}
-              </text>
-            `;
-          })}
-          <line
-            class="axis-line"
-            x1=${PROFILE_LEFT}
-            x2=${PROFILE_LEFT}
-            y1=${PROFILE_TOP}
-            y2=${bottom}
-          ></line>
-          <line
-            class="axis-line"
-            x1=${PROFILE_LEFT}
-            x2=${PROFILE_LEFT + PROFILE_PLOT_WIDTH}
-            y1=${bottom}
-            y2=${bottom}
-          ></line>
-          <path class="curve-area" d=${profileAreaPath(result)}></path>
-          <path class="curve" d=${profilePath(result)}></path>
-          <circle
-            class="end-dot"
-            data-contour-profile-start
-            cx=${PROFILE_LEFT}
-            cy=${startY}
-            r="5.5"
-          ></circle>
-          <circle
-            class="end-dot end"
-            data-contour-profile-end
-            cx=${PROFILE_LEFT + PROFILE_PLOT_WIDTH}
-            cy=${endY}
-            r="5.5"
-          ></circle>
-          <text
-            class="point-label"
-            x=${PROFILE_LEFT + 9}
-            y=${Math.max(PROFILE_TOP + 13, startY - 8)}
-          >
-            A
-          </text>
-          <text
-            class="point-label"
-            x=${PROFILE_LEFT + PROFILE_PLOT_WIDTH - 9}
-            y=${Math.max(PROFILE_TOP + 13, endY - 8)}
-            text-anchor="end"
-          >
-            B
-          </text>
-          <text
-            class="axis-title"
-            x=${PROFILE_LEFT + PROFILE_PLOT_WIDTH / 2}
-            y=${PROFILE_HEIGHT - 8}
-            text-anchor="middle"
-          >
-            水平距离
-          </text>
-          <text
-            class="axis-title"
-            x="14"
-            y=${PROFILE_TOP + PROFILE_PLOT_HEIGHT / 2}
-            text-anchor="middle"
-            transform=${`rotate(-90 14 ${PROFILE_TOP + PROFILE_PLOT_HEIGHT / 2})`}
-          >
-            海拔 / m
-          </text>
-        </svg>
-      </section>
-    `;
-  }
-
   render() {
     const viewParams = this.previewParams ?? this.params;
     const result = evaluateContour(viewParams);
     this.lastResult = result;
     const profile = result.profile;
     const interactive = this.mode === "interactive";
+    const currentDemo = DEMO_FRAMES[this.frame] ?? DEMO_FRAMES[0];
     return html`
       <div class="panel" data-contour-panel>
         <div class="panel-head">
@@ -1515,7 +857,20 @@ export class ContourPanel extends withErrorCard(LitElement) {
 
         ${interactive
           ? this.renderEditor(viewParams)
-          : this.renderDemoStrip(this.frame)}
+          : renderContourDemoStrip(
+              currentDemo,
+              this.frame,
+              DEMO_FRAMES.length,
+              this.playing,
+              {
+                onSeek: (frame) => {
+                  this.pause();
+                  this.seek(frame);
+                },
+                onTogglePlay: () =>
+                  this.playing ? this.pause() : this.play(),
+              },
+            )}
 
         <div class="workspace">
           <div class="left-stack">
@@ -1547,12 +902,19 @@ export class ContourPanel extends withErrorCard(LitElement) {
                 ? html`<div class="stage-3d">
                     <div data-edu-3d></div>
                   </div>`
-                : this.renderMap(result)}
+                : renderContourMap(result, this.mode, {
+                    onPointerDown: (e) => this.onMapPointerDown(e),
+                    onPointerMove: (e) => this.onMapPointerMove(e),
+                    onPointerUp: (e) => this.onMapPointerUp(e),
+                    onPointerCancel: () => this.finishMapDrag(true),
+                    onFocusOut: (e) => this.onMapFocusOut(e),
+                    onKeyDown: (e) => this.onMapKeyDown(e),
+                  })}
             </section>
           </div>
 
           <div class="right-stack">
-            ${this.renderProfile(result)}
+            ${renderContourProfile(result)}
             <div class="metrics" aria-label="剖面与等高线读数">
               <div class="metric">
                 <small>A 点高程</small>

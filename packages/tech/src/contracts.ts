@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { describeIssue, kindError, type EduError } from "./core-errors.ts";
+import { describeIssue, kindError, type EduError } from "@cleverfengliang/core/errors";
 
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();

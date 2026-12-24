@@ -1,5 +1,5 @@
 import * as T from "three";
-import { EDU_3D_PALETTES, type Edu3DTheme } from "./core-3d.ts";
+import { EDU_3D_PALETTES, type Edu3DTheme } from "@cleverfengliang/core/3d";
 import { makeKnurledProfile, makeRulerTicks, OPTICS_BENCH } from "./optics-geometry.ts";
 
 export interface OpticsMaterials {

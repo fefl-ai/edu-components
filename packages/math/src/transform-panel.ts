@@ -1,7 +1,7 @@
-import { LitElement, css, html, svg } from "lit";
-import { PlaybackController } from "./core-playback.ts";
-import { withErrorCard } from "./core-error-card.ts";
-import { rangeError } from "./core-errors.ts";
+import { LitElement, html, svg } from "lit";
+import { PlaybackController } from "@cleverfengliang/core/playback";
+import { withErrorCard } from "@cleverfengliang/core/error-card";
+import { rangeError } from "@cleverfengliang/core/errors";
 import { mathTokensStyles, registerMathElement } from "./tokens.ts";
 import { validateMathInput, type MathComponentInput } from "./contracts.ts";
 import {
@@ -20,6 +20,19 @@ import {
   type TransformResult,
   type TransformTranslation,
 } from "./transform.ts";
+import { transformStyles } from "./transform-styles.ts";
+import {
+  GRID_ORIGIN,
+  GRID_STEP,
+  VIEW,
+  renderTransformButtonStepper,
+  renderTransformCenterTargets,
+  renderTransformGrid,
+  renderTransformMappingLinks,
+  renderTransformVertices,
+  toSvgX,
+  toSvgY,
+} from "./transform-render.ts";
 
 export interface MathTransformState {
   mode: "interactive" | "demo";
@@ -44,13 +57,6 @@ const DEFAULT_PARAMS: TransformParams = {
   translation: { dx: 1, dy: 0 },
 };
 
-const VIEW = 640;
-const GRID_STEP = 48;
-const GRID_ORIGIN = (VIEW - (TRANSFORM_GRID_SIZE - 1) * GRID_STEP) / 2;
-const GRID_COORDINATES = Array.from(
-  { length: TRANSFORM_GRID_SIZE },
-  (_, index) => index,
-);
 const LAST_DEMO_FRAME = TRANSFORM_DEMO_FRAME_MAX;
 const DEMO_STEPS = [
   { label: "原图", detail: "确认旋转中心与多边形顶点。" },
@@ -101,14 +107,6 @@ function clampInteger(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, Math.round(value)));
 }
 
-function toSvgX(value: number): number {
-  return GRID_ORIGIN + value * GRID_STEP;
-}
-
-function toSvgY(value: number): number {
-  return GRID_ORIGIN + (TRANSFORM_GRID_MAX - value) * GRID_STEP;
-}
-
 function polygonPoints(vertices: readonly TransformGridPoint[]): string {
   return vertices
     .map((current) => `${toSvgX(current.x)},${toSvgY(current.y)}`)
@@ -145,396 +143,7 @@ function directionLabel(direction: TransformDirection): string {
 }
 
 export class MathTransformPanel extends withErrorCard(LitElement) {
-  static styles = [
-    mathTokensStyles,
-    css`
-      * {
-        box-sizing: border-box;
-      }
-      .panel-head {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px 14px;
-      }
-      .title-copy {
-        display: grid;
-        gap: 2px;
-        min-width: 0;
-      }
-      .scene-title {
-        font-size: 17px;
-        line-height: 1.25;
-      }
-      .subtitle {
-        color: var(--_edu-muted);
-        font-size: var(--_edu-fs-sm);
-        line-height: 1.4;
-      }
-      .demo-strip {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px 12px;
-        padding: 8px 10px;
-        border-radius: 10px;
-        border: 1px solid var(--_edu-border);
-        background: var(--_edu-accent-soft);
-      }
-      .demo-copy {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 4px 10px;
-        min-width: 0;
-      }
-      .demo-copy strong {
-        color: var(--_edu-text);
-      }
-      .demo-copy span {
-        color: var(--_edu-muted);
-        font-size: var(--_edu-fs-sm);
-      }
-      .workspace {
-        display: grid;
-        grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.85fr);
-        gap: 12px;
-        align-items: start;
-      }
-      .stage-column,
-      .control-column {
-        display: grid;
-        gap: 10px;
-        min-width: 0;
-      }
-      .transform-stage {
-        padding: 8px;
-      }
-      .transform-svg {
-        width: 100%;
-        height: auto;
-        max-height: 560px;
-        aspect-ratio: 1 / 1;
-        touch-action: none;
-        user-select: none;
-        outline: none;
-      }
-      .transform-svg text {
-        font-family: var(--_edu-mono);
-        pointer-events: none;
-      }
-      .grid-line {
-        stroke: var(--_edu-stage-grid);
-        stroke-width: 1;
-        vector-effect: non-scaling-stroke;
-      }
-      .grid-border {
-        fill: none;
-        stroke: var(--_edu-border);
-        stroke-width: 1.5;
-        vector-effect: non-scaling-stroke;
-      }
-      .grid-tick {
-        fill: var(--_edu-muted);
-        font-size: 10px;
-      }
-      .shape {
-        stroke-linejoin: round;
-        vector-effect: non-scaling-stroke;
-      }
-      .shape.original {
-        fill: var(--_edu-accent-soft);
-        stroke: var(--_edu-accent-bright);
-        stroke-width: 3;
-      }
-      .shape.rotated {
-        fill: var(--_edu-range-soft);
-        stroke: var(--_edu-range);
-        stroke-width: 2.4;
-        stroke-dasharray: 8 6;
-      }
-      .shape.image {
-        fill: var(--_edu-compare-soft);
-        stroke: var(--_edu-compare);
-        stroke-width: 3.2;
-      }
-      :host([mode="interactive"]) .shape.image {
-        cursor: grab;
-      }
-      :host([mode="interactive"]) .shape.image:active {
-        cursor: grabbing;
-      }
-      .mapping-link {
-        stroke: var(--_edu-muted);
-        stroke-width: 1.5;
-        stroke-dasharray: 4 5;
-        stroke-opacity: 0.86;
-        pointer-events: none;
-        vector-effect: non-scaling-stroke;
-      }
-      .vertex-original {
-        fill: var(--_edu-accent-bright);
-        stroke: var(--_edu-stage);
-        stroke-width: 2;
-      }
-      .vertex-image {
-        fill: var(--_edu-compare);
-        stroke: var(--_edu-stage);
-        stroke-width: 2;
-      }
-      .vertex-label {
-        font-size: 13px;
-        font-weight: 800;
-        paint-order: stroke;
-        stroke: var(--_edu-stage);
-        stroke-width: 4px;
-      }
-      .vertex-label.original {
-        fill: var(--_edu-accent-bright);
-      }
-      .vertex-label.image {
-        fill: var(--_edu-compare);
-      }
-      .center-target {
-        fill: var(--_edu-stage);
-        fill-opacity: 0;
-        pointer-events: all;
-        cursor: crosshair;
-      }
-      :host([mode="demo"]) .center-target {
-        pointer-events: none;
-        cursor: default;
-      }
-      .center-ring {
-        fill: var(--_edu-stage);
-        stroke: var(--_edu-warn);
-        stroke-width: 3;
-        pointer-events: none;
-      }
-      .center-cross {
-        stroke: var(--_edu-warn);
-        stroke-width: 2;
-        pointer-events: none;
-      }
-      .center-label {
-        fill: var(--_edu-warn);
-        font-size: 13px;
-        font-weight: 800;
-        paint-order: stroke;
-        stroke: var(--_edu-stage);
-        stroke-width: 5px;
-      }
-      .translation-line {
-        stroke: var(--_edu-range);
-        stroke-width: 2.6;
-        fill: none;
-        pointer-events: none;
-      }
-      .drag-handle {
-        cursor: grab;
-        outline: none;
-      }
-      .drag-handle:active {
-        cursor: grabbing;
-      }
-      .drag-handle:focus-visible .drag-handle-ring {
-        stroke-width: 4.5;
-      }
-      :host([mode="demo"]) .drag-handle {
-        cursor: default;
-        pointer-events: none;
-      }
-      .drag-handle-ring {
-        fill: var(--_edu-surface-alt);
-        stroke: var(--_edu-compare);
-        stroke-width: 2.6;
-      }
-      .drag-handle-mark {
-        fill: none;
-        stroke: var(--_edu-compare);
-        stroke-width: 2.2;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-      }
-      .control-card {
-        display: grid;
-        gap: 8px;
-        padding: 10px 12px;
-        border-radius: 12px;
-        border: 1px solid var(--_edu-border);
-        background: var(--_edu-control-bg);
-      }
-      .control-head {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px 10px;
-        color: var(--_edu-muted);
-        font-size: var(--_edu-fs-sm);
-      }
-      .control-head strong {
-        color: var(--_edu-text);
-      }
-      .angle-options button {
-        min-width: 62px;
-      }
-      .stepper-row {
-        display: grid;
-        grid-template-columns: 54px minmax(0, 1fr);
-        gap: 8px;
-        align-items: center;
-      }
-      .axis-label {
-        color: var(--_edu-muted);
-        font-size: var(--_edu-fs-sm);
-        font-weight: 700;
-      }
-      .stepper {
-        display: grid;
-        grid-template-columns: 36px minmax(44px, 1fr) 36px;
-        gap: 4px;
-        align-items: center;
-      }
-      .stepper output {
-        text-align: center;
-      }
-      .icon-btn {
-        min-width: 36px;
-        min-height: 36px;
-        padding: 0;
-        line-height: 1;
-        font-size: 18px;
-      }
-      .vector-readout {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px 10px;
-        color: var(--_edu-muted);
-        font-size: var(--_edu-fs-sm);
-      }
-      .vector-readout output {
-        color: var(--_edu-text);
-        font-weight: 800;
-      }
-      .mapping-list {
-        display: grid;
-        gap: 4px;
-        max-height: 150px;
-        overflow: auto;
-        padding-right: 2px;
-      }
-      .mapping-row {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 8px;
-        align-items: center;
-        padding: 4px 7px;
-        border-radius: 7px;
-        background: var(--_edu-surface);
-        border: 1px solid var(--_edu-border);
-        font-family: var(--_edu-mono);
-        font-size: 11px;
-        color: var(--_edu-text);
-        font-variant-numeric: tabular-nums;
-      }
-      .mapping-row small {
-        color: var(--_edu-muted);
-        font-size: 10px;
-      }
-      .area-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px;
-      }
-      .preserve-line {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 6px 10px;
-        color: var(--_edu-muted);
-        font-size: var(--_edu-fs-sm);
-      }
-      .badge {
-        display: inline-flex;
-        align-items: center;
-        padding: 3px 9px;
-        border-radius: 999px;
-        border: 1px solid var(--_edu-done);
-        background: var(--_edu-done-soft);
-        color: var(--_edu-done);
-        font-size: var(--_edu-fs-sm);
-        font-weight: 800;
-      }
-      .badge.warn {
-        border-color: var(--_edu-warn);
-        background: var(--_edu-warn-soft);
-        color: var(--_edu-text);
-      }
-      .status .tag {
-        flex: none;
-        padding: 2px 9px;
-        border-radius: 999px;
-        border: 1px solid currentColor;
-        font-size: var(--_edu-fs-sm);
-        font-weight: 800;
-        color: var(--_edu-accent-text);
-      }
-      .status strong {
-        flex: 1 1 260px;
-        line-height: 1.5;
-      }
-      .control-note {
-        color: var(--_edu-muted);
-        font-size: 11px;
-        line-height: 1.45;
-      }
-      :host([data-classroom]) .panel {
-        padding: 10px 12px;
-        gap: 8px;
-      }
-      :host([data-classroom]) .scene-title {
-        font-size: 22px;
-      }
-      :host([data-classroom]) .subtitle,
-      :host([data-classroom]) .control-note,
-      :host([data-classroom]) .demo-copy span {
-        display: none;
-      }
-      :host([data-classroom]) .workspace {
-        grid-template-columns: minmax(0, 1.5fr) minmax(310px, 0.8fr);
-        gap: 10px;
-      }
-      :host([data-classroom]) .control-card .seg,
-      :host([data-classroom]) .control-card .stepper-row,
-      :host([data-classroom]) .vector-readout span {
-        display: none;
-      }
-      :host([data-classroom]) .transform-svg {
-        max-height: 58vh;
-      }
-      :host([data-classroom]) .control-card {
-        padding: 7px 9px;
-        gap: 6px;
-      }
-      :host([data-classroom]) .mapping-list {
-        max-height: 118px;
-      }
-      :host([data-classroom]) .status {
-        padding: 7px 10px;
-      }
-      @container (max-width: 880px) {
-        .workspace {
-          grid-template-columns: 1fr;
-        }
-      }
-    `,
-  ];
+  static styles = [mathTokensStyles, transformStyles];
 
   static properties = {
     mode: { type: String, reflect: true },
@@ -1149,227 +758,6 @@ export class MathTransformPanel extends withErrorCard(LitElement) {
     super.disconnectedCallback();
   }
 
-  private renderGrid() {
-    const gridStart = GRID_ORIGIN;
-    const gridEnd = GRID_ORIGIN + (TRANSFORM_GRID_SIZE - 1) * GRID_STEP;
-    const axisStart = gridStart - 28;
-    const axisEnd = gridEnd + 26;
-    return svg`
-      <rect
-        x="0"
-        y="0"
-        width=${VIEW}
-        height=${VIEW}
-        fill="var(--_edu-stage)"
-      />
-      ${GRID_COORDINATES.map(
-        (index) => svg`
-          <line
-            class="grid-line"
-            x1=${toSvgX(index)}
-            y1=${gridStart}
-            x2=${toSvgX(index)}
-            y2=${gridEnd}
-          />
-          <line
-            class="grid-line"
-            x1=${gridStart}
-            y1=${toSvgY(index)}
-            x2=${gridEnd}
-            y2=${toSvgY(index)}
-          />
-          <text
-            class="grid-tick"
-            x=${toSvgX(index)}
-            y=${axisEnd}
-            text-anchor="middle"
-          >${index}</text>
-          <text
-            class="grid-tick"
-            x=${axisStart}
-            y=${toSvgY(index) + 3}
-            text-anchor="end"
-          >${index}</text>
-        `,
-      )}
-      <rect
-        class="grid-border"
-        x=${gridStart}
-        y=${gridStart}
-        width=${(TRANSFORM_GRID_SIZE - 1) * GRID_STEP}
-        height=${(TRANSFORM_GRID_SIZE - 1) * GRID_STEP}
-        rx="2"
-      />
-    `;
-  }
-
-  private renderCenterTargets(result: TransformResult) {
-    return svg`
-      ${GRID_COORDINATES.flatMap((y) =>
-        GRID_COORDINATES.map(
-          (x) => svg`
-            <circle
-              class="center-target"
-              data-transform-center="${x}:${y}"
-              cx=${toSvgX(x)}
-              cy=${toSvgY(y)}
-              r="14"
-              aria-label=${`旋转中心 (${x}, ${y})`}
-              @click=${() => this.selectCenter({ x, y })}
-            />
-          `,
-        ),
-      )}
-      <g data-transform-center-marker>
-        <circle
-          class="center-ring"
-          cx=${toSvgX(result.rotationCenter.x)}
-          cy=${toSvgY(result.rotationCenter.y)}
-          r="9"
-        />
-        <line
-          class="center-cross"
-          x1=${toSvgX(result.rotationCenter.x) - 13}
-          y1=${toSvgY(result.rotationCenter.y)}
-          x2=${toSvgX(result.rotationCenter.x) + 13}
-          y2=${toSvgY(result.rotationCenter.y)}
-        />
-        <line
-          class="center-cross"
-          x1=${toSvgX(result.rotationCenter.x)}
-          y1=${toSvgY(result.rotationCenter.y) - 13}
-          x2=${toSvgX(result.rotationCenter.x)}
-          y2=${toSvgY(result.rotationCenter.y) + 13}
-        />
-        <text
-          class="center-label"
-          x=${toSvgX(result.rotationCenter.x) + 15}
-          y=${toSvgY(result.rotationCenter.y) - 11}
-        >O (${result.rotationCenter.x}, ${result.rotationCenter.y})</text>
-      </g>
-    `;
-  }
-
-  private renderVertices(
-    points: readonly TransformGridPoint[],
-    kind: "original" | "image",
-  ) {
-    const labelSuffix = kind === "image" ? "′" : "";
-    const offsetX = kind === "image" ? 7 : -7;
-    const offsetY = kind === "image" ? 10 : -8;
-    const anchor = kind === "image" ? "start" : "end";
-    return svg`
-      ${points.map(
-        (current, index) => svg`
-          <circle
-            class=${`vertex-${kind}`}
-            cx=${toSvgX(current.x)}
-            cy=${toSvgY(current.y)}
-            r="4.2"
-          />
-          <text
-            class=${`vertex-label ${kind}`}
-            x=${toSvgX(current.x) + offsetX}
-            y=${toSvgY(current.y) + offsetY}
-            text-anchor=${anchor}
-          >${String.fromCharCode(65 + index)}${labelSuffix}</text>
-        `,
-      )}
-    `;
-  }
-
-  private renderMappingLinks(
-    result: TransformResult,
-    targets: readonly TransformGridPoint[],
-  ) {
-    return svg`
-      ${result.correspondences.map(
-        (item, index) => svg`
-          <line
-            class="mapping-link"
-            data-transform-link=${index}
-            x1=${toSvgX(item.original.x)}
-            y1=${toSvgY(item.original.y)}
-            x2=${toSvgX(targets[index].x)}
-            y2=${toSvgY(targets[index].y)}
-          />
-        `,
-      )}
-    `;
-  }
-
-  private renderButtonStepper(
-    kind: "center-axis" | "translate",
-    value: number,
-    min: number,
-    max: number,
-    onStep: (delta: number) => void,
-    labels: { decrement: string; increment: string; value: string },
-  ) {
-    const decrementButton =
-      kind === "center-axis"
-        ? html`
-            <button
-              class="icon-btn"
-              data-transform-center-axis="${labels.value}:dec"
-              aria-label=${labels.decrement}
-              title=${labels.decrement}
-              ?disabled=${this.mode !== "interactive" || value <= min}
-              @click=${() => onStep(-1)}
-            >
-              −
-            </button>
-          `
-        : html`
-            <button
-              class="icon-btn"
-              data-transform-translate="${labels.value}:dec"
-              aria-label=${labels.decrement}
-              title=${labels.decrement}
-              ?disabled=${this.mode !== "interactive" || value <= min}
-              @click=${() => onStep(-1)}
-            >
-              −
-            </button>
-          `;
-    const incrementButton =
-      kind === "center-axis"
-        ? html`
-            <button
-              class="icon-btn"
-              data-transform-center-axis="${labels.value}:inc"
-              aria-label=${labels.increment}
-              title=${labels.increment}
-              ?disabled=${this.mode !== "interactive" || value >= max}
-              @click=${() => onStep(1)}
-            >
-              +
-            </button>
-          `
-        : html`
-            <button
-              class="icon-btn"
-              data-transform-translate="${labels.value}:inc"
-              aria-label=${labels.increment}
-              title=${labels.increment}
-              ?disabled=${this.mode !== "interactive" || value >= max}
-              @click=${() => onStep(1)}
-            >
-              +
-            </button>
-          `;
-    return html`
-      <div class="stepper-row">
-        <span class="axis-label">${labels.value}</span>
-        <div class="stepper" role="group" aria-label=${labels.value}>
-          ${decrementButton}
-          <output data-transform-value=${kind}>${value}</output>
-          ${incrementButton}
-        </div>
-      </div>
-    `;
-  }
-
   render() {
     const params = this.viewParams;
     const result = evaluateTransform(params);
@@ -1489,7 +877,7 @@ export class MathTransformPanel extends withErrorCard(LitElement) {
                     />
                   </marker>
                 </defs>
-                ${this.renderGrid()}
+                ${renderTransformGrid()}
                 <polygon
                   class="shape original"
                   data-transform-original
@@ -1515,7 +903,7 @@ export class MathTransformPanel extends withErrorCard(LitElement) {
                     `
                   : null}
                 ${showLinks
-                  ? this.renderMappingLinks(result, linkTargets)
+                  ? renderTransformMappingLinks(result, linkTargets)
                   : null}
                 ${demoStage >= 2 && translationLength > 0
                   ? svg`
@@ -1529,11 +917,13 @@ export class MathTransformPanel extends withErrorCard(LitElement) {
                       />
                     `
                   : null}
-                ${this.renderVertices(result.originalVertices, "original")}
+                ${renderTransformVertices(result.originalVertices, "original")}
                 ${showImage
-                  ? this.renderVertices(result.imageVertices, "image")
+                  ? renderTransformVertices(result.imageVertices, "image")
                   : null}
-                ${this.renderCenterTargets(result)}
+                ${renderTransformCenterTargets(result, (point) =>
+                  this.selectCenter(point),
+                )}
                 ${showImage
                   ? svg`
                       <g
@@ -1605,8 +995,9 @@ export class MathTransformPanel extends withErrorCard(LitElement) {
                   顺时针
                 </button>
               </div>
-              ${this.renderButtonStepper(
+              ${renderTransformButtonStepper(
                 "center-axis",
+                this.mode,
                 params.rotationCenter.x,
                 TRANSFORM_GRID_MIN,
                 TRANSFORM_GRID_MAX,
@@ -1617,8 +1008,9 @@ export class MathTransformPanel extends withErrorCard(LitElement) {
                   increment: "旋转中心横坐标加 1",
                 },
               )}
-              ${this.renderButtonStepper(
+              ${renderTransformButtonStepper(
                 "center-axis",
+                this.mode,
                 params.rotationCenter.y,
                 TRANSFORM_GRID_MIN,
                 TRANSFORM_GRID_MAX,
@@ -1639,8 +1031,9 @@ export class MathTransformPanel extends withErrorCard(LitElement) {
                   ${signedInteger(params.translation.dy)})</output
                 >
               </div>
-              ${this.renderButtonStepper(
+              ${renderTransformButtonStepper(
                 "translate",
+                this.mode,
                 params.translation.dx,
                 TRANSFORM_TRANSLATION_MIN,
                 TRANSFORM_TRANSLATION_MAX,
@@ -1651,8 +1044,9 @@ export class MathTransformPanel extends withErrorCard(LitElement) {
                   increment: "横向平移加 1 格",
                 },
               )}
-              ${this.renderButtonStepper(
+              ${renderTransformButtonStepper(
                 "translate",
+                this.mode,
                 params.translation.dy,
                 TRANSFORM_TRANSLATION_MIN,
                 TRANSFORM_TRANSLATION_MAX,

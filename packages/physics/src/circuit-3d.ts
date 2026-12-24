@@ -1,6 +1,6 @@
 import * as T from "three";
 import { Brush, Evaluator, SUBTRACTION } from "three-bvh-csg";
-import { Edu3DStage, type Edu3DTheme } from "./core-3d.ts";
+import { Edu3DStage, type Edu3DTheme } from "@cleverfengliang/core/3d";
 import type { CircuitResult } from "./circuit.ts";
 
 function applyMicroSurface(mat: T.MeshStandardMaterial | T.MeshPhysicalMaterial, scale = 22, strength = 0.14) {

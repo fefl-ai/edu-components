@@ -1,4 +1,4 @@
-import { rangeError, type EduError } from "./core-errors.ts";
+import { rangeError, type EduError } from "@cleverfengliang/core/errors";
 
 export const BUOYANCY_LIMITS = {
   areaCm2: { min: 4, max: 80, step: 1 },

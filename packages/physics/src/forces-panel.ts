@@ -1,9 +1,9 @@
 import { LitElement, css, html, svg } from "lit";
 import { Forces3DStage } from "./forces-3d.ts";
-import { themeFromHost } from "./core-3d.ts";
-import { PlaybackController } from "./core-playback.ts";
-import { withErrorCard } from "./core-error-card.ts";
-import { rangeError, type EduError } from "./core-errors.ts";
+import { themeFromHost } from "@cleverfengliang/core/3d";
+import { PlaybackController } from "@cleverfengliang/core/playback";
+import { withErrorCard } from "@cleverfengliang/core/error-card";
+import { rangeError, type EduError } from "@cleverfengliang/core/errors";
 import { physicsTokensStyles, registerPhysicsElement } from "./tokens.ts";
 import { validatePhysicsInput, type PhysicsComponentInput } from "./contracts.ts";
 import {

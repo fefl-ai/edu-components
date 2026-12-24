@@ -78,6 +78,11 @@ for (const [key, file] of Object.entries(pkg.exports)) {
   }
 }
 
+const corePkg = JSON.parse(readFileSync(resolve("packages/core/package.json"), "utf8"));
+if (pkg.dependencies?.["@cleverfengliang/core"]?.startsWith("workspace:")) {
+  pkg.dependencies["@cleverfengliang/core"] = corePkg.version;
+}
+
 if (validators[name]) {
   pkg.exports["./schemas/*"] = "./schemas/*";
   pkg.exports["./manifest.json"] = "./manifest.json";
@@ -89,7 +94,7 @@ if (validators[name]) {
   for (const [tag, schema] of Object.entries(schemas)) {
     writeFileSync(resolve(dir, "schemas", tag + ".json"), JSON.stringify(schema.toJSONSchema(), null, 2));
   }
-} else {
+} else if (name === "chemistry") {
   // 化学：数组清单，无 contracts/schemas。
   pkg.exports["./manifest.json"] = "./manifest.json";
   copyFileSync(resolve(pkgDir, "manifest.json"), resolve(dir, "manifest.json"));

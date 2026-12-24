@@ -11,4 +11,4 @@ export {
   registerEduElement,
   EDU_STEP_INTERVAL,
   type LegendItem,
-} from "./core-theme.ts";
+} from "@cleverfengliang/core/theme";

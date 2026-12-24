@@ -1,7 +1,7 @@
 import { Kinematics3DStage } from "./kinematics-3d.ts";
-import { themeFromHost } from "./core-3d.ts";
-import { PlaybackController } from "./core-playback.ts";
-import { withErrorCard } from "./core-error-card.ts";
+import { themeFromHost } from "@cleverfengliang/core/3d";
+import { PlaybackController } from "@cleverfengliang/core/playback";
+import { withErrorCard } from "@cleverfengliang/core/error-card";
 import { LitElement, css, html, svg } from "lit";
 import { physicsTokensStyles, registerPhysicsElement } from "./tokens.ts";
 import { evaluateKinematics } from "./kinematics.ts";

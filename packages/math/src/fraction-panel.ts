@@ -1,5 +1,5 @@
-import { PlaybackController } from "./core-playback.ts";
-import { withErrorCard } from "./core-error-card.ts";
+import { PlaybackController } from "@cleverfengliang/core/playback";
+import { withErrorCard } from "@cleverfengliang/core/error-card";
 import { LitElement, css, html } from "lit";
 import { mathTokensStyles, registerMathElement } from "./tokens.ts";
 import {

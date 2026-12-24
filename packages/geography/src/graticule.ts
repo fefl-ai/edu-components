@@ -1,4 +1,4 @@
-import { rangeError, type EduError } from "./core-errors.ts";
+import { rangeError, type EduError } from "@cleverfengliang/core/errors";
 
 export const GRATICULE_GRID_STEPS = [15, 30] as const;
 

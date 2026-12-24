@@ -1,4 +1,4 @@
-import { rangeError, type EduError } from "./core-errors.ts";
+import { rangeError, type EduError } from "@cleverfengliang/core/errors";
 
 export type HeatMaterial = "copper" | "aluminum" | "glass" | "wood";
 export type HeatMaterialTriple = [

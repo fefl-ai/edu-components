@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { describeIssue, kindError, type EduError } from "./core-errors.ts";
+import { describeIssue, kindError, type EduError } from "@cleverfengliang/core/errors";
 import {
   FRACTION_DENOMINATOR_MAX,
   FRACTION_DENOMINATOR_MIN,

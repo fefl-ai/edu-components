@@ -1,4 +1,4 @@
-import { rangeError, type EduError } from "./core-errors.ts";
+import { rangeError, type EduError } from "@cleverfengliang/core/errors";
 
 export const FOODWEB_ROLES = ["producer", "consumer"] as const;
 export type FoodwebRole = (typeof FOODWEB_ROLES)[number];

@@ -1,0 +1,27 @@
+{
+  "name": "@cleverfengliang/core",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    "./theme": "./src/core-theme.ts",
+    "./errors": "./src/core-errors.ts",
+    "./error-card": "./src/core-error-card.ts",
+    "./playback": "./src/core-playback.ts",
+    "./3d": "./src/core-3d.ts"
+  },
+  "dependencies": {
+    "lit": "^3.3.1"
+  },
+  "peerDependencies": {
+    "three": "0.180.0"
+  },
+  "peerDependenciesMeta": {
+    "three": {
+      "optional": true
+    }
+  }
+}

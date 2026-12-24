@@ -19,13 +19,24 @@ const PACKAGES = [
 const hexRe = /#[0-9a-fA-F]{3,8}\b/g;
 const timerRe = /\bset(?:Interval|Timeout)\s*\(/g;
 
-test("standard: core copies match packages/core/src", () => {
+test("standard: packages use @cleverfengliang/core with zero copied core-* files", () => {
   const drift = driftedCopies();
   assert.deepEqual(
     drift,
     [],
-    `core 副本已漂移，请运行 node scripts/sync-core.mjs：\n${drift.join("\n")}`,
+    `发现 core 副本或缺失 @cleverfengliang/core 依赖：\n${drift.join("\n")}`,
   );
+});
+
+test("standard: chemistry manifest and scene files are valid", () => {
+  const manifest = JSON.parse(readFileSync(resolve("packages/chemistry/manifest.json"), "utf8"));
+  assert.ok(Array.isArray(manifest) && manifest.length >= 8, "chemistry manifest 应为至少 8 项实验数组");
+  const indexSrc = readFileSync(resolve("packages/chemistry/src/index.ts"), "utf8");
+  assert.ok(indexSrc.includes("registerChemistry"), "chemistry/src/index.ts 应导出 registerChemistry");
+  for (const item of manifest) {
+    assert.ok(typeof item.kind === "string" && item.kind.startsWith("edu-chem-"), `无效实验 kind: ${item.kind}`);
+    assert.ok(typeof item.title === "string" && item.title.length > 0, `缺少实验 title: ${item.kind}`);
+  }
 });
 
 test("standard: all manifests are fresh and every example passes validation", async () => {

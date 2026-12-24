@@ -1,4 +1,4 @@
-import { rangeError, type EduError } from "./core-errors.ts";
+import { rangeError, type EduError } from "@cleverfengliang/core/errors";
 
 export const BLOCKS_GRID_SIZE = 4;
 export const BLOCKS_COORD_MIN = 0;

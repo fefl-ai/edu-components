@@ -1,45 +1,37 @@
-// 将 packages/core/src/core-*.ts 同步到各学科包 src/ 下（发布包需自包含，不跨包引用）。
-// 用法：node scripts/sync-core.mjs          写入
-//       node scripts/sync-core.mjs --check  只校验，不一致时退出码 1
-import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
+// 校验各学科包已迁移至 @cleverfengliang/core（不再复制 src/core-*.ts 副本）。
+// 用法：node scripts/sync-core.mjs --check
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 
 export const CORE_DIR = "packages/core/src";
 export const TARGET_PACKAGES = ["it", "math", "physics", "tech", "science", "geography"];
-export const HEADER =
-  "// ⚠️ 由 scripts/sync-core.mjs 从 packages/core/src 生成，请勿手改；修改源文件后运行 node scripts/sync-core.mjs\n";
-
-export function coreFiles() {
-  return readdirSync(CORE_DIR).filter((f) => /^core-[\w-]+\.ts$/.test(f));
-}
-
-export function expectedCopies() {
-  const out = [];
-  for (const file of coreFiles()) {
-    const body = HEADER + readFileSync(`${CORE_DIR}/${file}`, "utf8").replaceAll("\r\n", "\n");
-    for (const pkg of TARGET_PACKAGES) out.push({ path: `packages/${pkg}/src/${file}`, body });
-  }
-  return out;
-}
 
 export function driftedCopies() {
-  return expectedCopies()
-    .filter(
-      ({ path, body }) =>
-        !existsSync(path) || readFileSync(path, "utf8").replaceAll("\r\n", "\n") !== body,
-    )
-    .map(({ path }) => path);
+  const issues = [];
+  for (const pkg of TARGET_PACKAGES) {
+    const dir = `packages/${pkg}/src`;
+    if (existsSync(dir)) {
+      for (const file of readdirSync(dir)) {
+        if (/^core-[\w-]+\.ts$/.test(file)) {
+          issues.push(`packages/${pkg}/src/${file}（应移除副本并改用 @cleverfengliang/core）`);
+        }
+      }
+    }
+    const pkgJsonPath = `packages/${pkg}/package.json`;
+    if (existsSync(pkgJsonPath)) {
+      const pkgJson = JSON.parse(readFileSync(pkgJsonPath, "utf8"));
+      if (!pkgJson.dependencies?.["@cleverfengliang/core"]) {
+        issues.push(`${pkgJsonPath} 缺少 @cleverfengliang/core 依赖`);
+      }
+    }
+  }
+  return issues;
 }
 
 if (import.meta.url === `file:///${process.argv[1].replaceAll("\\", "/")}` || process.argv[1]?.endsWith("sync-core.mjs")) {
-  if (process.argv.includes("--check")) {
-    const drift = driftedCopies();
-    if (drift.length) {
-      console.error("core 副本与 packages/core/src 不一致：\n" + drift.join("\n"));
-      process.exit(1);
-    }
-    console.log("core 副本一致");
-  } else {
-    for (const { path, body } of expectedCopies()) writeFileSync(path, body);
-    console.log(`已同步 ${coreFiles().length} 个 core 文件到 ${TARGET_PACKAGES.length} 个包`);
+  const drift = driftedCopies();
+  if (drift.length) {
+    console.error("@cleverfengliang/core 依赖校验失败：\n" + drift.join("\n"));
+    process.exit(1);
   }
+  console.log("@cleverfengliang/core 单一来源校验通过");
 }

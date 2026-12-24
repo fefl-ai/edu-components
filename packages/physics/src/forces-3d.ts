@@ -1,6 +1,6 @@
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { Edu3DStage, type Edu3DTheme } from "./core-3d.ts";
+import { Edu3DStage, type Edu3DTheme } from "@cleverfengliang/core/3d";
 import type { ForcesResult } from "./forces.ts";
 
 const RAMP_LENGTH = 5.2;

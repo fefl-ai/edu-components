@@ -1,4 +1,4 @@
-import { withErrorCard } from "./core-error-card.ts";
+import { withErrorCard } from "@cleverfengliang/core/error-card";
 import { interactionStyles } from "./tokens";
 import { LitElement, css, html, svg } from "lit";
 import {

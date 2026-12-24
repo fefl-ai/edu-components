@@ -12,15 +12,22 @@ const zipOut = [resolve("release/skills/edukit.zip"), resolve("dist/skills/eduki
 for (const out of zipOut) {
   mkdirSync(resolve(out, ".."), { recursive: true });
   if (existsSync(out)) rmSync(out);
-  execFileSync(
-    "powershell",
-    [
-      "-NoProfile",
-      "-Command",
-      `Compress-Archive -Path ${archivePaths} -DestinationPath '${out.replaceAll("\\", "/")}'`,
-    ],
-    { stdio: "inherit" },
-  );
+  if (process.platform === "win32") {
+    execFileSync(
+      "powershell",
+      [
+        "-NoProfile",
+        "-Command",
+        `Compress-Archive -Path ${archivePaths} -DestinationPath '${out.replaceAll("\\", "/")}'`,
+      ],
+      { stdio: "inherit" },
+    );
+  } else {
+    execFileSync("zip", ["-rq", out, "SKILL.md", "scripts"], {
+      cwd: skillDir,
+      stdio: "inherit",
+    });
+  }
 }
 
 const readme = resolve("release/skills/README.md");

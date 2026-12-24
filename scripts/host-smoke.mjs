@@ -27,14 +27,28 @@ const CASES = [
   { name: "chemistry", reg: "registerChemistry", tag: "edu-chem-water-electrolysis", three: true, wait: "edu-chem-water-electrolysis canvas", json: false },
 ];
 
-const browser = await chromium.launch({ channel: "msedge", args: ["--enable-unsafe-swiftshader"] });
+const { file: coreFile } = JSON.parse(readFileSync("dist/core-release.json", "utf8"));
+const channel = process.env.EDU_BROWSER_CHANNEL || (process.env.CI ? "chromium" : "msedge");
+const browser = await chromium.launch({
+  ...(channel === "chromium" ? {} : { channel }),
+  args: ["--enable-unsafe-swiftshader"],
+});
 try {
   for (const c of CASES) {
     const { file } = JSON.parse(readFileSync(`dist/${c.name}-release.json`, "utf8"));
     const root = mkdtempSync(resolve(tmpdir(), `edu-smoke-${c.name}-`));
-    const deps = { [`@cleverfengliang/${c.name}`]: "file:" + file.replaceAll("\\", "/") };
+    const deps = {
+      "@cleverfengliang/core": "file:" + coreFile.replaceAll("\\", "/"),
+      [`@cleverfengliang/${c.name}`]: "file:" + file.replaceAll("\\", "/"),
+    };
     if (c.three) deps.three = "0.180.0";
-    writeFileSync(resolve(root, "package.json"), JSON.stringify({ name: "smoke", private: true, type: "module", dependencies: deps }));
+    writeFileSync(resolve(root, "package.json"), JSON.stringify({
+      name: "smoke",
+      private: true,
+      type: "module",
+      dependencies: deps,
+      overrides: { "@cleverfengliang/core": "file:" + coreFile.replaceAll("\\", "/") },
+    }));
     try {
       execFileSync("npm", ["install", "--ignore-scripts", "--offline"], { cwd: root, stdio: "pipe", shell: true });
     } catch {
