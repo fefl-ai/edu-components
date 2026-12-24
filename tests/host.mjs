@@ -50,7 +50,7 @@ assert.ok(
 );
 assert.equal(
   readdirSync(resolve(root, "node_modules/@cleverfengliang/it/schemas")).length,
-  28,
+  29,
 );
 assert.equal(
   JSON.parse(
@@ -59,20 +59,23 @@ assert.equal(
       "utf8",
     ),
   ).components.length,
-  28,
+  29,
 );
 const module2d = `import {register2D} from '@cleverfengliang/it'
 import {registerScatter} from '@cleverfengliang/it/scatter'
 import {registerRecordTable} from '@cleverfengliang/it/record-table'
 import {registerLinkedAnalysis} from '@cleverfengliang/it/linked-analysis'
+import {registerRecursion} from '@cleverfengliang/it/recursion'
 import {validateInput} from '@cleverfengliang/it/contracts'
 register2D()
+registerRecursion()
 registerScatter()
 registerRecordTable()
 registerLinkedAnalysis()
 const v={version:1,id:'a',kind:'edu-signal',config:{},data:{hz:5}}
 if(validateInput(v))throw Error('schema')
-const el=document.createElement('edu-signal');el.input=v;document.body.append(el)`;
+const el=document.createElement('edu-signal');el.input=v;document.body.append(el)
+const recursion=document.createElement('edu-recursion');recursion.input={version:1,id:'r',kind:'edu-recursion',config:{mode:'interactive'},data:{algorithm:'factorial',n:4}};document.body.append(recursion)`;
 write(
   "host.ts",
   `import type {ComponentInput} from '@cleverfengliang/it/contracts'
@@ -128,6 +131,7 @@ try {
       await page.goto(server.resolvedUrls.local[0]);
       if (!three) {
         await page.locator("edu-signal svg").waitFor();
+        await page.locator("edu-recursion [data-recursion-tree]").waitFor();
         assert.equal(
           await page.locator("edu-signal").evaluate((el) => el.data.hz),
           5,

@@ -1,5 +1,29 @@
 import { test } from "node:test";
 import { evaluateExpression } from "../packages/it/src/expression.ts";
+import { buildRecursionTrace } from "../packages/it/src/recursion.ts";
+
+test("HF15 递归基例与调用栈：0! = 1，父调用等待子调用返回", () => {
+  const zero = buildRecursionTrace({ algorithm: "factorial", n: 0 });
+  assert.equal(zero.result, 1);
+  assert.equal(zero.callCount, 1);
+  const model = buildRecursionTrace({ algorithm: "factorial", n: 4 });
+  assert.equal(model.result, 24);
+  assert.equal(model.callCount, 5);
+  assert.equal(model.frames[0].phase, "call");
+  assert.deepEqual(model.frames.at(-1).stackIds, []);
+  const waiting = model.frames.find((frame) => frame.activeId !== model.nodes[0].id && frame.stackIds.includes(model.nodes[0].id));
+  assert.ok(waiting, "root remains on the stack while a child is active");
+  assert.equal(model.frames.at(-1).result, 24);
+});
+
+test("HF15 斐波那契反例：fib(4)=3 但朴素递归需要 9 次调用", () => {
+  const model = buildRecursionTrace({ algorithm: "fibonacci", n: 4 });
+  assert.equal(model.result, 3);
+  assert.equal(model.callCount, 9);
+  assert.equal(model.frames.filter((frame) => frame.phase === "call").length, 9);
+  assert.equal(model.frames.filter((frame) => frame.phase === "return").length, 9);
+  assert.throws(() => buildRecursionTrace({ algorithm: "factorial", n: -1 }), RangeError);
+});
 test("G01 lazy logic skips a whole subtree but still checks syntax", () => {
   for (const [formula, expected] of [
     ["a != 0 and 10 / a > 2", false],

@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>EduKit · 3D 互动科学实验室</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>EduKit · 3D 科学美术馆</title>
     <style>
       * {
         box-sizing: border-box;
@@ -561,12 +562,97 @@
       #classroom.active .it-split-grid > :first-child {
         display: block !important;
       }
-      /* 3D 美术馆全屏漫游 */
+      /* HOME02: dark technology museum, matched to the approved concept. */
+      .sr-only {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        padding: 0 !important;
+        margin: -1px !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+      }
+      body.is-museum .top {
+        position: fixed;
+        inset: 0 0 auto;
+        z-index: 40;
+        background: rgba(9, 14, 16, 0.96);
+        border-bottom-color: rgba(151, 170, 172, 0.18);
+        backdrop-filter: blur(18px);
+      }
+      body.is-museum .top .wrap {
+        width: calc(100% - 48px);
+        max-width: none;
+        height: 54px;
+      }
+      body.is-museum .brand {
+        font-size: 23px;
+        letter-spacing: 0;
+      }
+      body:not(.is-museum) .scene-only {
+        display: none;
+      }
+      .main-nav {
+        display: flex;
+        align-items: stretch;
+        align-self: stretch;
+        gap: 30px;
+        margin-left: 34px;
+      }
+      .main-nav a,
+      .main-nav button {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        min-height: 54px;
+        padding: 0 2px;
+        border-radius: 0;
+        background: transparent;
+        color: #d3dcde;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .main-nav a:hover,
+      .main-nav button:hover,
+      .main-nav a[aria-current="page"] {
+        color: #f5fbfb;
+      }
+      .main-nav a[aria-current="page"]::after {
+        content: "";
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        height: 3px;
+        background: #2dd4bf;
+        box-shadow: 0 -2px 10px rgba(45, 212, 191, 0.36);
+      }
+      .tools {
+        margin-left: auto;
+        gap: 16px;
+      }
+      .icon-btn {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        min-height: 34px;
+        padding: 0;
+        border-radius: 50%;
+        color: #d3dcde;
+      }
+      .icon-btn:hover,
+      .icon-btn[aria-pressed="true"] {
+        background: rgba(45, 212, 191, 0.12);
+        color: #5eead4;
+      }
       #museum-home {
         position: fixed;
         inset: 0;
         z-index: 20;
-        background: #050914;
+        background: #05080a;
       }
       #museum-canvas {
         position: absolute;
@@ -581,235 +667,193 @@
         position: absolute;
         inset: 0;
         pointer-events: none;
-        background: radial-gradient(ellipse at 50% 42%, transparent 52%, rgba(2, 6, 23, 0.66) 100%);
+        background: linear-gradient(180deg, rgba(3, 7, 8, 0.18), transparent 22%, transparent 72%, rgba(3, 7, 8, 0.48));
       }
-      .museum-topbar {
+      .exhibit-plaque {
         position: absolute;
-        top: 72px;
+        bottom: 104px;
         left: 50%;
         transform: translateX(-50%);
         z-index: 31;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
-        width: min(960px, calc(100vw - 32px));
+        min-width: 480px;
+        padding: 15px 42px 15px 50px;
+        background: rgba(10, 15, 17, 0.9);
+        clip-path: polygon(5% 0, 100% 0, 95% 100%, 0 100%);
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.34);
         pointer-events: none;
       }
-      .hall-tabs {
+      .exhibit-plaque::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 23px;
+        width: 3px;
+        background: #f5b84b;
+        transform: skewX(-22deg);
+        box-shadow: 0 0 14px rgba(245, 184, 75, 0.58);
+      }
+      .dock-info {
         display: flex;
-        flex-wrap: wrap;
+        align-items: center;
         justify-content: center;
-        gap: 4px;
-        padding: 5px;
-        border-radius: 999px;
-        background: rgba(6, 11, 22, 0.72);
-        border: 1px solid rgba(148, 163, 184, 0.22);
-        backdrop-filter: blur(12px);
-        pointer-events: auto;
+        gap: 22px;
+        min-width: 0;
       }
-      .hall-tabs button {
-        appearance: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        min-height: 32px;
-        padding: 4px 13px;
-        border: 0;
-        border-radius: 999px;
-        background: transparent;
-        color: #cbd5e1;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: background-color 160ms ease, color 160ms ease;
-      }
-      .hall-tabs button span {
-        font: 600 11px Consolas, monospace;
-        color: #64748b;
-      }
-      .hall-tabs button:hover {
-        background: rgba(45, 212, 191, 0.14);
-        color: #5eead4;
-      }
-      .hall-tabs button[aria-pressed="true"] {
-        background: linear-gradient(135deg, #2dd4bf, #0ea5e9);
-        color: #042f2e;
-      }
-      .hall-tabs button[aria-pressed="true"] span {
-        color: #042f2e;
-        opacity: 0.7;
-      }
-      .museum-hint {
+      .dock-info h2 {
         margin: 0;
-        padding: 4px 14px;
-        border-radius: 999px;
-        background: rgba(6, 11, 22, 0.6);
-        border: 1px solid rgba(148, 163, 184, 0.16);
-        color: #94a3b8;
-        font-size: 11.5px;
-        pointer-events: none;
-        backdrop-filter: blur(8px);
+        color: #f4f7f7;
+        font-size: 25px;
+        font-weight: 650;
+        line-height: 1.2;
+        letter-spacing: 0;
+        white-space: nowrap;
+      }
+      .dock-subject {
+        padding-left: 22px;
+        border-left: 1px solid rgba(215, 226, 226, 0.36);
+        color: #d2dcdd;
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: 0;
+        white-space: nowrap;
       }
       .museum-dock {
         position: absolute;
         left: 50%;
-        bottom: 18px;
+        bottom: 12px;
         transform: translateX(-50%);
         z-index: 32;
-        width: min(1180px, calc(100vw - 28px));
+        width: calc(100vw - 28px);
         display: grid;
-        grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) auto;
+        grid-template-columns: auto minmax(180px, 1fr) auto;
         align-items: center;
         gap: 16px;
-        padding: 14px 16px;
-        border-radius: 16px;
-        background: rgba(6, 11, 22, 0.78);
-        border: 1px solid rgba(148, 163, 184, 0.22);
-        box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.9);
-        backdrop-filter: blur(16px);
+        min-height: 72px;
+        padding: 10px 14px;
+        border: 1px solid rgba(145, 164, 166, 0.34);
+        border-radius: 25px;
+        background: rgba(15, 22, 25, 0.93);
+        box-shadow: 0 18px 52px rgba(0, 0, 0, 0.48);
+        backdrop-filter: blur(18px);
       }
-      .dock-info {
-        min-width: 0;
-        display: grid;
-        gap: 3px;
-      }
-      .dock-subject {
-        justify-self: start;
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        padding: 2px 9px;
-        border-radius: 999px;
-        color: var(--dock-c, #2dd4bf);
-        border: 1px solid color-mix(in srgb, var(--dock-c, #2dd4bf) 45%, transparent);
-        background: color-mix(in srgb, var(--dock-c, #2dd4bf) 12%, transparent);
-      }
-      .dock-subject[data-subject="physics"] { --dock-c: #f59e0b; }
-      .dock-subject[data-subject="it"] { --dock-c: #2dd4bf; }
-      .dock-subject[data-subject="tech"] { --dock-c: #34d399; }
-      .dock-subject[data-subject="chemistry"] { --dock-c: #5cd6d1; }
-      .dock-info h2 {
-        margin: 0;
-        font-size: 17px;
-        line-height: 1.25;
-        color: #f8fafc;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .dock-info p {
-        margin: 0;
-        font-size: 12px;
-        line-height: 1.45;
-        color: #94a3b8;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-      .dock-rail {
-        display: flex;
-        gap: 8px;
-        overflow-x: auto;
-        padding: 4px 2px;
-        scrollbar-width: thin;
-        scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
-      }
-      .rail-item {
-        flex: 0 0 auto;
+      .hall-tabs {
         display: flex;
         align-items: center;
-        gap: 8px;
-        min-height: 46px;
-        padding: 6px 12px;
-        border-radius: 10px;
-        border: 1px solid rgba(148, 163, 184, 0.2);
-        background: rgba(15, 23, 42, 0.6);
-        color: #e2e8f0;
-        cursor: pointer;
-        text-align: left;
-        transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease;
-      }
-      .rail-item:hover {
-        border-color: color-mix(in srgb, var(--rail-c, #2dd4bf) 60%, transparent);
-        transform: translateY(-1px);
-      }
-      .rail-item[aria-current="true"] {
-        border-color: var(--rail-c, #2dd4bf);
-        background: color-mix(in srgb, var(--rail-c, #2dd4bf) 16%, rgba(15, 23, 42, 0.7));
-        box-shadow: 0 0 0 1px color-mix(in srgb, var(--rail-c, #2dd4bf) 40%, transparent);
-      }
-      .rail-item[data-subject="physics"] { --rail-c: #f59e0b; }
-      .rail-item[data-subject="it"] { --rail-c: #2dd4bf; }
-      .rail-item[data-subject="tech"] { --rail-c: #34d399; }
-      .rail-item[data-subject="chemistry"] { --rail-c: #5cd6d1; }
-      .rail-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: var(--rail-c, #2dd4bf);
-        box-shadow: 0 0 8px var(--rail-c, #2dd4bf);
-        flex: 0 0 auto;
-      }
-      .rail-text {
-        display: grid;
-        gap: 1px;
+        gap: 2px;
         min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
       }
-      .rail-text strong {
-        font-size: 12.5px;
+      .hall-tabs::-webkit-scrollbar {
+        display: none;
+      }
+      .hall-tabs button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0 17px;
+        border-radius: 999px;
+        background: transparent;
+        color: #e0e7e8;
+        font-size: 14px;
         font-weight: 600;
-        color: #f1f5f9;
-        white-space: nowrap;
       }
-      .rail-text code {
-        font: 10.5px Consolas, monospace;
-        color: #64748b;
-        background: none;
-        border: 0;
-        padding: 0;
+      .hall-tabs button span {
+        display: none;
+      }
+      .hall-tabs button:hover {
+        background: rgba(45, 212, 191, 0.1);
+        color: #5eead4;
+      }
+      .hall-tabs button[aria-pressed="true"] {
+        background: #18c7b5;
+        color: #053d38;
+        box-shadow: inset 0 0 0 1px rgba(151, 255, 241, 0.32);
       }
       .dock-nav {
         display: flex;
         align-items: center;
-        gap: 8px;
+        justify-content: center;
+        gap: 14px;
+        min-width: 0;
+      }
+      .dock-rail {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .rail-item {
+        display: grid;
+        place-items: center;
+        flex: 0 0 14px;
+        width: 14px;
+        height: 32px;
+        min-height: 32px;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+      }
+      .rail-dot {
+        display: block;
+        width: 6px;
+        height: 6px;
+        border-radius: 999px;
+        background: #7c898c;
+        transition: width 160ms ease, background-color 160ms ease;
+      }
+      .rail-item:hover .rail-dot {
+        background: #b9c7c9;
+      }
+      .rail-item[aria-current="true"] .rail-dot {
+        width: 16px;
+        background: #2dd4bf;
+      }
+      .rail-text {
+        display: none;
       }
       .dock-step {
         display: grid;
         place-items: center;
-        width: 38px;
-        height: 38px;
-        min-height: 38px;
+        flex: 0 0 42px;
+        width: 42px;
+        height: 42px;
+        min-height: 42px;
         padding: 0;
-        border-radius: 10px;
-        border: 1px solid rgba(148, 163, 184, 0.28);
-        background: rgba(15, 23, 42, 0.6);
-        color: #e2e8f0;
-        cursor: pointer;
+        border: 1px solid rgba(166, 184, 186, 0.48);
+        border-radius: 50%;
+        background: rgba(26, 35, 38, 0.72);
+        color: #e2e9ea;
       }
       .dock-step:hover {
         border-color: #2dd4bf;
+        background: rgba(45, 212, 191, 0.12);
         color: #5eead4;
-        background: rgba(45, 212, 191, 0.14);
       }
       .dock-enter {
         display: inline-flex;
         align-items: center;
-        gap: 7px;
-        min-height: 38px;
-        padding: 0 16px;
-        border-radius: 10px;
-        background: linear-gradient(135deg, #2dd4bf, #0ea5e9);
-        color: #042f2e;
-        font-size: 13.5px;
+        justify-content: center;
+        gap: 9px;
+        min-height: 48px;
+        padding: 0 26px;
+        border-radius: 999px;
+        background: #18c7b5;
+        color: #053d38;
+        font-size: 15px;
         font-weight: 700;
         white-space: nowrap;
-        box-shadow: 0 10px 24px -12px rgba(45, 212, 191, 0.7);
+        box-shadow: inset 0 0 0 1px rgba(151, 255, 241, 0.24);
       }
       .dock-enter:hover {
-        color: #042f2e;
-        filter: brightness(1.06);
+        background: #42d9c9;
+        color: #053d38;
       }
       [hidden] {
         display: none !important;
@@ -898,22 +942,37 @@
       @media (max-width: 900px) {
         .museum-dock {
           grid-template-columns: minmax(0, 1fr) auto;
-          grid-template-areas: "info nav" "rail rail";
-          gap: 10px;
+          grid-template-areas: "filters enter" "nav nav";
+          gap: 4px 12px;
+          padding: 8px 10px;
         }
-        .dock-info { grid-area: info; }
+        .hall-tabs { grid-area: filters; }
         .dock-nav { grid-area: nav; }
-        .dock-rail { grid-area: rail; }
+        .dock-enter { grid-area: enter; }
+        .hall-tabs button {
+          min-height: 38px;
+          padding: 0 12px;
+          font-size: 12px;
+        }
+        .dock-enter {
+          min-height: 40px;
+          padding: 0 16px;
+          font-size: 13px;
+        }
+        .exhibit-plaque {
+          bottom: 136px;
+        }
+        .main-nav {
+          gap: 18px;
+          margin-left: 20px;
+        }
+        .tools {
+          gap: 8px;
+        }
       }
       @media (max-width: 800px) {
-        .brand small {
-          display: none;
-        }
-        .museum-topbar {
-          top: 64px;
-        }
-        .museum-hint {
-          display: none;
+        body.is-museum .top .wrap {
+          width: calc(100% - 24px);
         }
       }
       @media (max-width: 560px) {
@@ -923,21 +982,73 @@
         .top .wrap {
           height: 56px;
         }
+        body.is-museum .brand {
+          font-size: 20px;
+        }
+        .main-nav {
+          gap: 0;
+          margin-left: 14px;
+        }
+        .main-nav a,
+        .main-nav #guide,
+        #museum-zoom-out,
+        #museum-zoom-in {
+          display: none;
+        }
+        .main-nav button {
+          font-size: 12px;
+        }
         .museum-dock {
-          bottom: 10px;
-          padding: 10px 12px;
-          grid-template-columns: minmax(0, 1fr);
-          grid-template-areas: "info" "rail" "nav";
+          bottom: 8px;
+          width: calc(100vw - 16px);
+          border-radius: 20px;
         }
         .dock-nav {
-          justify-content: space-between;
+          gap: 8px;
         }
         .dock-enter {
-          flex: 1;
-          justify-content: center;
+          padding: 0 13px;
         }
-        .dock-info p {
-          -webkit-line-clamp: 1;
+        .dock-rail {
+          gap: 2px;
+        }
+        .rail-item {
+          flex-basis: 12px;
+          width: 12px;
+        }
+        .exhibit-plaque {
+          bottom: 134px;
+          width: calc(100vw - 40px);
+          min-width: 0;
+          padding: 13px 28px 13px 38px;
+        }
+        .exhibit-plaque::before {
+          left: 18px;
+        }
+        .dock-info {
+          gap: 12px;
+        }
+        .dock-info h2 {
+          font-size: 20px;
+        }
+        .dock-subject {
+          padding-left: 12px;
+          font-size: 12px;
+        }
+      }
+      @media (max-height: 760px) and (min-width: 901px) {
+        .museum-dock {
+          min-height: 64px;
+          padding-top: 7px;
+          padding-bottom: 7px;
+        }
+        .exhibit-plaque {
+          bottom: 94px;
+          padding-top: 12px;
+          padding-bottom: 12px;
+        }
+        .dock-info h2 {
+          font-size: 22px;
         }
       }
     </style>
@@ -952,11 +1063,25 @@
             <path d="M1 17l17 9 17-9-17-9Z" fill="#0ea5e9" />
             <path d="M1 10l17 9 17-9-17-9Z" fill="#2dd4bf" />
             <path d="M11 10l7 4 7-4-7-4Z" fill="#ecfeff" /></svg
-          >EduKit<small>K-12 互动科学实验室</small></a
-        >
+          >EduKit</a>
+        <nav class="main-nav" aria-label="主导航">
+          <a href="#gallery" aria-current="page">科学美术馆</a>
+          <button type="button" id="jump-catalog">组件目录</button>
+          <button type="button" id="guide">使用指南</button>
+        </nav>
         <div class="tools">
-          <button class="hud-btn" id="jump-catalog">Index (44)</button>
-          <button class="outline" id="guide">使用指南</button>
+          <button type="button" class="icon-btn scene-only" id="museum-reset" aria-label="重置视角" title="重置视角">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+          <button type="button" class="icon-btn scene-only" id="museum-zoom-out" aria-label="拉远视角" title="拉远视角">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M7.5 10.5h6M16 16l5 5"/></svg>
+          </button>
+          <button type="button" class="icon-btn scene-only" id="museum-zoom-in" aria-label="拉近视角" title="拉近视角">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M7.5 10.5h6M10.5 7.5v6M16 16l5 5"/></svg>
+          </button>
+          <button type="button" class="icon-btn scene-only" id="museum-fullscreen" aria-label="全屏" aria-pressed="false" title="全屏">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
+          </button>
         </div>
       </div>
     </header>
@@ -965,34 +1090,35 @@
         <section id="museum-home" aria-label="3D 科学美术馆">
           <div id="museum-canvas"></div>
           <div class="museum-vignette" aria-hidden="true"></div>
-          <div class="museum-topbar">
-            <div class="hall-tabs" role="group" aria-label="展区筛选">
-              <button type="button" data-hall="all" aria-pressed="true">全馆<span>13</span></button>
-              <button type="button" data-hall="physics" aria-pressed="false">物理<span>3</span></button>
-              <button type="button" data-hall="it" aria-pressed="false">信息科技<span>1</span></button>
-              <button type="button" data-hall="tech" aria-pressed="false">通用技术<span>1</span></button>
-              <button type="button" data-hall="chemistry" aria-pressed="false">化学<span>8</span></button>
+          <div class="exhibit-plaque" aria-live="polite">
+            <div class="dock-info">
+              <h2 id="dock-title"></h2>
+              <span class="dock-subject" id="dock-subject"></span>
+              <p id="dock-desc" class="sr-only"></p>
             </div>
-            <p class="museum-hint">WASD / 方向键走动 · 拖拽环顾 · 滚轮前进 · 点击展台聚焦</p>
           </div>
           <div class="museum-dock">
-            <div class="dock-info">
-              <span class="dock-subject" id="dock-subject"></span>
-              <h2 id="dock-title"></h2>
-              <p id="dock-desc"></p>
+            <div class="hall-tabs" role="group" aria-label="展区筛选">
+              <button type="button" data-hall="all" aria-pressed="true">全馆<span>14</span></button>
+              <button type="button" data-hall="physics" aria-pressed="false">物理<span>3</span></button>
+              <button type="button" data-hall="chemistry" aria-pressed="false">化学<span>8</span></button>
+              <button type="button" data-hall="it" aria-pressed="false">信息科技<span>1</span></button>
+              <button type="button" data-hall="tech" aria-pressed="false">通用技术<span>1</span></button>
+              <button type="button" data-hall="geography" aria-pressed="false">地理<span>1</span></button>
             </div>
-            <div class="dock-rail" id="museum-rail" role="listbox" aria-label="展品列表"></div>
             <div class="dock-nav">
               <button type="button" id="museum-prev" class="dock-step" aria-label="上一个展品" title="上一个展品">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
               </button>
+              <div class="dock-rail" id="museum-rail" role="listbox" aria-label="展品列表"></div>
               <button type="button" id="museum-next" class="dock-step" aria-label="下一个展品" title="下一个展品">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
               </button>
-              <a id="museum-enter" class="dock-enter" href="#phy-optics">进入实验台
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-              </a>
             </div>
+            <a id="museum-enter" class="dock-enter" href="#phy-optics">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg>
+              进入实验台
+            </a>
           </div>
         </section>
       </section>

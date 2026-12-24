@@ -39,5 +39,31 @@
       "liquidDensityGcm3": 1,
       "immersionDepthCm": 5
     }
+  },
+  "edu-phy-forces": {
+    "version": 1,
+    "id": "edu-phy-forces-example",
+    "kind": "edu-phy-forces",
+    "config": { "mode": "interactive" },
+    "data": {
+      "massKg": 4,
+      "angleDeg": 20,
+      "staticFriction": 0.5,
+      "kineticFriction": 0.3
+    }
+  },
+  "edu-phy-wave": {
+    "version": 1,
+    "id": "edu-phy-wave-example",
+    "kind": "edu-phy-wave",
+    "config": { "mode": "demo" },
+    "data": {
+      "amplitudeCm": 4,
+      "wavelengthM": 4,
+      "frequencyHz": 1,
+      "timeS": 0,
+      "phaseDifferenceDeg": 0,
+      "superpose": false
+    }
   }
 }

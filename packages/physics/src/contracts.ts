@@ -6,6 +6,21 @@ import { BUOYANCY_LIMITS } from "./buoyancy.ts";
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();
 
+const forcesData = z.strictObject({
+  massKg: finiteNumber.min(1).max(20),
+  angleDeg: finiteNumber.min(0).max(45),
+  staticFriction: finiteNumber.min(0).max(1),
+  kineticFriction: finiteNumber.min(0).max(1),
+}).superRefine((value, ctx) => {
+  if (value.kineticFriction > value.staticFriction) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["kineticFriction"],
+      message: "不能大于静摩擦系数",
+    });
+  }
+});
+
 function envelope<K extends string, D extends z.ZodType>(kind: K, data: D) {
   return z.strictObject({
     version: z.literal(1),
@@ -80,6 +95,18 @@ export const schemas = {
       immersionDepthCm: finiteNumber
         .min(BUOYANCY_LIMITS.immersionDepthCm.min)
         .max(BUOYANCY_LIMITS.immersionDepthCm.max),
+    }),
+  ),
+  "edu-phy-forces": envelope("edu-phy-forces", forcesData),
+  "edu-phy-wave": envelope(
+    "edu-phy-wave",
+    z.strictObject({
+      amplitudeCm: finiteNumber.min(1).max(10),
+      wavelengthM: finiteNumber.min(2).max(10),
+      frequencyHz: finiteNumber.min(0.5).max(2),
+      timeS: finiteNumber.min(0).max(8),
+      phaseDifferenceDeg: finiteNumber.min(0).max(360),
+      superpose: z.boolean(),
     }),
   ),
 };

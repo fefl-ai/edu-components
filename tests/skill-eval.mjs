@@ -1,15 +1,51 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { readInstalledCatalog } from "../.agents/skills/edukit/scripts/catalog.mjs";
 import { schemas, validateInput } from "../packages/it/src/contracts.ts";
 
 const cases = JSON.parse(
   readFileSync(new URL("./skill-eval-cases.json", import.meta.url), "utf8"),
 );
-const skillText = readFileSync(
-  new URL("../.agents/skills/edu-it/SKILL.md", import.meta.url),
-  "utf8",
+const manifest = JSON.parse(
+  readFileSync(new URL("../packages/it/manifest.json", import.meta.url), "utf8"),
 );
+
+test("Skill discovers newly installed tags without a Skill edit", (t) => {
+  const host = mkdtempSync(join(tmpdir(), "edukit-catalog-"));
+  t.after(() => rmSync(host, { recursive: true, force: true }));
+  const install = (subject, catalog) => {
+    const dir = join(host, "node_modules", "@cleverfengliang", subject);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "package.json"), JSON.stringify({
+      exports: { "./manifest.json": "./manifest.json" },
+    }));
+    writeFileSync(join(dir, "manifest.json"), JSON.stringify(catalog));
+  };
+  const candidate = {
+    tag: "edu-test-new", schema: { type: "object" },
+    example: { version: 1, id: "fixture", kind: "edu-test-new", config: {}, data: {} },
+  };
+  install("it", { manifestVersion: 1, components: [] });
+  assert.deepEqual(readInstalledCatalog("it", host), []);
+  install("it", { manifestVersion: 1, components: [candidate] });
+  assert.deepEqual(readInstalledCatalog("it", host), [candidate]);
+  assert.throws(() => readInstalledCatalog("missingcatalogfixture", host), { code: "MODULE_NOT_FOUND" });
+
+  install("chemistry", [{
+    kind: "edu-test-chemistry", title: "测试实验", question: "观察什么？",
+    controls: [{ key: "enabled", value: 0 }, { key: "temperature", value: 25 }],
+  }]);
+  const [experiment] = readInstalledCatalog("chemistry", host);
+  assert.equal(experiment.tag, "edu-test-chemistry");
+  assert.equal(experiment.title, "测试实验");
+  assert.deepEqual(experiment.example, {
+    version: 1, id: "edu-test-chemistry-example", kind: "edu-test-chemistry",
+    config: { mode: "interactive" }, data: { enabled: 0, temperature: 25 },
+  });
+});
 
 test("EV01 评测集规模与学段/场景覆盖完备", () => {
   assert.ok(cases.length >= 15 && cases.length <= 20, `期望 15–20 条，实际 ${cases.length}`);
@@ -22,27 +58,21 @@ test("EV01 评测集规模与学段/场景覆盖完备", () => {
   assert.equal(cases.filter((c) => c.category === "reject").length, 3);
 });
 
-test("EV01 SKILL.md 覆盖全部预期组件、反例索引与拒选边界", () => {
+test("EV01 预期组件可通过包清单发现，拒选用例保留原因", () => {
+  const catalog = new Map(manifest.components.map((entry) => [entry.tag, entry]));
   for (const item of cases) {
     if (item.category === "reject") {
-      assert.equal(item.expectedKinds.length, 0);
+      assert.deepEqual(item.expectedKinds, []);
       assert.ok(item.rejectReason);
       continue;
     }
     assert.ok(item.expectedKinds.length >= 1, `${item.id} 缺少 expectedKinds`);
     for (const kind of item.expectedKinds) {
       assert.ok(Object.hasOwn(schemas, kind), `contracts 缺少 ${kind}`);
-      assert.ok(skillText.includes(kind), `SKILL.md 缺少 ${kind}`);
+      const entry = catalog.get(kind);
+      assert.ok(entry?.schema, `manifest 缺少 ${kind} schema`);
+      assert.equal(validateInput(entry.example, kind), null);
     }
-    if (item.counterexampleKeyword) {
-      assert.ok(
-        skillText.includes(item.counterexampleKeyword),
-        `SKILL.md 缺少反例关键词 ${item.counterexampleKeyword}（${item.id}）`,
-      );
-    }
-  }
-  for (const boundary of ["静态展示代码片段", "任意用户 Python 脚本", "不得虚构自定义标签名"]) {
-    assert.ok(skillText.includes(boundary), `SKILL.md 缺少拒选边界：${boundary}`);
   }
 });
 

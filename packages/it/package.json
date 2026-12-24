@@ -30,6 +30,7 @@
     "./security": "./src/security-panel.ts",
     "./qa-rules": "./src/qa-rules-panel.ts",
     "./logic-cpu": "./src/logic-cpu-panel.ts",
+    "./recursion": "./src/recursion-panel.ts",
     "./controls": "./src/controls.ts",
     "./sorting": "./src/sorting.ts",
     "./kernels": "./src/kernels.ts",

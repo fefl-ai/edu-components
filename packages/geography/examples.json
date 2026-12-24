@@ -34,5 +34,17 @@
       "reference": { "latitude": -18, "longitude": -179 },
       "gridStepDeg": 15
     }
+  },
+  "edu-geo-seasons": {
+    "version": 1,
+    "id": "edu-geo-seasons-example",
+    "kind": "edu-geo-seasons",
+    "config": { "mode": "demo" },
+    "data": {
+      "dayOfYear": 172,
+      "latitudeDeg": 40,
+      "hour": 12,
+      "tiltMode": "earth"
+    }
   }
 }

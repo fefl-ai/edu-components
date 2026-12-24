@@ -24,9 +24,27 @@ try {
   const exhibit = page.locator("#museum-canvas canvas");
   await exhibit.waitFor({timeout:15000});
   const exhibits = page.locator("[data-exhibit]");
-  assert.equal(await exhibits.count(),13);
+  assert.equal(await exhibits.count(),14);
+  assert.equal(await page.locator(".museum-hint").count(),0);
+  assert.equal(await page.locator(".main-nav").getByText("科学美术馆",{exact:true}).count(),1);
+  for (const id of ["museum-reset","museum-zoom-out","museum-zoom-in","museum-fullscreen"]) {
+    assert.equal(await page.locator("#"+id).count(),1,id);
+  }
   await page.locator('[data-hall="chemistry"]').click();
   assert.equal(await exhibits.count(),8);
+  await page.locator('[data-hall="geography"]').click();
+  assert.equal(await exhibits.count(),1);
+  assert.equal(await page.locator("#museum-enter").getAttribute("href"),"#geo-graticule");
+  await page.locator('[data-hall="all"]').click();
+  await page.locator("#museum-zoom-in").click();
+  await page.locator("#museum-zoom-out").click();
+  await page.locator("#museum-reset").click();
+  assert.equal(await page.locator("#museum-enter").getAttribute("href"),"#phy-optics");
+  await page.locator("#museum-fullscreen").click();
+  await page.waitForFunction(() => document.fullscreenElement === document.documentElement);
+  await page.locator("#museum-fullscreen").click();
+  await page.waitForFunction(() => !document.fullscreenElement);
+  await page.locator('[data-hall="chemistry"]').click();
   await page.locator("#museum-next").click();
   const chosen=await page.locator("[data-exhibit][aria-current=true]").getAttribute("data-exhibit");
   assert.equal(await page.locator("#museum-enter").getAttribute("href"),"#"+chosen);
@@ -41,7 +59,7 @@ try {
     await page.locator("edu-" + name).waitFor();
   };
   await page.locator("#jump-catalog").click();
-  assert.equal(await page.locator("#cards a").count(), 51);
+  assert.equal(await page.locator("#cards a").count(), 55);
   await page.locator(".subject-filters").getByRole("button", { name: "化学" }).click();
   assert.equal(await page.locator("#cards a").count(),8);
   await page.locator(".subject-filters").getByRole("button", { name: "数学" }).click();
@@ -49,13 +67,13 @@ try {
   await page.locator(".subject-filters").getByRole("button", { name: "通用技术" }).click();
   assert.equal(await page.locator("#cards a").count(), 2);
   await page.locator(".subject-filters").getByRole("button", { name: "物理" }).click();
-  assert.equal(await page.locator("#cards a").count(), 5);
+  assert.equal(await page.locator("#cards a").count(), 7);
   await page.locator(".subject-filters").getByRole("button", { name: "科学" }).click();
   assert.equal(await page.locator("#cards a").count(), 2);
   await page.locator(".subject-filters").getByRole("button", { name: "地理" }).click();
-  assert.equal(await page.locator("#cards a").count(), 2);
+  assert.equal(await page.locator("#cards a").count(), 3);
   await page.locator(".subject-filters").getByRole("button", { name: "全学科" }).click();
-  assert.equal(await page.locator("#cards a").count(), 51);
+  assert.equal(await page.locator("#cards a").count(), 55);
   await page.getByRole("searchbox").fill("波形观察");
   assert.equal(await page.locator("#cards a").count(), 1);
   await page.locator("#cards a").click();
@@ -754,12 +772,16 @@ try {
   console.log("O03 linked-analysis OK");
 
   const labs = await page.locator("#cards a").evaluateAll(links => links.map(link => link.hash.slice(1)));
-  assert.equal(new Set(labs).size, 51);
+  assert.equal(new Set(labs).size, 55);
   const setRange = (loc, value) => loc.evaluate((el, v) => {
     el.value = String(v);
     el.dispatchEvent(new Event("input", { bubbles: true }));
   }, value);
   for (const [name, register] of [
+    ["recursion", "registerRecursion"],
+    ["phy-wave", "registerPhysicsWave"],
+    ["phy-forces", "registerPhysicsForces"],
+    ["geo-seasons", "registerGeographySeasons"],
     ["math-fraction", "registerMathFraction"],
     ["phy-lever", "registerPhysicsLever"],
     ["math-transform", "registerMathTransform"],
@@ -774,7 +796,53 @@ try {
     const panel = page.locator("edu-" + name);
     assert.ok((await page.locator("#snippet").textContent()).includes(register));
     assert.equal(await panel.locator("[data-edu-error]").count(), 0);
-    if (name === "math-fraction") {
+    if (name === "recursion") {
+      await panel.evaluate(e => { e.seek(1000); });
+      await panel.evaluate(e => e.updateComplete);
+      assert.equal((await panel.locator("[data-recursion-result]").textContent()).trim(), "24");
+      await panel.locator('[data-recursion-algorithm="fibonacci"]').click();
+      await panel.evaluate(e => { e.seek(1000); });
+      await panel.evaluate(e => e.updateComplete);
+      assert.equal((await panel.locator("[data-recursion-result]").textContent()).trim(), "3");
+      assert.equal(await panel.evaluate(e => e.model.callCount), 9);
+    } else if (name === "phy-wave") {
+      await panel.locator("[data-wave-superpose]").check();
+      await setRange(panel.locator('[data-wave-control="phaseDifferenceDeg"]'), 180);
+      await panel.evaluate(e => e.updateComplete);
+      assert.equal((await panel.locator("[data-wave-amplitude]").textContent()).trim(), "0.00 cm");
+      assert.equal((await panel.locator("[data-wave-probe-x]").textContent()).trim(), "1.0 m");
+      await setRange(panel.locator('[data-wave-control="phaseDifferenceDeg"]'), 0);
+      await panel.evaluate(e => e.updateComplete);
+      assert.equal((await panel.locator("[data-wave-amplitude]").textContent()).trim(), "8.00 cm");
+      const before = (await panel.locator("[data-wave-probe-y]").textContent()).trim();
+      await setRange(panel.locator('[data-wave-control="timeS"]'), 0.25);
+      await panel.evaluate(e => e.updateComplete);
+      assert.notEqual((await panel.locator("[data-wave-probe-y]").textContent()).trim(), before);
+      assert.equal((await panel.locator("[data-wave-probe-x]").textContent()).trim(), "1.0 m");
+    } else if (name === "phy-forces") {
+      assert.equal(await panel.locator("[data-forces-status]").getAttribute("data-forces-regime"), "static");
+      await panel.locator('[data-forces-preset="critical"]').click();
+      await panel.evaluate(e => e.updateComplete);
+      assert.equal(await panel.locator("[data-forces-status]").getAttribute("data-forces-critical"), "true");
+      await setRange(panel.locator('[data-forces-control="angleDeg"]'), 35);
+      await panel.evaluate(e => e.updateComplete);
+      assert.equal(await panel.locator("[data-forces-status]").getAttribute("data-forces-regime"), "sliding");
+      assert.ok(parseFloat(await panel.locator('[data-forces-metric="acceleration"]').textContent()) > 0);
+      await panel.locator('[data-forces-view="2d"]').click();
+      assert.equal(await panel.locator('[data-forces-stage="2d"]').isVisible(), true);
+    } else if (name === "geo-seasons") {
+      assert.ok(parseFloat(await panel.locator("[data-seasons-daylight]").getAttribute("data-seasons-daylight")) > 14);
+      await panel.locator('[data-seasons-tilt="upright"]').click();
+      await panel.evaluate(e => e.updateComplete);
+      assert.equal(await panel.locator("[data-seasons-declination]").getAttribute("data-seasons-declination"), "0.00");
+      assert.equal(await panel.locator("[data-seasons-daylight]").getAttribute("data-seasons-daylight"), "12.000");
+      await panel.locator('[data-seasons-tilt="earth"]').click();
+      await setRange(panel.locator('[data-seasons-input="latitude"]'), -40);
+      await panel.evaluate(e => e.updateComplete);
+      assert.ok(parseFloat(await panel.locator("[data-seasons-daylight]").getAttribute("data-seasons-daylight")) < 10);
+      await panel.locator('[data-seasons-view="2d"]').click();
+      assert.equal(await panel.locator("[data-seasons-2d]").isVisible(), true);
+    } else if (name === "math-fraction") {
       const status = panel.locator("[data-fraction-status]");
       assert.equal(await status.getAttribute("data-relation"), "equal");
       await panel.locator('[data-fraction-cell="right:0"]').click();
@@ -866,6 +934,25 @@ try {
       await panel.locator('[data-foodweb-remove-species="phytoplankton"]').check();
       await panel.evaluate(e => e.updateComplete);
       assert.equal((await panel.locator("[data-foodweb-path-count]").textContent()).trim(), "0");
+    }
+    if (["recursion", "phy-wave", "phy-forces", "geo-seasons"].includes(name)) {
+      assert.ok(await panel.evaluate(async e => {
+        const state = e.snapshot();
+        const input = { version: 1, id: "controlled", kind: e.localName, config: { mode: state.mode }, data: state.params };
+        e.input = { ...input, state };
+        await e.updateComplete;
+        let intent = null;
+        e.addEventListener("edu:intent", event => { intent = event.detail.payload; }, { once: true });
+        e.setMode(state.mode === "demo" ? "interactive" : "demo");
+        await e.updateComplete;
+        const controlled = !!intent && e.mode === state.mode;
+        e.input = { ...input, data: { invalid: true } };
+        await e.updateComplete;
+        const visibleError = !!e.shadowRoot.querySelector("[data-edu-error]");
+        e.input = { ...input, state };
+        await e.updateComplete;
+        return controlled && visibleError && !e.shadowRoot.querySelector("[data-edu-error]");
+      }), name + " controlled intent and recovery");
     }
     assert.ok(await panel.evaluate(async e => {
       await e.updateComplete;
@@ -966,7 +1053,7 @@ try {
     const panel = page.locator("edu-" + name);
     await page.locator("#teach").click();
     await page.locator("#lesson-start").click();
-    if (pilots.includes(name) || ["math-fraction", "phy-lever", "math-transform", "phy-buoyancy", "sci-heat", "math-blocks", "geo-contour", "geo-graticule", "sci-foodweb"].includes(name)) for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+    if (pilots.includes(name) || ["recursion", "phy-wave", "phy-forces", "geo-seasons", "math-fraction", "phy-lever", "math-transform", "phy-buoyancy", "sci-heat", "math-blocks", "geo-contour", "geo-graticule", "sci-foodweb"].includes(name)) for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
       await page.setViewportSize({width, height});
       const size = await page.locator("#classroom").evaluate(e => [e.scrollWidth, e.scrollHeight]);
       assert.deepEqual(size, [width, height], name + " classroom " + width);

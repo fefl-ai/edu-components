@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./contour": "./src/contour-panel.ts",
     "./graticule": "./src/graticule-panel.ts",
+    "./seasons": "./src/seasons-panel.ts",
     "./kernels": "./src/kernels.ts",
     "./contracts": "./src/contracts.ts"
   },

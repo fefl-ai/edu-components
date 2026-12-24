@@ -2,25 +2,41 @@ import * as T from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { experiments } from "./packages/chemistry/src/kernels";
 import type { Build } from "./packages/chemistry/src/types";
+import { machine } from "./packages/it/src/machine";
+import { sortingCycle } from "./packages/it/src/sorting";
+import { createOpticsMaterials } from "./packages/physics/src/optics-materials";
+import {
+  SOURCE_FACE_OFFSET,
+  SCREEN_FACE_OFFSET,
+  buildBench,
+  buildLensAssembly,
+  buildScreenAssembly,
+  buildSourceAssembly,
+} from "./packages/physics/src/optics-parts";
+import { computeOpticsModel } from "./packages/physics/src/optics-geometry";
+import { evaluateOptics } from "./packages/physics/src/optics";
 
 export interface MuseumExhibit {
   name: string;
   tag: string;
   title: string;
   desc: string;
-  subject: "it" | "math" | "physics" | "tech" | "chemistry";
+  subject: "it" | "math" | "physics" | "tech" | "chemistry" | "geography";
   mode: "3d" | "2d";
-  pos: [number, number]; // x, z on museum floor
-  display?: "case" | "platform";
+  pos: [number, number];
+  display?: "case" | "platform" | "hero";
+  scale?: number;
+  radius?: number;
   build: (g: T.Group, accent: number) => ((sec: number) => void) | void;
 }
 
 const SUBJECT_COLOR = {
   it: 0x2dd4bf,
   math: 0x818cf8,
-  physics: 0xf59e0b,
-  tech: 0x34d399,
+  physics: 0xf5b84b,
+  tech: 0x66d7bf,
   chemistry: 0x5cd6d1,
+  geography: 0x65c9d4,
 };
 
 const SUBJECT_LABEL = {
@@ -29,48 +45,55 @@ const SUBJECT_LABEL = {
   physics: "物理",
   tech: "通用技术",
   chemistry: "化学",
+  geography: "地理",
 };
 
 const SUBJECT_CSS = {
   it: "#2dd4bf",
   math: "#818cf8",
-  physics: "#f59e0b",
-  tech: "#34d399",
+  physics: "#f5b84b",
+  tech: "#66d7bf",
   chemistry: "#5cd6d1",
+  geography: "#65c9d4",
 };
 
-/** 生成离线程序化 PBR 纹理集合（零外部请求，全部 CanvasTexture）。 */
+const DARK_METAL = 0x171d20;
+const GRAPHITE = 0x22292c;
+const STEEL = 0x8e9ba0;
+const TEAL = 0x2dd4bf;
+const AMBER = 0xf5b84b;
+
+/** Offline procedural maps: the museum never requests external textures. */
 function makeProceduralTextures() {
-  const mk = (w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void, srgb = true) => {
+  const mk = (
+    w: number,
+    h: number,
+    draw: (ctx: CanvasRenderingContext2D) => void,
+  ) => {
     const cv = document.createElement("canvas");
     cv.width = w;
     cv.height = h;
     draw(cv.getContext("2d")!);
     const tex = new T.CanvasTexture(cv);
     tex.wrapS = tex.wrapT = T.RepeatWrapping;
-    if (srgb) tex.colorSpace = T.SRGBColorSpace;
+    tex.colorSpace = T.SRGBColorSpace;
     return tex;
   };
 
-  // 1. 拉丝金属纹理（导轨、路由器、机械臂）
   const brushedMetal = mk(256, 256, (c) => {
-    c.fillStyle = "#64748b";
+    c.fillStyle = "#667276";
     c.fillRect(0, 0, 256, 256);
     for (let y = 0; y < 256; y++) {
-      const v = 90 + ((y * 37) % 45);
-      c.fillStyle = `rgb(${v},${v + 8},${v + 18})`;
+      const v = 92 + ((y * 37) % 38);
+      c.fillStyle = `rgb(${v},${v + 6},${v + 8})`;
       c.fillRect(0, y, 256, 1);
     }
-    c.strokeStyle = "rgba(255,255,255,0.16)";
-    c.lineWidth = 2;
-    c.strokeRect(2, 2, 252, 252);
   });
 
-  // 2. PCB 电路板纹理（闭合电路、CPU、闭环控制）
   const pcb = mk(256, 256, (c) => {
-    c.fillStyle = "#062c2b";
+    c.fillStyle = "#092d2c";
     c.fillRect(0, 0, 256, 256);
-    c.strokeStyle = "rgba(45, 212, 191, 0.45)";
+    c.strokeStyle = "rgba(45,212,191,.46)";
     c.lineWidth = 3;
     for (let i = 16; i < 256; i += 32) {
       c.beginPath();
@@ -90,38 +113,22 @@ function makeProceduralTextures() {
     }
   });
 
-  // 3. 传送带防滑条纹（智能分拣、运动学轨道）
   const belt = mk(256, 256, (c) => {
-    c.fillStyle = "#1e293b";
+    c.fillStyle = "#20282c";
     c.fillRect(0, 0, 256, 256);
-    c.fillStyle = "#334155";
-    for (let x = 0; x < 256; x += 24) {
-      c.fillRect(x, 0, 10, 256);
-    }
-    c.fillStyle = "#f59e0b";
-    c.fillRect(0, 0, 256, 14);
-    c.fillRect(0, 242, 256, 14);
+    c.fillStyle = "#3c494e";
+    for (let x = 0; x < 256; x += 24) c.fillRect(x, 0, 10, 256);
+    c.fillStyle = "#f5b84b";
+    c.fillRect(0, 0, 256, 12);
+    c.fillRect(0, 244, 256, 12);
   });
 
-  // 4. 碳纤维斜纹（结构桁架、安全锁）
-  const carbon = mk(128, 128, (c) => {
-    c.fillStyle = "#1e293b";
-    c.fillRect(0, 0, 128, 128);
-    c.fillStyle = "#334155";
-    for (let y = 0; y < 128; y += 16) {
-      for (let x = 0; x < 128; x += 16) {
-        if ((x + y) % 32 === 0) c.fillRect(x, y, 8, 8);
-      }
-    }
-  });
-
-  // 5. 大理石展台细腻纹理
-  const marble = mk(256, 256, (c) => {
-    c.fillStyle = "#0f172a";
+  const stone = mk(256, 256, (c) => {
+    c.fillStyle = "#5a6467";
     c.fillRect(0, 0, 256, 256);
-    c.strokeStyle = "rgba(148, 163, 184, 0.14)";
-    for (let i = 0; i < 18; i++) {
-      c.lineWidth = 1 + (i % 3);
+    c.strokeStyle = "rgba(210,225,226,.1)";
+    for (let i = 0; i < 14; i++) {
+      c.lineWidth = 1 + (i % 2);
       c.beginPath();
       c.moveTo((i * 41) % 256, 0);
       c.bezierCurveTo(60, 80 + i * 7, 190, 140 - i * 5, (i * 73) % 256, 256);
@@ -129,7 +136,7 @@ function makeProceduralTextures() {
     }
   });
 
-  return { brushedMetal, pcb, belt, carbon, marble };
+  return { brushedMetal, pcb, belt, stone };
 }
 
 let TEX_CACHE: ReturnType<typeof makeProceduralTextures> | null = null;
@@ -138,55 +145,318 @@ function getTex() {
   return TEX_CACHE;
 }
 
-function matStd(color: number, emissive = 0, emissiveIntensity = 0, roughness = 0.28, metalness = 0.25) {
-  return new T.MeshStandardMaterial({ color, emissive, emissiveIntensity, roughness, metalness });
+let CONTACT_SHADOW: T.CanvasTexture | null = null;
+function getContactShadow() {
+  if (CONTACT_SHADOW) return CONTACT_SHADOW;
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const context = canvas.getContext("2d")!;
+  const gradient = context.createRadialGradient(128, 128, 24, 128, 128, 126);
+  gradient.addColorStop(0, "rgba(0,0,0,.78)");
+  gradient.addColorStop(0.55, "rgba(0,0,0,.42)");
+  gradient.addColorStop(1, "rgba(0,0,0,0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 256, 256);
+  CONTACT_SHADOW = new T.CanvasTexture(canvas);
+  return CONTACT_SHADOW;
+}
+
+function matStd(
+  color: number,
+  emissive = 0,
+  emissiveIntensity = 0,
+  roughness = 0.46,
+  metalness = 0.24,
+) {
+  return new T.MeshStandardMaterial({
+    color,
+    emissive,
+    emissiveIntensity,
+    roughness,
+    metalness,
+    envMapIntensity: 0.42,
+  });
 }
 
 function matTex(
   map: T.CanvasTexture,
   color = 0xffffff,
-  roughness = 0.34,
-  metalness = 0.45,
-  emissive = 0,
-  emissiveIntensity = 0,
+  roughness = 0.46,
+  metalness = 0.4,
 ) {
   return new T.MeshStandardMaterial({
     map,
     color,
     roughness,
     metalness,
-    emissive,
-    emissiveIntensity,
+    envMapIntensity: 0.4,
   });
 }
 
-function addBox(g: T.Group, w: number, h: number, d: number, color: number, x: number, y: number, z: number, ei = 0.28) {
-  const m = new T.Mesh(new T.BoxGeometry(w, h, d), matStd(color, color, ei));
-  m.position.set(x, y, z);
-  g.add(m);
-  return m;
+function addBox(
+  g: T.Group,
+  w: number,
+  h: number,
+  d: number,
+  color: number,
+  x: number,
+  y: number,
+  z: number,
+  emissiveIntensity = 0,
+) {
+  const mesh = new T.Mesh(
+    new T.BoxGeometry(w, h, d),
+    matStd(color, color, emissiveIntensity),
+  );
+  mesh.position.set(x, y, z);
+  g.add(mesh);
+  return mesh;
 }
 
-function addBall(g: T.Group, r: number, color: number, x: number, y: number, z: number, ei = 0.5) {
-  const m = new T.Mesh(new T.SphereGeometry(r, 14, 12), matStd(color, color, ei, 0.28, 0.15));
-  m.position.set(x, y, z);
-  g.add(m);
-  return m;
+function addBall(
+  g: T.Group,
+  r: number,
+  color: number,
+  x: number,
+  y: number,
+  z: number,
+  emissiveIntensity = 0,
+) {
+  const mesh = new T.Mesh(
+    new T.SphereGeometry(r, 18, 14),
+    matStd(color, color, emissiveIntensity, 0.4, 0.18),
+  );
+  mesh.position.set(x, y, z);
+  g.add(mesh);
+  return mesh;
 }
 
-function addRod(g: T.Group, a: T.Vector3, b: T.Vector3, color: number, r = 0.025) {
+function addRod(
+  g: T.Group | T.Scene,
+  a: T.Vector3,
+  b: T.Vector3,
+  color: number,
+  r = 0.025,
+  emissiveIntensity = 0,
+) {
   const dir = b.clone().sub(a);
   const len = dir.length();
   if (len < 1e-4) return;
-  const m = new T.Mesh(new T.CylinderGeometry(r, r, len, 8), matStd(color, color, 0.3));
-  m.position.copy(a).add(b).multiplyScalar(0.5);
-  m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize());
-  g.add(m);
-  return m;
+  const mesh = new T.Mesh(
+    new T.CylinderGeometry(r, r, len, 10),
+    matStd(color, color, emissiveIntensity, 0.42, 0.72),
+  );
+  mesh.position.copy(a).add(b).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize());
+  g.add(mesh);
+  return mesh;
+}
+
+function addBeam(
+  g: T.Group,
+  a: T.Vector3,
+  b: T.Vector3,
+  opacity: number,
+  radius: number,
+) {
+  const dir = b.clone().sub(a);
+  const mesh = new T.Mesh(
+    new T.CylinderGeometry(radius, radius, dir.length(), 8),
+    new T.MeshBasicMaterial({
+      color: 0xffbd55,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    }),
+  );
+  mesh.position.copy(a).add(b).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize());
+  mesh.renderOrder = 5;
+  g.add(mesh);
+}
+
+function buildMuseumOptics(g: T.Group) {
+  const mats = createOpticsMaterials("dark");
+  mats.screenPanel.userData.tamed = true;
+  mats.chassis.color.setHex(0x293033);
+  mats.chassis.metalness = 0.38;
+  mats.chassis.roughness = 0.48;
+  mats.chassisInset.color.setHex(0x12191b);
+  mats.screenPanel.emissiveIntensity = 0.1;
+  mats.screenPanel.color.setHex(0xb9b5a8);
+  mats.imageMarker.color.setHex(0x4a2a12);
+  mats.imageMarker.opacity = 0.82;
+  const options = {
+    focalLength: 12,
+    objectDistance: 30,
+    objectHeight: 5,
+    occludedHalf: false,
+  };
+  const result = evaluateOptics(options);
+  const model = computeOpticsModel(
+    result,
+    options.objectDistance,
+    options.objectHeight,
+    false,
+  );
+
+  g.add(buildBench(mats), buildLensAssembly(mats));
+  const source = buildSourceAssembly(mats);
+  source.root.position.set(model.objectX - SOURCE_FACE_OFFSET, 0, 0);
+  source.head.position.y = 1.6 + model.objectHeightWorld / 2;
+  source.lampLight.intensity = 1.35;
+  g.add(source.root);
+
+  const screen = buildScreenAssembly(mats);
+  screen.root.position.set(model.screenX + SCREEN_FACE_OFFSET, 0, 0);
+  const imageHeight = Math.abs(model.imageHeightWorld ?? 0);
+  screen.bar.scale.y = Math.max(0.08, imageHeight);
+  screen.bar.position.y = -imageHeight / 2;
+  screen.arrow.position.y = -imageHeight;
+  screen.arrow.rotation.z = Math.PI;
+  screen.blur.visible = false;
+  screen.glow.visible = false;
+  g.add(screen.root);
+
+  const photons: Array<{ mesh: T.Mesh; points: T.Vector3[]; phase: number }> = [];
+  model.rays.forEach((ray, index) => {
+    if (ray.blocked) return;
+    const incoming = new T.Vector3(ray.incoming[0].x, ray.incoming[0].y, 0.035);
+    const lens = new T.Vector3(ray.incoming[1].x, ray.incoming[1].y, 0.035);
+    const outgoing = new T.Vector3(ray.outgoing[1].x, ray.outgoing[1].y, 0.035);
+    addBeam(g, incoming, lens, 0.78, 0.007);
+    addBeam(g, lens, outgoing, 0.78, 0.007);
+    addBeam(g, incoming, lens, 0.055, 0.022);
+    addBeam(g, lens, outgoing, 0.055, 0.022);
+    const dot = new T.Mesh(
+      new T.SphereGeometry(0.022, 10, 8),
+      new T.MeshBasicMaterial({ color: 0xffd48a }),
+    );
+    dot.renderOrder = 6;
+    g.add(dot);
+    photons.push({ mesh: dot, points: [incoming, lens, outgoing], phase: index * 0.31 });
+  });
+
+  return (sec: number) => {
+    for (const photon of photons) {
+      const t = (sec * 0.28 + photon.phase) % 1;
+      const scaled = t * 2;
+      const index = Math.min(1, Math.floor(scaled));
+      photon.mesh.position.lerpVectors(
+        photon.points[index],
+        photon.points[index + 1],
+        scaled - index,
+      );
+    }
+  };
+}
+
+function buildTruss(g: T.Group) {
+  const metal = 0xb7c1bd;
+  const joint = 0xf5b84b;
+  for (const z of [-0.38, 0.38]) {
+    addRod(g, new T.Vector3(-2, 0.22, z), new T.Vector3(2, 0.22, z), metal, 0.055);
+    addRod(g, new T.Vector3(-1.75, 1.34, z), new T.Vector3(1.75, 1.34, z), metal, 0.045);
+    for (let i = 0; i < 4; i++) {
+      const x0 = -2 + i;
+      const x1 = x0 + 1;
+      const top0 = new T.Vector3(x0 + 0.125, 1.34, z);
+      const top1 = new T.Vector3(x1 - 0.125, 1.34, z);
+      const bottom0 = new T.Vector3(x0, 0.22, z);
+      const bottom1 = new T.Vector3(x1, 0.22, z);
+      addRod(g, bottom0, top0, metal, 0.035);
+      addRod(g, top0, top1, metal, 0.035);
+      addRod(g, top1, bottom1, metal, 0.035);
+      addRod(g, i % 2 === 0 ? bottom0 : top0, i % 2 === 0 ? top1 : bottom1, joint, 0.026);
+      addBall(g, 0.075, joint, bottom0.x, bottom0.y, z, 0.04);
+    }
+  }
+  for (const x of [-1.75, 0, 1.75]) {
+    addRod(g, new T.Vector3(x, 1.34, -0.38), new T.Vector3(x, 1.34, 0.38), STEEL, 0.035);
+  }
+  addBox(g, 0.62, 0.6, 1.2, GRAPHITE, -1.45, -0.08, 0);
+  addBox(g, 0.62, 0.6, 1.2, GRAPHITE, 1.45, -0.08, 0);
+}
+
+function geoPoint(latitude: number, longitude: number, radius: number) {
+  const lat = (latitude * Math.PI) / 180;
+  const lon = (longitude * Math.PI) / 180;
+  const cosLat = Math.cos(lat);
+  return new T.Vector3(
+    radius * cosLat * Math.cos(lon),
+    radius * Math.sin(lat),
+    radius * cosLat * Math.sin(lon),
+  );
+}
+
+function buildGlobe(g: T.Group) {
+  addBox(g, 0.85, 0.12, 0.85, GRAPHITE, 0, 0.06, 0);
+  addRod(g, new T.Vector3(0, 0.12, 0), new T.Vector3(0, 0.62, 0), STEEL, 0.055);
+  const tilted = new T.Group();
+  tilted.position.y = 1.72;
+  tilted.rotation.z = (-23.4 * Math.PI) / 180;
+  g.add(tilted);
+
+  const globe = new T.Group();
+  tilted.add(globe);
+  globe.add(
+    new T.Mesh(
+      new T.SphereGeometry(1.05, 48, 32),
+      new T.MeshStandardMaterial({
+        color: 0x123c48,
+        roughness: 0.64,
+        metalness: 0.18,
+        emissive: 0x071d22,
+        emissiveIntensity: 0.2,
+        envMapIntensity: 0.38,
+      }),
+    ),
+  );
+
+  const vertices: number[] = [];
+  const segment = (a: T.Vector3, b: T.Vector3) => vertices.push(a.x, a.y, a.z, b.x, b.y, b.z);
+  for (let lat = -60; lat <= 60; lat += 30) {
+    for (let i = 0; i < 96; i++) {
+      segment(geoPoint(lat, (i / 96) * 360, 1.065), geoPoint(lat, ((i + 1) / 96) * 360, 1.065));
+    }
+  }
+  for (let lon = -180; lon < 180; lon += 30) {
+    for (let i = 0; i < 48; i++) {
+      segment(geoPoint(-90 + (i / 48) * 180, lon, 1.065), geoPoint(-90 + ((i + 1) / 48) * 180, lon, 1.065));
+    }
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
+  globe.add(
+    new T.LineSegments(
+      geometry,
+      new T.LineBasicMaterial({ color: 0x75e0dc, transparent: true, opacity: 0.62 }),
+    ),
+  );
+  const equator = new T.Mesh(
+    new T.TorusGeometry(1.075, 0.012, 8, 96),
+    matStd(AMBER, AMBER, 0.3, 0.38, 0.7),
+  );
+  equator.rotation.x = Math.PI / 2;
+  globe.add(equator);
+
+  const orbit = new T.Mesh(
+    new T.TorusGeometry(1.38, 0.025, 10, 96),
+    matStd(STEEL, 0, 0, 0.38, 0.86),
+  );
+  orbit.rotation.x = Math.PI / 2;
+  tilted.add(orbit);
+  addRod(tilted, new T.Vector3(0, -1.38, 0), new T.Vector3(0, 1.38, 0), STEEL, 0.025);
+  addBall(tilted, 0.07, AMBER, 0, 1.42, 0, 0.15);
+  globe.rotation.y = 0.65;
+  return (sec: number) => {
+    globe.rotation.y = 0.65 + sec * 0.08;
+  };
 }
 
 type ChemName = keyof typeof experiments;
-
 const CHEM_SCENES: Record<ChemName, () => Promise<{ build: Build }>> = {
   "chem-molecule-diffusion": () => import("./packages/chemistry/src/c01-scene"),
   "chem-water-electrolysis": () => import("./packages/chemistry/src/c02-scene"),
@@ -197,18 +467,22 @@ const CHEM_SCENES: Record<ChemName, () => Promise<{ build: Build }>> = {
   "chem-neutralization-indicator": () => import("./packages/chemistry/src/c07-scene"),
   "chem-filtration": () => import("./packages/chemistry/src/c08-scene"),
 };
-
 const CHEM_ORDER = Object.keys(experiments) as ChemName[];
+const FEATURE_CHEM: ChemName = "chem-filtration";
+const CHEM_BACK_POSITIONS: Array<[number, number]> = [
+  [-9.2, -9.4],
+  [-6.2, -10.8],
+  [-3.1, -11.6],
+  [0, -11.9],
+  [3.1, -11.6],
+  [6.2, -10.8],
+  [9.2, -9.4],
+];
 
-/** 北厅化学展区：8 座开放式展台沿弧线排布，复用真实实验场景。 */
-function chemPos(i: number): [number, number] {
-  const a = (-0.5 + i / (CHEM_ORDER.length - 1)) * 1.95;
-  return [Math.sin(a) * 11.6, -Math.cos(a) * 11.6];
-}
-
-function chemExhibit(name: ChemName, pos: [number, number]): MuseumExhibit {
+function chemExhibit(name: ChemName, index: number): MuseumExhibit {
   const experiment = experiments[name];
   const params = Object.fromEntries(experiment.controls.map((c) => [c.key, c.value]));
+  const featured = name === FEATURE_CHEM;
   return {
     name,
     tag: "edu-" + name,
@@ -216,13 +490,15 @@ function chemExhibit(name: ChemName, pos: [number, number]): MuseumExhibit {
     desc: experiment.question,
     subject: "chemistry",
     mode: "3d",
-    pos,
+    pos: featured ? [7.2, 0.4] : CHEM_BACK_POSITIONS[index],
     display: "platform",
+    scale: featured ? 0.47 : 0.3,
+    radius: featured ? 2.15 : 1.45,
     build: (g) => {
       let paint: ReturnType<Build> | null = null;
       void CHEM_SCENES[name]()
-        .then((m) => {
-          paint = m.build(g, () => {});
+        .then((module) => {
+          paint = module.build(g, () => {});
         })
         .catch(() => {});
       return (sec) => {
@@ -235,38 +511,80 @@ function chemExhibit(name: ChemName, pos: [number, number]): MuseumExhibit {
 }
 
 export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
-  // 西翼 · 物理（琥珀）
   {
     name: "phy-optics",
     tag: "edu-phy-optics",
-    title: "透镜成像与半透遮挡",
-    desc: "玻璃凸透镜与主光线聚焦于光屏，遮挡半透镜亮度减半。",
+    title: "光与成像",
+    desc: "物理 · 几何光学",
     subject: "physics",
     mode: "3d",
-    pos: [-11.5, -4.2],
-    build: (g, c) => {
-      const lens = new T.Mesh(new T.SphereGeometry(0.4, 18, 14), new T.MeshPhysicalMaterial({ color: 0x2dd4bf, transparent: true, opacity: 0.42 }));
-      lens.scale.set(0.24, 1.0, 0.85);
-      lens.position.set(0, 0.52, 0);
-      g.add(lens);
-      addBox(g, 0.05, 0.48, 0.05, c, -0.58, 0.48, 0, 0.65);
-      addBox(g, 0.04, 0.65, 0.52, 0x10b981, 0.58, 0.5, 0, 0.45);
-      addRod(g, new T.Vector3(-0.58, 0.72, 0), new T.Vector3(0, 0.72, 0), c, 0.015);
-      addRod(g, new T.Vector3(0, 0.72, 0), new T.Vector3(0.58, 0.28, 0), 0x2dd4bf, 0.015);
-      addRod(g, new T.Vector3(-0.58, 0.72, 0), new T.Vector3(0.58, 0.28, 0), 0x2dd4bf, 0.015);
+    pos: [0, 2.4],
+    display: "hero",
+    scale: 1,
+    radius: 4.15,
+    build: buildMuseumOptics,
+  },
+  {
+    name: "sorter",
+    tag: "edu-sorter",
+    title: "智能分拣 3D 站",
+    desc: "原生 Three.js 分拣传送带与机械臂实时联动。",
+    subject: "it",
+    mode: "3d",
+    pos: [-6.6, 0.7],
+    display: "case",
+    scale: 1.28,
+    radius: 2.65,
+    build: (g) => {
+      const model = machine(g as unknown as T.Scene);
+      const floor = g.getObjectByName("studio-floor");
+      if (floor) floor.visible = false;
+      const material = { color: "#314956", roughness: 0.43, metalness: 0.12 };
+      return (sec) => {
+        const t = sec % 8;
+        model.draw(sortingCycle(0.35, 3, t), 0.25, t * 0.35, material);
+      };
     },
+  },
+  {
+    name: "tech-structure",
+    tag: "edu-tech-structure",
+    title: "结构受力与稳定性",
+    desc: "三角形桁架与连接节点的稳定性展示。",
+    subject: "tech",
+    mode: "3d",
+    pos: [-5.3, -4.4],
+    display: "case",
+    scale: 1.16,
+    radius: 2.55,
+    build: buildTruss,
+  },
+  {
+    name: "geo-graticule",
+    tag: "edu-geo-graticule",
+    title: "经纬网定位",
+    desc: "地理 · 地球与经纬网",
+    subject: "geography",
+    mode: "3d",
+    pos: [5.2, -4.7],
+    display: "case",
+    scale: 1.08,
+    radius: 1.85,
+    build: buildGlobe,
   },
   {
     name: "phy-circuit",
     tag: "edu-phy-circuit",
     title: "闭合电路与最大功率",
-    desc: "铜线回路与发光电子珠流动，R=r 时输出功率达到极值。",
+    desc: "铜线回路与发光电子珠流动。",
     subject: "physics",
     mode: "3d",
-    pos: [-12.2, 0],
-    build: (g, c) => {
-      const tx = getTex();
-      const board = new T.Mesh(new T.BoxGeometry(1.32, 0.08, 0.98), matTex(tx.pcb, 0xffffff, 0.38, 0.35));
+    pos: [-10, -2.2],
+    display: "case",
+    scale: 1.55,
+    radius: 1.35,
+    build: (g, color) => {
+      const board = new T.Mesh(new T.BoxGeometry(1.32, 0.08, 0.98), matTex(getTex().pcb));
       board.position.y = 0.08;
       g.add(board);
       const curve = new T.CatmullRomCurve3([
@@ -275,103 +593,59 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
         new T.Vector3(0.55, 0.25, -0.42),
         new T.Vector3(0.55, 0.25, 0.42),
       ], true);
-      g.add(new T.Mesh(new T.TubeGeometry(curve, 36, 0.032, 10, true), matTex(tx.brushedMetal, 0xd4b476, 0.25, 0.85)));
-      addBox(g, 0.28, 0.22, 0.22, c, 0, 0.3, -0.42, 0.65);
-      const dots = Array.from({ length: 6 }, () => addBall(g, 0.055, 0x2dd4bf, 0, 0.25, 0, 0.9));
-      return (sec) => dots.forEach((d, i) => curve.getPointAt((i / 6 + sec * 0.28) % 1, d.position));
+      g.add(new T.Mesh(new T.TubeGeometry(curve, 36, 0.032, 10, true), matTex(getTex().brushedMetal, 0xd4b476, 0.42, 0.85)));
+      addBox(g, 0.28, 0.22, 0.22, color, 0, 0.3, -0.42, 0.3);
+      const dots = Array.from({ length: 6 }, () => addBall(g, 0.055, TEAL, 0, 0.25, 0, 0.7));
+      return (sec) => dots.forEach((dot, i) => curve.getPointAt((i / 6 + sec * 0.2) % 1, dot.position));
     },
   },
   {
     name: "phy-kinematics",
     tag: "edu-phy-kinematics",
     title: "运动学三图联动",
-    desc: "轨道小车往返行驶，折返瞬间速度为零但加速度非零。",
+    desc: "轨道小车往返行驶。",
     subject: "physics",
     mode: "3d",
-    pos: [-11.5, 4.2],
-    build: (g, c) => {
-      const tx = getTex();
-      const rail = new T.Mesh(new T.BoxGeometry(1.38, 0.08, 0.4), matTex(tx.belt, 0xffffff, 0.45, 0.35));
+    pos: [-10.2, -6.5],
+    display: "case",
+    scale: 1.6,
+    radius: 1.35,
+    build: (g, color) => {
+      const rail = new T.Mesh(new T.BoxGeometry(1.38, 0.08, 0.4), matTex(getTex().belt));
       rail.position.y = 0.14;
       g.add(rail);
-      const car = new T.Mesh(new T.BoxGeometry(0.3, 0.16, 0.24), matTex(tx.brushedMetal, c, 0.28, 0.72, c, 0.32));
+      const car = new T.Mesh(new T.BoxGeometry(0.3, 0.16, 0.24), matTex(getTex().brushedMetal, color));
       car.position.set(0, 0.26, 0);
       g.add(car);
-      return (sec) => { car.position.x = Math.sin(sec * 1.4) * 0.52; };
+      return (sec) => {
+        car.position.x = Math.sin(sec * 1.1) * 0.52;
+      };
     },
   },
-
-  // 东翼 · 信息科技（青色）
-  {
-    name: "sorter",
-    tag: "edu-sorter",
-    title: "智能分拣 3D 站",
-    desc: "原生 Three.js 分拣传送带与机械臂实时联动。",
-    subject: "it",
-    mode: "3d",
-    pos: [11.5, 0],
-    build: (g, c) => {
-      const tx = getTex();
-      const conv = new T.Mesh(new T.BoxGeometry(1.32, 0.12, 0.48), matTex(tx.belt, 0xffffff, 0.5, 0.3));
-      conv.position.set(0, 0.2, 0);
-      g.add(conv);
-      const arm = new T.Mesh(new T.BoxGeometry(0.24, 0.58, 0.14), matTex(tx.brushedMetal, c, 0.28, 0.75, c, 0.28));
-      arm.position.set(0, 0.46, -0.18);
-      g.add(arm);
-      const box = new T.Mesh(new T.BoxGeometry(0.24, 0.24, 0.24), matTex(tx.carbon, 0xf59e0b, 0.32, 0.45, 0xf59e0b, 0.32));
-      box.position.set(-0.4, 0.38, 0);
-      g.add(box);
-      return (sec) => { box.position.x = ((sec * 0.5) % 1.1) - 0.55; };
-    },
-  },
-
-  // 南厅 · 通用技术（翠绿）
-  {
-    name: "tech-structure",
-    tag: "edu-tech-structure",
-    title: "结构受力与稳定性",
-    desc: "四边形易剪切变形 vs 三角形桁架稳固抗剪。",
-    subject: "tech",
-    mode: "3d",
-    pos: [0, 10.5],
-    build: (g, c) => {
-      addRod(g, new T.Vector3(-0.35, 0.12, 0), new T.Vector3(0.35, 0.12, 0), 0x64748b, 0.035);
-      addRod(g, new T.Vector3(-0.35, 0.12, 0), new T.Vector3(-0.22, 0.78, 0), c, 0.035);
-      addRod(g, new T.Vector3(0.35, 0.12, 0), new T.Vector3(0.48, 0.78, 0), c, 0.035);
-      addRod(g, new T.Vector3(-0.22, 0.78, 0), new T.Vector3(0.48, 0.78, 0), c, 0.035);
-      addRod(g, new T.Vector3(-0.35, 0.12, 0), new T.Vector3(0.48, 0.78, 0), 0x10b981, 0.025);
-    },
-  },
-
-  // 北厅 · 化学（青碧）：8 项真实实验场景
-  ...CHEM_ORDER.map((name, i) => chemExhibit(name, chemPos(i))),
+  ...CHEM_ORDER.map((name, index) => chemExhibit(name, FEATURE_CHEM === name ? -1 : index > CHEM_ORDER.indexOf(FEATURE_CHEM) ? index - 1 : index)),
 ];
 
 export interface MuseumCallbacks {
   onSelect?: (exhibit: MuseumExhibit | null) => void;
 }
 
-/**
- * 可自由漫游的 3D 科学美术馆：
- * - WASD / 方向键平滑走动，鼠标拖拽环顾四周，滚轮前进/后退；
- * - 点击任意展台平滑飞近检视并弹出展品铭牌；
- * - 四大学科分厅配色与中央全息晶体雕塑。
- */
+export type MuseumZone = "center" | "it" | "chemistry" | "physics" | "tech" | "geography";
+
+/** Full-viewport dark science museum with real component exhibits. */
 export class ScienceMuseum3D {
   private renderer: T.WebGLRenderer;
   private scene = new T.Scene();
   private camera: T.PerspectiveCamera;
-  private overlay: HTMLCanvasElement;
-  private ctx: CanvasRenderingContext2D | null;
   private ro: ResizeObserver;
   private raycaster = new T.Raycaster();
   private pointer = new T.Vector2();
   private pickables: Array<{ mesh: T.Object3D; exhibit: MuseumExhibit }> = [];
   private ticks: Array<(sec: number) => void> = [];
+  private trims = new Map<MuseumExhibit, T.MeshStandardMaterial>();
   private keys = new Set<string>();
   private yaw = 0;
-  private pitch = -0.14;
-  private pos = new T.Vector3(0, 2.75, 8.8);
+  private pitch = -0.15;
+  private pos = new T.Vector3(0, 2.9, 10.6);
   private targetPos: T.Vector3 | null = null;
   private targetYaw: number | null = null;
   private targetPitch: number | null = null;
@@ -380,35 +654,34 @@ export class ScienceMuseum3D {
   private dragMoved = 0;
   private lastX = 0;
   private lastY = 0;
+  private lastSec = 0;
   private rafId = 0;
   private disposed = false;
-  private tempVec = new T.Vector3();
   private pmrem?: T.PMREMGenerator;
   private envRT?: T.WebGLRenderTarget;
-  private dust?: T.Points;
-  private centerCrystal?: T.Mesh;
-  private centerRings: T.Mesh[] = [];
   private onSelect?: (exhibit: MuseumExhibit | null) => void;
+  private selected: MuseumExhibit | null = null;
+  private motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   constructor(container: HTMLElement, cb: MuseumCallbacks = {}) {
     this.onSelect = cb.onSelect;
     const width = Math.max(300, container.clientWidth || 960);
     const height = Math.max(300, container.clientHeight || 600);
-
-    this.scene.background = new T.Color(0x060b14);
-    this.scene.fog = new T.FogExp2(0x060b14, 0.019);
+    this.scene.background = new T.Color(0x05080a);
+    this.scene.fog = new T.FogExp2(0x05080a, 0.005);
 
     this.renderer = new T.WebGLRenderer({ antialias: true });
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.renderer.setPixelRatio(dpr);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(width, height);
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.28;
-    this.renderer.localClippingEnabled = true;
+    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.renderer.domElement.style.cssText = "display:block;width:100%;height:100%;cursor:grab;touch-action:none;";
+    this.renderer.domElement.dataset.museumScene = "dark-tech";
+    this.renderer.domElement.dataset.exhibits = String(MUSEUM_EXHIBITS.length);
     container.appendChild(this.renderer.domElement);
 
-    // 真实 PBR 金属/玻璃环境反射贴图（无需外部 HDR，100% 离线）
     this.pmrem = new T.PMREMGenerator(this.renderer);
     const room = new RoomEnvironment();
     this.envRT = this.pmrem.fromScene(room, 0.04);
@@ -416,400 +689,246 @@ export class ScienceMuseum3D {
       const mesh = obj as T.Mesh;
       if (!mesh.isMesh) return;
       mesh.geometry?.dispose();
-      const mat = mesh.material;
-      if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
-      else mat?.dispose();
+      const material = mesh.material;
+      if (Array.isArray(material)) material.forEach((item) => item.dispose());
+      else material?.dispose();
     });
     this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = 0.42;
+    this.scene.environmentIntensity = 0.46;
 
-    this.overlay = document.createElement("canvas");
-    this.overlay.width = Math.round(width * dpr);
-    this.overlay.height = Math.round(height * dpr);
-    this.overlay.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;";
-    (container.parentElement ?? container).appendChild(this.overlay);
-    this.ctx = this.overlay.getContext("2d");
-
-    this.camera = new T.PerspectiveCamera(58, width / height, 0.1, 80);
-
+    this.camera = new T.PerspectiveCamera(52, width / height, 0.1, 90);
     this.buildArchitecture();
-    this.buildCenterSculpture();
     this.buildExhibits();
+    this.selected = MUSEUM_EXHIBITS[0];
+    this.updateSelection();
+    this.moveTo(this.pos, new T.Vector3(0, 1.45, -1.5));
 
     this.ro = new ResizeObserver(() => this.resize(container));
     this.ro.observe(container);
     this.bindEvents(this.renderer.domElement);
+    this.motionQuery.addEventListener("change", this.onMotionChange);
 
     const loop = () => {
       if (this.disposed) return;
       this.rafId = requestAnimationFrame(loop);
       this.step(performance.now() * 0.001);
       this.renderer.render(this.scene, this.camera);
-      this.drawPlaques();
     };
     this.rafId = requestAnimationFrame(loop);
   }
 
-  /** 程序化水磨石/玄武岩拼缝 PBR 地板贴图（颜色 + 粗糙度） */
   private createFloorTextures() {
     const size = 512;
     const colorCanvas = document.createElement("canvas");
     colorCanvas.width = size;
     colorCanvas.height = size;
-    const c = colorCanvas.getContext("2d")!;
-    c.fillStyle = "#0e1626";
-    c.fillRect(0, 0, size, size);
-
+    const context = colorCanvas.getContext("2d")!;
+    context.fillStyle = "#171d20";
+    context.fillRect(0, 0, size, size);
     const roughCanvas = document.createElement("canvas");
     roughCanvas.width = size;
     roughCanvas.height = size;
-    const r = roughCanvas.getContext("2d")!;
-    r.fillStyle = "rgb(156,156,156)";
-    r.fillRect(0, 0, size, size);
-
-    // 细腻水磨石矿粒
-    for (let i = 0; i < 2600; i++) {
+    const rough = roughCanvas.getContext("2d")!;
+    rough.fillStyle = "rgb(158,158,158)";
+    rough.fillRect(0, 0, size, size);
+    for (let i = 0; i < 1800; i++) {
       const x = (i * 197) % size;
       const y = (i * 353) % size;
-      const rad = 0.7 + (i % 3) * 0.55;
-      const shade = 20 + (i % 28);
-      c.fillStyle = `rgba(${shade + 20}, ${shade + 32}, ${shade + 50}, 0.22)`;
-      c.beginPath();
-      c.arc(x, y, rad, 0, Math.PI * 2);
-      c.fill();
-      const rv = 126 + (i % 68);
-      r.fillStyle = `rgb(${rv},${rv},${rv})`;
-      r.fillRect(x, y, 2, 2);
+      const shade = 24 + (i % 22);
+      context.fillStyle = `rgba(${shade + 10},${shade + 15},${shade + 16},.2)`;
+      context.fillRect(x, y, 2, 2);
+      const rv = 136 + (i % 56);
+      rough.fillStyle = `rgb(${rv},${rv},${rv})`;
+      rough.fillRect(x, y, 2, 2);
     }
-
-    // 香槟金极细建筑拼缝
-    c.strokeStyle = "rgba(212, 180, 118, 0.22)";
-    c.lineWidth = 2;
-    c.strokeRect(1, 1, size - 2, size - 2);
-    c.beginPath();
-    c.moveTo(size / 2, 0);
-    c.lineTo(size / 2, size);
-    c.moveTo(0, size / 2);
-    c.lineTo(size, size / 2);
-    c.stroke();
-
+    context.strokeStyle = "rgba(120,145,146,.18)";
+    context.lineWidth = 2;
+    context.strokeRect(1, 1, size - 2, size - 2);
     const map = new T.CanvasTexture(colorCanvas);
     map.wrapS = map.wrapT = T.RepeatWrapping;
-    map.repeat.set(9, 9);
+    map.repeat.set(8, 8);
     map.colorSpace = T.SRGBColorSpace;
     const roughnessMap = new T.CanvasTexture(roughCanvas);
     roughnessMap.wrapS = roughnessMap.wrapT = T.RepeatWrapping;
-    roughnessMap.repeat.set(9, 9);
+    roughnessMap.repeat.set(8, 8);
     return { map, roughnessMap };
   }
 
   private buildArchitecture() {
-    // 柔和博物馆天光 + 暖色主光 + 冷青轮廓光
-    this.scene.add(new T.HemisphereLight(0xe0f2fe, 0x162033, 0.85));
-    const key = new T.DirectionalLight(0xfff4e0, 1.35);
-    key.position.set(10, 18, 12);
-    const rim = new T.DirectionalLight(0x5eead4, 0.7);
-    rim.position.set(-12, 8, -10);
-    this.scene.add(key, rim);
+    this.scene.add(new T.HemisphereLight(0xc9d7d5, 0x101719, 0.72));
+    const key = new T.DirectionalLight(0xf4eee2, 1.35);
+    key.position.set(6, 12, 9);
+    const rim = new T.DirectionalLight(0x7bded4, 0.55);
+    rim.position.set(-10, 7, -8);
+    const frontal = new T.DirectionalLight(0xbfd4d4, 0.42);
+    frontal.position.set(0, 4, 12);
+    this.scene.add(key, rim, frontal);
 
-    // 高级水磨石反射地面
     const { map, roughnessMap } = this.createFloorTextures();
     const floorMat = new T.MeshStandardMaterial({
       map,
       roughnessMap,
-      roughness: 0.76,
-      metalness: 0.18,
+      roughness: 0.52,
+      metalness: 0.32,
+      envMapIntensity: 0.45,
     });
     floorMat.addEventListener("dispose", () => {
       map.dispose();
       roughnessMap.dispose();
     });
-    const floor = new T.Mesh(
-      new T.CylinderGeometry(18.2, 18.2, 0.24, 72),
-      floorMat,
-    );
-    floor.position.y = -0.12;
+    const floor = new T.Mesh(new T.BoxGeometry(32, 0.2, 32), floorMat);
+    floor.position.y = -0.1;
+    floor.receiveShadow = true;
     this.scene.add(floor);
 
-    // 地面拉丝黄铜同心导览环与十字动线
-    const brassMat = new T.MeshStandardMaterial({
-      color: 0xd4b476,
-      roughness: 0.36,
-      metalness: 0.9,
-    });
-    [3.8, 7.6, 14.8].forEach((radius) => {
-      const ring = new T.Mesh(new T.TorusGeometry(radius, 0.032, 10, 96), brassMat);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = 0.015;
-      this.scene.add(ring);
-    });
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2;
-      const strip = new T.Mesh(new T.BoxGeometry(0.08, 0.018, 10.6), brassMat);
-      strip.position.set(Math.sin(a) * 9.0, 0.012, Math.cos(a) * 9.0);
-      strip.rotation.y = a;
-      this.scene.add(strip);
+    const wallMat = matStd(0x151b1e, 0, 0, 0.74, 0.18);
+    const ceilingMat = matStd(0x0e1416, 0, 0, 0.68, 0.34);
+    addBox(this.scene as unknown as T.Group, 32, 0.22, 32, 0x0e1416, 0, 7.5, 0).material = ceilingMat;
+    addBox(this.scene as unknown as T.Group, 0.3, 7.4, 30, 0x151b1e, -15.8, 3.65, -1).material = wallMat;
+    addBox(this.scene as unknown as T.Group, 0.3, 7.4, 30, 0x151b1e, 15.8, 3.65, -1).material = wallMat;
+    addBox(this.scene as unknown as T.Group, 11.5, 7.4, 0.35, 0x151b1e, -10.25, 3.65, -14).material = wallMat;
+    addBox(this.scene as unknown as T.Group, 11.5, 7.4, 0.35, 0x151b1e, 10.25, 3.65, -14).material = wallMat;
+    addBox(this.scene as unknown as T.Group, 9, 1, 0.35, 0x151b1e, 0, 6.9, -14).material = wallMat;
+    addBox(this.scene as unknown as T.Group, 9, 6.4, 0.25, 0x080d0f, 0, 3.2, -20).material = ceilingMat;
+    addBox(this.scene as unknown as T.Group, 0.25, 6.4, 6, 0x101719, -4.5, 3.2, -17).material = wallMat;
+    addBox(this.scene as unknown as T.Group, 0.25, 6.4, 6, 0x101719, 4.5, 3.2, -17).material = wallMat;
+
+    const ribGeo = new T.BoxGeometry(30.8, 0.1, 0.085);
+    const ribMat = matStd(0x273034, 0, 0, 0.42, 0.72);
+    const ribs = new T.InstancedMesh(ribGeo, ribMat, 17);
+    const matrix = new T.Matrix4();
+    for (let i = 0; i < 17; i++) {
+      matrix.makeTranslation(0, 7.31, 11 - i * 1.55);
+      ribs.setMatrixAt(i, matrix);
     }
+    this.scene.add(ribs);
 
-    // 弧形外墙与竖向吸音格栅（真实博物馆包围感）
-    const outerWall = new T.Mesh(
-      new T.CylinderGeometry(17.8, 17.8, 9.2, 72, 1, true),
-      new T.MeshStandardMaterial({
-        color: 0x0c1526,
-        roughness: 0.72,
-        metalness: 0.18,
-        side: T.BackSide,
-      }),
-    );
-    outerWall.position.y = 4.5;
-    this.scene.add(outerWall);
-
-    // 16 根拉丝金属 + 深色石材建筑壁柱与穹顶弧肋
-    const colMat = new T.MeshStandardMaterial({ color: 0x16233b, roughness: 0.38, metalness: 0.62 });
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const x = Math.cos(a) * 16.4;
-      const z = Math.sin(a) * 16.4;
-      const col = new T.Mesh(new T.CylinderGeometry(0.24, 0.3, 8.6, 20), colMat);
-      col.position.set(x, 4.3, z);
-      this.scene.add(col);
-      // 柱脚黄铜箍
-      const baseCap = new T.Mesh(new T.CylinderGeometry(0.35, 0.37, 0.14, 20), brassMat);
-      baseCap.position.set(x, 0.07, z);
-      this.scene.add(baseCap);
-      // 穹顶斜肋拱向中央天窗
-      addRod(
-        this.scene as unknown as T.Group,
-        new T.Vector3(x, 8.1, z),
-        new T.Vector3(Math.cos(a) * 7.2, 8.8, Math.sin(a) * 7.2),
-        0x22324f,
-        0.09,
-      );
+    const slatGeo = new T.BoxGeometry(0.12, 5.8, 0.18);
+    const slatMat = matStd(0x4b4538, 0, 0, 0.7, 0.08);
+    const slats = new T.InstancedMesh(slatGeo, slatMat, 40);
+    for (let i = 0; i < 40; i++) {
+      const side = i < 20 ? -1 : 1;
+      const local = i % 20;
+      matrix.makeTranslation(side * (5.1 + local * 0.43), 3.0, -13.72);
+      slats.setMatrixAt(i, matrix);
     }
+    this.scene.add(slats);
 
-    // 中央巨型天窗发光环（建筑视觉锚点）
-    const oculus = new T.Mesh(
-      new T.TorusGeometry(7.2, 0.18, 16, 80),
-      new T.MeshStandardMaterial({
-        color: 0xe0f2fe,
-        emissive: 0x5eead4,
-        emissiveIntensity: 0.72,
-        roughness: 0.32,
-      }),
-    );
-    oculus.rotation.x = Math.PI / 2;
-    oculus.position.y = 8.8;
-    this.scene.add(oculus);
-
-    const oculusBrass = new T.Mesh(new T.TorusGeometry(7.45, 0.08, 12, 80), brassMat);
-    oculusBrass.rotation.x = Math.PI / 2;
-    oculusBrass.position.y = 8.75;
-    this.scene.add(oculusBrass);
-
-    // 四大学科展区地面光带与点光池
-    const zones: Array<[number, number, number, number]> = [
-      [0, -9.5, SUBJECT_COLOR.chemistry, 6.5],
-      [-11.5, 0, SUBJECT_COLOR.physics, 4.2],
-      [11.5, 0, SUBJECT_COLOR.it, 4.2],
-      [0, 10.2, SUBJECT_COLOR.tech, 4.2],
-    ];
-    zones.forEach(([x, z, color, radius]) => {
-      const l = new T.PointLight(color, 26, 19, 1.45);
-      l.position.set(x, 4.4, z);
-      this.scene.add(l);
-      const r = new T.Mesh(
-        new T.TorusGeometry(radius, 0.045, 10, 80),
-        matStd(color, color, 0.72),
-      );
-      r.rotation.x = Math.PI / 2;
-      r.position.set(x, 0.025, z);
-      this.scene.add(r);
-    });
-
-    // 浮游微光尘埃粒子（美术馆丁达尔光氛围）
-    const count = 260;
-    const positions = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const rad = Math.sqrt((i * 0.618033988) % 1) * 14.5;
-      const ang = i * 2.3999632;
-      positions[i * 3] = Math.cos(ang) * rad;
-      positions[i * 3 + 1] = 0.6 + ((i * 71) % 100) / 100 * 7.6;
-      positions[i * 3 + 2] = Math.sin(ang) * rad;
+    for (const x of [-14.6, 14.6]) {
+      for (const z of [8, 1, -6, -13]) {
+        addBox(this.scene as unknown as T.Group, 0.46, 7.2, 0.58, 0x242d30, x, 3.6, z);
+        addBox(this.scene as unknown as T.Group, 0.62, 0.12, 0.74, 0x4d5a5c, x, 0.06, z);
+      }
+      addBox(this.scene as unknown as T.Group, 0.045, 0.045, 26, TEAL, x * 0.91, 6.95, -1, 0.75);
+      addBox(this.scene as unknown as T.Group, 0.055, 0.025, 27, TEAL, x * 0.91, 0.03, -1, 0.62);
     }
-    const dustGeo = new T.BufferGeometry();
-    dustGeo.setAttribute("position", new T.BufferAttribute(positions, 3));
-    const dustMat = new T.PointsMaterial({
-      color: 0xfef3c7,
-      size: 0.032,
-      transparent: true,
-      opacity: 0.3,
-      depthWrite: false,
-      blending: T.AdditiveBlending,
-    });
-    this.dust = new T.Points(dustGeo, dustMat);
-    this.scene.add(this.dust);
+    for (const x of [-3.6, 3.6]) {
+      addBox(this.scene as unknown as T.Group, 0.035, 5.2, 0.035, TEAL, x, 2.8, -19.75, 0.65);
+    }
+    for (const z of [-15, -17, -19]) {
+      addBox(this.scene as unknown as T.Group, 7.2, 0.035, 0.04, TEAL, 0, 5.6, z, 0.5);
+    }
   }
 
-  private buildCenterSculpture() {
-    const brassMat = new T.MeshStandardMaterial({
-      color: 0xd4b476,
-      roughness: 0.36,
-      metalness: 0.9,
-    });
-    // 三层台阶大理石展座 + 黄铜饰边
-    const step1 = new T.Mesh(
-      new T.CylinderGeometry(2.1, 2.25, 0.22, 48),
-      new T.MeshStandardMaterial({ color: 0x101827, roughness: 0.44, metalness: 0.3 }),
-    );
-    step1.position.y = 0.11;
-    const step2 = new T.Mesh(
-      new T.CylinderGeometry(1.55, 1.72, 0.42, 48),
-      new T.MeshStandardMaterial({ color: 0x142036, roughness: 0.42, metalness: 0.26 }),
-    );
-    step2.position.y = 0.43;
-    const brassTrim = new T.Mesh(new T.TorusGeometry(1.58, 0.04, 12, 64), brassMat);
-    brassTrim.rotation.x = Math.PI / 2;
-    brassTrim.position.y = 0.64;
-    this.scene.add(step1, step2, brassTrim);
-
-    // 中心雕塑：高精度 TorusKnot 虹彩物理玻璃体
-    this.centerCrystal = new T.Mesh(
-      new T.TorusKnotGeometry(0.66, 0.16, 128, 24, 2, 3),
-      new T.MeshPhysicalMaterial({
-        color: 0x5eead4,
-        metalness: 0.2,
-        roughness: 0.3,
-        clearcoat: 0.18,
-        clearcoatRoughness: 0.32,
-        emissive: 0x0d9488,
-        emissiveIntensity: 0.35,
-      }),
-    );
-    this.centerCrystal.position.y = 2.25;
-    this.scene.add(this.centerCrystal);
-
-    // 三道精密拉丝黄铜/青金陀螺环
-    [0xd4b476, 0x818cf8, 0x2dd4bf].forEach((c, i) => {
-      const ring = new T.Mesh(
-        new T.TorusGeometry(1.26 + i * 0.26, 0.026, 12, 80),
-        new T.MeshStandardMaterial({
-          color: c,
-          roughness: 0.32,
-          metalness: 0.9,
-          emissive: c,
-          emissiveIntensity: 0.25,
-        }),
-      );
-      ring.position.y = 2.25;
-      ring.rotation.x = 0.55 * (i + 1);
-      ring.rotation.y = 0.8 * i;
-      this.scene.add(ring);
-      this.centerRings.push(ring);
-    });
+  private addExhibitLight(root: T.Group, color: number, hero: boolean) {
+    const spot = new T.SpotLight(0xf2eee5, hero ? 150 : 85, 13, 0.55, 0.72, 2);
+    spot.position.set(0, 6.75, 1.3);
+    spot.target.position.set(0, 0.6, 0);
+    spot.castShadow = hero;
+    if (hero) {
+      spot.shadow.mapSize.set(1024, 1024);
+      spot.shadow.bias = -0.0002;
+      spot.shadow.normalBias = 0.025;
+    }
+    root.add(spot, spot.target);
+    addRod(root, new T.Vector3(0, 7.35, 1.3), new T.Vector3(0, 6.9, 1.3), DARK_METAL, 0.035);
+    addBox(root, 0.28, 0.16, 0.28, DARK_METAL, 0, 6.9, 1.3);
+    addBox(root, 0.18, 0.025, 0.18, color, 0, 6.8, 1.3, 0.65);
   }
 
   private buildExhibits() {
-    const brassMat = new T.MeshStandardMaterial({
-      color: 0xd4b476,
-      roughness: 0.36,
-      metalness: 0.9,
-    });
     for (const ex of MUSEUM_EXHIBITS) {
       const color = SUBJECT_COLOR[ex.subject];
       const root = new T.Group();
       root.position.set(ex.pos[0], 0, ex.pos[1]);
-      root.lookAt(0, 0, 0);
-      const platform = ex.display === "platform";
+      root.lookAt(0, 0, 11);
+      const hero = ex.display === "hero";
+      if (hero) root.rotation.y = 0.28;
+      const radius = ex.radius ?? 1.4;
+      const height = hero ? 0.76 : ex.display === "platform" ? 0.46 : 0.62;
 
-      // 深色烤漆大理石展台 + 拉丝黄铜底箍/顶边（化学实验用更宽的开放式展台）
-      const baseFoot = new T.Mesh(
-        new T.CylinderGeometry(platform ? 1.7 : 1.12, platform ? 1.78 : 1.18, 0.14, 40),
-        brassMat,
-      );
-      baseFoot.position.y = 0.07;
-      const pedestal = new T.Mesh(
-        new T.CylinderGeometry(platform ? 1.5 : 0.95, platform ? 1.6 : 1.05, platform ? 0.5 : 0.92, 40),
-        matTex(getTex().marble, 0xffffff, 0.44, 0.3),
-      );
-      pedestal.position.y = platform ? 0.39 : 0.6;
-      const topCap = new T.Mesh(
-        new T.CylinderGeometry(platform ? 1.55 : 1.0, platform ? 1.53 : 0.98, 0.06, 40),
-        brassMat,
-      );
-      topCap.position.y = platform ? 0.67 : 1.08;
-      root.add(baseFoot, pedestal, topCap);
-
-      // 展台内嵌学科色发光灯带
-      const trim = new T.Mesh(
-        new T.TorusGeometry(platform ? 1.54 : 0.99, 0.024, 10, 56),
-        matStd(color, color, 0.95),
-      );
-      trim.rotation.x = Math.PI / 2;
-      trim.position.y = platform ? 0.66 : 1.05;
-      root.add(trim);
-
-      const stage = new T.Group();
-      let pickExtra: T.Mesh;
-      if (platform) {
-        // 开放式展台：低矮黄铜围边，真实实验场景缩放陈列，无玻璃罩遮挡
-        const rim = new T.Mesh(new T.TorusGeometry(1.55, 0.03, 10, 64), brassMat);
-        rim.rotation.x = Math.PI / 2;
-        rim.position.y = 0.71;
-        root.add(rim);
-        stage.position.y = 0.72;
-        stage.scale.setScalar(0.38);
-        pickExtra = new T.Mesh(
-          new T.CylinderGeometry(1.5, 1.5, 2.4, 24),
-          new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
-        );
-        pickExtra.position.y = 1.9;
-        root.add(pickExtra);
-      } else {
-        // 高透玻璃展罩 + 顶盖细金环
-        const glass = new T.Mesh(
-          new T.CylinderGeometry(0.9, 0.9, 1.38, 32, 1, true),
-          new T.MeshPhysicalMaterial({
-            color: 0xffffff,
-            transparent: true,
-            opacity: 0.12,
-            roughness: 0.3,
-            metalness: 0,
-            clearcoat: 0.12,
-            clearcoatRoughness: 0.4,
-            specularIntensity: 0.2,
-            side: T.DoubleSide,
-            depthWrite: false,
-          }),
-        );
-        glass.position.y = 1.78;
-        const glassTop = new T.Mesh(new T.TorusGeometry(0.9, 0.018, 8, 48), brassMat);
-        glassTop.rotation.x = Math.PI / 2;
-        glassTop.position.y = 2.47;
-        root.add(glass, glassTop);
-        stage.position.y = 1.12;
-        pickExtra = glass;
-      }
-      root.add(stage);
-      const tick = ex.build(stage, color);
-      if (tick) this.ticks.push(tick);
-
-      // 柔和顶射光锥
-      const beam = new T.Mesh(
-        new T.ConeGeometry(platform ? 1.7 : 1.18, 4.4, 24, 1, true),
+      const contact = new T.Mesh(
+        new T.PlaneGeometry(radius * 2.65, radius * 2.65),
         new T.MeshBasicMaterial({
-          color,
+          map: getContactShadow(),
           transparent: true,
-          opacity: 0.038,
-          side: T.DoubleSide,
+          opacity: 0.72,
           depthWrite: false,
         }),
       );
-      beam.position.y = 3.45;
-      root.add(beam);
+      contact.rotation.x = -Math.PI / 2;
+      contact.position.y = 0.006;
+      if (hero) contact.scale.y = 0.5;
+      root.add(contact);
 
+      const pedestal = new T.Mesh(
+        new T.CylinderGeometry(radius, radius * 0.97, height, 64),
+        matTex(getTex().stone, hero ? 0x8b9699 : 0x758185, 0.42, 0.55),
+      );
+      pedestal.position.y = height / 2;
+      pedestal.receiveShadow = true;
+      if (hero) pedestal.scale.z = 0.43;
+      root.add(pedestal);
+
+      const cap = new T.Mesh(
+        new T.CylinderGeometry(radius * 0.99, radius, 0.065, 64),
+        matStd(hero ? 0x495255 : 0x374144, 0, 0, 0.42, 0.7),
+      );
+      cap.position.y = height + 0.015;
+      cap.receiveShadow = true;
+      if (hero) cap.scale.z = 0.43;
+      root.add(cap);
+
+      const trimMaterial = matStd(color, color, 0.62, 0.4, 0.55);
+      const trim = new T.Mesh(new T.TorusGeometry(radius * 0.985, hero ? 0.032 : 0.024, 8, 96), trimMaterial);
+      trim.rotation.x = Math.PI / 2;
+      trim.position.y = height * 0.83;
+      if (hero) trim.scale.y = 0.43;
+      root.add(trim);
+      this.trims.set(ex, trimMaterial);
+
+      const stage = new T.Group();
+      stage.position.y = height + 0.05;
+      stage.scale.setScalar(ex.scale ?? 1);
+      root.add(stage);
+      const tick = ex.build(stage, color);
+      if (tick) this.ticks.push(tick);
+      stage.traverse((object) => {
+        const mesh = object as T.Mesh;
+        if (!mesh.isMesh) return;
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        const transparent = materials.some((material) => material.transparent);
+        mesh.castShadow = !transparent && !mesh.userData.noShadow;
+        mesh.receiveShadow = !transparent;
+      });
+
+      if (hero || (ex.radius ?? 0) >= 1.8) this.addExhibitLight(root, color, hero);
       this.scene.add(root);
-      this.pickables.push({ mesh: pedestal, exhibit: ex });
-      this.pickables.push({ mesh: pickExtra, exhibit: ex });
+      this.pickables.push({ mesh: pedestal, exhibit: ex }, { mesh: cap, exhibit: ex });
+      const pick = new T.Mesh(
+        new T.CylinderGeometry(radius, radius, hero ? 3.2 : 3.8, 24),
+        new T.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+      );
+      pick.position.y = hero ? 1.8 : 2.0;
+      if (hero) pick.scale.z = 0.43;
+      root.add(pick);
+      this.pickables.push({ mesh: pick, exhibit: ex });
+    }
+  }
+
+  private updateSelection() {
+    for (const [exhibit, material] of this.trims) {
+      material.emissiveIntensity = exhibit === this.selected ? 1.05 : 0.42;
     }
   }
 
@@ -817,19 +936,22 @@ export class ScienceMuseum3D {
     if (this.disposed) return;
     const width = Math.max(200, container.clientWidth || 960);
     const height = Math.max(200, container.clientHeight || 600);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(dpr);
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(width, height);
-    this.overlay.width = Math.round(width * dpr);
-    this.overlay.height = Math.round(height * dpr);
   }
 
   private clearCameraTarget() {
     this.targetPos = null;
     this.targetYaw = null;
     this.targetPitch = null;
+  }
+
+  private moveTo(position: T.Vector3, lookAt: T.Vector3) {
+    this.targetPos = position.clone();
+    this.targetYaw = Math.atan2(position.x - lookAt.x, position.z - lookAt.z);
+    this.targetPitch = -Math.atan2(position.y - lookAt.y, Math.hypot(position.x - lookAt.x, position.z - lookAt.z));
   }
 
   private endPointerDrag() {
@@ -843,91 +965,82 @@ export class ScienceMuseum3D {
     dom.style.cursor = "grab";
   }
 
-  private onKeyDown = (e: KeyboardEvent) => {
-    if (this.disposed || e.defaultPrevented) return;
-    const target = e.target instanceof Element ? e.target : null;
+  private onKeyDown = (event: KeyboardEvent) => {
+    if (this.disposed || event.defaultPrevented) return;
+    const target = event.target instanceof Element ? event.target : null;
     const editing = target?.closest("input, textarea, select, [contenteditable='true']");
     const dialogOpen = document.querySelector('[role="dialog"][aria-modal="true"]:not([hidden])');
     if (editing || dialogOpen) {
       this.keys.clear();
       return;
     }
-    const key = e.key.toLowerCase();
+    const key = event.key.toLowerCase();
     if (!["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) return;
-    e.preventDefault();
+    event.preventDefault();
     this.clearCameraTarget();
     this.keys.add(key);
   };
 
-  private onKeyUp = (e: KeyboardEvent) => {
-    this.keys.delete(e.key.toLowerCase());
-  };
-
+  private onKeyUp = (event: KeyboardEvent) => this.keys.delete(event.key.toLowerCase());
   private onWindowBlur = () => {
     this.keys.clear();
     this.endPointerDrag();
   };
-
   private onVisibilityChange = () => {
     if (document.hidden) this.onWindowBlur();
   };
+  private onMotionChange = () => {
+    this.lastSec = 0;
+  };
 
-  private onPointerDown = (e: PointerEvent) => {
-    if (this.disposed || this.dragging || (e.pointerType === "mouse" && e.button !== 0)) return;
+  private onPointerDown = (event: PointerEvent) => {
+    if (this.disposed || this.dragging || (event.pointerType === "mouse" && event.button !== 0)) return;
     this.clearCameraTarget();
     this.dragging = true;
-    this.dragPointerId = e.pointerId;
+    this.dragPointerId = event.pointerId;
     this.dragMoved = 0;
-    this.lastX = e.clientX;
-    this.lastY = e.clientY;
-    this.renderer.domElement.setPointerCapture?.(e.pointerId);
+    this.lastX = event.clientX;
+    this.lastY = event.clientY;
+    this.renderer.domElement.setPointerCapture?.(event.pointerId);
     this.renderer.domElement.style.cursor = "grabbing";
   };
 
-  private onPointerMove = (e: PointerEvent) => {
-    if (!this.dragging || e.pointerId !== this.dragPointerId) return;
-    const dx = e.clientX - this.lastX;
-    const dy = e.clientY - this.lastY;
+  private onPointerMove = (event: PointerEvent) => {
+    if (!this.dragging || event.pointerId !== this.dragPointerId) return;
+    const dx = event.clientX - this.lastX;
+    const dy = event.clientY - this.lastY;
     this.dragMoved += Math.abs(dx) + Math.abs(dy);
-    this.lastX = e.clientX;
-    this.lastY = e.clientY;
+    this.lastX = event.clientX;
+    this.lastY = event.clientY;
     this.yaw = Math.atan2(Math.sin(this.yaw - dx * 0.0045), Math.cos(this.yaw - dx * 0.0045));
     this.pitch = Math.max(-0.65, Math.min(0.45, this.pitch - dy * 0.0035));
   };
 
-  private onPointerUp = (e: PointerEvent) => {
-    if (!this.dragging || e.pointerId !== this.dragPointerId) return;
+  private onPointerUp = (event: PointerEvent) => {
+    if (!this.dragging || event.pointerId !== this.dragPointerId) return;
     const dom = this.renderer.domElement;
     const rect = dom.getBoundingClientRect();
-    const inside =
-      e.clientX >= rect.left &&
-      e.clientX <= rect.right &&
-      e.clientY >= rect.top &&
-      e.clientY <= rect.bottom;
+    const inside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
     const shouldPick = this.dragMoved < 6 && inside;
     this.endPointerDrag();
     if (!shouldPick) return;
-    this.pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    this.pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    this.pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    const hit = this.raycaster.intersectObjects(this.pickables.map((p) => p.mesh), false)[0];
-    if (hit) {
-      const found = this.pickables.find((p) => p.mesh === hit.object);
-      if (found) this.focusExhibit(found.exhibit);
-    }
+    const hit = this.raycaster.intersectObjects(this.pickables.map((item) => item.mesh), false)[0];
+    const found = hit && this.pickables.find((item) => item.mesh === hit.object);
+    if (found) this.focusExhibit(found.exhibit);
   };
 
-  private onPointerCancel = (e: PointerEvent) => {
-    if (!this.dragging || e.pointerId !== this.dragPointerId) return;
-    this.endPointerDrag();
+  private onPointerCancel = (event: PointerEvent) => {
+    if (this.dragging && event.pointerId === this.dragPointerId) this.endPointerDrag();
   };
 
-  private onWheel = (e: WheelEvent) => {
+  private onWheel = (event: WheelEvent) => {
     if (this.disposed) return;
-    e.preventDefault();
+    event.preventDefault();
     this.clearCameraTarget();
     const forward = new T.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-    this.pos.addScaledVector(forward, -e.deltaY * 0.008);
+    this.pos.addScaledVector(forward, -event.deltaY * 0.008);
     this.clampPos();
   };
 
@@ -944,153 +1057,104 @@ export class ScienceMuseum3D {
   }
 
   private clampPos() {
-    const r = Math.hypot(this.pos.x, this.pos.z);
-    if (r > 13.8) {
-      this.pos.x *= 13.8 / r;
-      this.pos.z *= 13.8 / r;
+    const radius = Math.hypot(this.pos.x, this.pos.z);
+    if (radius > 13.8) {
+      this.pos.x *= 13.8 / radius;
+      this.pos.z *= 13.8 / radius;
     }
-    this.pos.y = 2.35;
+    this.pos.y = Math.max(1.9, Math.min(4.2, this.pos.y));
   }
 
-  teleportZone(zone: "center" | "it" | "chemistry" | "physics" | "tech") {
+  teleportZone(zone: MuseumZone) {
     if (this.disposed) return;
     this.keys.clear();
     this.endPointerDrag();
     this.clearCameraTarget();
     this.onSelect?.(null);
     if (zone === "center") {
-      this.targetPos = new T.Vector3(0, 2.75, 8.8);
-      this.targetYaw = 0;
-      this.targetPitch = -0.15;
+      this.moveTo(new T.Vector3(0, 2.9, 10.6), new T.Vector3(0, 1.45, -1.5));
     } else if (zone === "chemistry") {
-      this.targetPos = new T.Vector3(0, 3.0, 1.6);
-      this.targetYaw = 0;
-      this.targetPitch = -0.14;
+      this.moveTo(new T.Vector3(7.5, 3.0, 7), new T.Vector3(6.8, 1.0, -2));
     } else if (zone === "physics") {
-      this.targetPos = new T.Vector3(-0.6, 3.0, 0);
-      this.targetYaw = Math.PI / 2;
-      this.targetPitch = -0.14;
+      this.moveTo(new T.Vector3(-7, 3.0, 7), new T.Vector3(-5, 1.0, -1));
     } else if (zone === "it") {
-      this.targetPos = new T.Vector3(0.6, 3.0, 0);
-      this.targetYaw = -Math.PI / 2;
-      this.targetPitch = -0.14;
+      this.moveTo(new T.Vector3(-1.5, 3.0, 7), new T.Vector3(-6.2, 1.0, 0.4));
+    } else if (zone === "tech") {
+      this.moveTo(new T.Vector3(0, 3.0, 5), new T.Vector3(-5.3, 1.0, -4.4));
     } else {
-      this.targetPos = new T.Vector3(0, 3.0, -0.3);
-      this.targetYaw = Math.PI;
-      this.targetPitch = -0.14;
+      this.moveTo(new T.Vector3(4.0, 3.1, 1.3), new T.Vector3(5.2, 1.55, -4.7));
     }
   }
 
-  focusByName(name: string) {
-    const ex = MUSEUM_EXHIBITS.find((e) => e.name === name);
-    if (ex) this.focusExhibit(ex);
+  resetView() {
+    this.teleportZone("center");
+    this.selected = MUSEUM_EXHIBITS[0];
+    this.updateSelection();
+    this.onSelect?.(this.selected);
   }
 
-  focusExhibit(ex: MuseumExhibit) {
+  zoomBy(direction: 1 | -1) {
+    if (this.disposed) return;
+    const forward = new T.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    const next = this.pos.clone().addScaledVector(forward, direction * 1.5);
+    const radius = Math.hypot(next.x, next.z);
+    if (radius > 13.8) next.multiplyScalar(13.8 / radius);
+    this.targetPos = next;
+    this.targetYaw = this.yaw;
+    this.targetPitch = this.pitch;
+  }
+
+  focusByName(name: string) {
+    const exhibit = MUSEUM_EXHIBITS.find((item) => item.name === name);
+    if (exhibit) this.focusExhibit(exhibit);
+  }
+
+  focusExhibit(exhibit: MuseumExhibit) {
     if (this.disposed) return;
     this.keys.clear();
     this.endPointerDrag();
     this.clearCameraTarget();
-    const [exX, exZ] = ex.pos;
-    const toCenter = new T.Vector3(-exX, 0, -exZ).normalize();
-    this.targetPos = new T.Vector3(exX + toCenter.x * 3.1, 2.25, exZ + toCenter.z * 3.1);
-    this.targetYaw = Math.atan2(this.targetPos.x - exX, this.targetPos.z - exZ);
-    this.targetPitch = -0.16;
-    this.onSelect?.(ex);
+    const [x, z] = exhibit.pos;
+    const direction = new T.Vector3(-x, 0, 11 - z).normalize();
+    const distance = exhibit.display === "hero" ? 7.4 : (exhibit.radius ?? 0) >= 2 ? 5.4 : 4.5;
+    const position = new T.Vector3(x + direction.x * distance, exhibit.display === "hero" ? 2.8 : 2.55, z + direction.z * distance);
+    this.moveTo(position, new T.Vector3(x, exhibit.name === "geo-graticule" ? 1.75 : 1.1, z));
+    this.selected = exhibit;
+    this.updateSelection();
+    this.onSelect?.(exhibit);
   }
 
   private step(sec: number) {
-    if (this.centerCrystal) {
-      this.centerCrystal.rotation.y = sec * 0.36;
-      this.centerCrystal.rotation.x = Math.sin(sec * 0.5) * 0.16;
-      this.centerCrystal.position.y = 2.25 + Math.sin(sec * 1.2) * 0.14;
-    }
-    if (this.dust) {
-      this.dust.rotation.y = sec * 0.025;
-    }
-    this.centerRings.forEach((r, i) => {
-      r.rotation.z = sec * (0.28 + i * 0.12) * (i % 2 === 0 ? 1 : -1);
-    });
-    this.ticks.forEach((fn) => fn(sec));
+    const dt = this.lastSec ? Math.min(0.05, sec - this.lastSec) : 1 / 60;
+    this.lastSec = sec;
+    const motionSec = this.motionQuery.matches ? 0 : sec;
+    this.ticks.forEach((tick) => tick(motionSec));
 
-    const speed = 0.14;
-    const fwd = new T.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    const speed = 3.1 * dt;
+    const forward = new T.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const right = new T.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     let moved = false;
-    if (this.keys.has("w") || this.keys.has("arrowup")) { this.pos.addScaledVector(fwd, speed); moved = true; }
-    if (this.keys.has("s") || this.keys.has("arrowdown")) { this.pos.addScaledVector(fwd, -speed); moved = true; }
+    if (this.keys.has("w") || this.keys.has("arrowup")) { this.pos.addScaledVector(forward, speed); moved = true; }
+    if (this.keys.has("s") || this.keys.has("arrowdown")) { this.pos.addScaledVector(forward, -speed); moved = true; }
     if (this.keys.has("a") || this.keys.has("arrowleft")) { this.pos.addScaledVector(right, -speed); moved = true; }
     if (this.keys.has("d") || this.keys.has("arrowright")) { this.pos.addScaledVector(right, speed); moved = true; }
     if (moved) {
       this.clearCameraTarget();
       this.clampPos();
     } else if (this.targetPos) {
-      const target = this.targetPos;
-      this.pos.lerp(target, 0.08);
-      const yawDelta =
-        this.targetYaw === null
-          ? null
-          : Math.atan2(
-              Math.sin(this.targetYaw - this.yaw),
-              Math.cos(this.targetYaw - this.yaw),
-            );
+      const ease = this.motionQuery.matches ? 1 : 1 - Math.exp(-7 * dt);
+      this.pos.lerp(this.targetPos, ease);
+      const yawDelta = this.targetYaw === null ? null : Math.atan2(Math.sin(this.targetYaw - this.yaw), Math.cos(this.targetYaw - this.yaw));
       const pitchDelta = this.targetPitch === null ? null : this.targetPitch - this.pitch;
-      if (yawDelta !== null) {
-        const nextYaw = this.yaw + yawDelta * 0.08;
-        this.yaw = Math.atan2(Math.sin(nextYaw), Math.cos(nextYaw));
-      }
-      if (pitchDelta !== null) this.pitch += pitchDelta * 0.08;
-      const settled =
-        this.pos.distanceTo(target) < 0.05 &&
-        (yawDelta === null || Math.abs(yawDelta) < 0.01) &&
-        (pitchDelta === null || Math.abs(pitchDelta) < 0.01);
-      if (settled) this.clearCameraTarget();
+      if (yawDelta !== null) this.yaw = Math.atan2(Math.sin(this.yaw + yawDelta * ease), Math.cos(this.yaw + yawDelta * ease));
+      if (pitchDelta !== null) this.pitch += pitchDelta * ease;
+      if (this.pos.distanceTo(this.targetPos) < 0.035 && (yawDelta === null || Math.abs(yawDelta) < 0.008) && (pitchDelta === null || Math.abs(pitchDelta) < 0.008)) this.clearCameraTarget();
     }
 
     this.camera.position.copy(this.pos);
     this.camera.rotation.order = "YXZ";
     this.camera.rotation.y = this.yaw;
     this.camera.rotation.x = this.pitch;
-  }
-
-  private drawPlaques() {
-    const ctx = this.ctx;
-    if (!ctx) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = this.overlay.width / dpr;
-    const h = this.overlay.height / dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-
-    for (const ex of MUSEUM_EXHIBITS) {
-      const worldPt = this.tempVec.set(ex.pos[0], 2.55, ex.pos[1]);
-      const dist = this.pos.distanceTo(worldPt);
-      if (dist > 16) continue;
-      worldPt.project(this.camera);
-      if (worldPt.z > 1 || worldPt.z < -1) continue;
-      const sx = (worldPt.x * 0.5 + 0.5) * w;
-      const sy = (-worldPt.y * 0.5 + 0.5) * h;
-      if (sx < 30 || sx > w - 30 || sy < 30 || sy > h - 30) continue;
-
-      const alpha = Math.max(0.28, Math.min(1, 1 - (dist - 5) / 12));
-      ctx.globalAlpha = alpha;
-      ctx.font = '700 12px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
-      const tw = ctx.measureText(ex.title).width + 20;
-      const bh = 26;
-      ctx.beginPath();
-      ctx.roundRect(sx - tw / 2, sy - bh / 2, tw, bh, 999);
-      ctx.fillStyle = "rgba(6, 11, 22, 0.82)";
-      ctx.fill();
-      ctx.strokeStyle = SUBJECT_CSS[ex.subject];
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = "#f8fafc";
-      ctx.fillText(ex.title, sx, sy);
-    }
-    ctx.globalAlpha = 1;
   }
 
   dispose() {
@@ -1108,28 +1172,24 @@ export class ScienceMuseum3D {
     window.removeEventListener("keyup", this.onKeyUp);
     window.removeEventListener("blur", this.onWindowBlur);
     document.removeEventListener("visibilitychange", this.onVisibilityChange);
+    this.motionQuery.removeEventListener("change", this.onMotionChange);
     this.keys.clear();
-    this.dragging = false;
-    this.dragPointerId = null;
-    this.scene.traverse((obj) => {
-      const drawable = obj as T.Mesh & { isPoints?: boolean };
-      if (drawable.isMesh || drawable.isPoints) {
-        drawable.geometry?.dispose();
-        const mat = drawable.material;
-        if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
-        else mat?.dispose();
-      }
+    this.scene.traverse((object) => {
+      const drawable = object as T.Mesh & { isPoints?: boolean };
+      if (!drawable.isMesh && !drawable.isPoints) return;
+      drawable.geometry?.dispose();
+      const material = drawable.material;
+      if (Array.isArray(material)) material.forEach((item) => item.dispose());
+      else material?.dispose();
     });
     this.envRT?.dispose();
     this.pmrem?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     dom.remove();
-    this.overlay.remove();
-    this.ctx = null;
     this.ticks.length = 0;
     this.pickables.length = 0;
-    this.centerRings.length = 0;
+    this.trims.clear();
     this.onSelect = undefined;
   }
 }

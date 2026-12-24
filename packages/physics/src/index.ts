@@ -6,12 +6,16 @@ export { PhysicsCircuitPanel, registerPhysicsCircuit } from "./circuit-panel.ts"
 export { PhysicsOpticsPanel, registerPhysicsOptics } from "./optics-panel.ts";
 export { PhysicsLeverPanel, registerPhysicsLever } from "./lever-panel.ts";
 export { PhysicsBuoyancyPanel, registerPhysicsBuoyancy } from "./buoyancy-panel.ts";
+export { PhysicsWavePanel, registerPhysicsWave } from "./wave-panel.ts";
+export { PhysicsForcesPanel, registerPhysicsForces } from "./forces-panel.ts";
 
 import { registerPhysicsKinematics } from "./kinematics-panel.ts";
 import { registerPhysicsCircuit } from "./circuit-panel.ts";
 import { registerPhysicsOptics } from "./optics-panel.ts";
 import { registerPhysicsLever } from "./lever-panel.ts";
 import { registerPhysicsBuoyancy } from "./buoyancy-panel.ts";
+import { registerPhysicsWave } from "./wave-panel.ts";
+import { registerPhysicsForces } from "./forces-panel.ts";
 
 export function registerPhysics() {
   registerPhysicsKinematics();
@@ -19,4 +23,6 @@ export function registerPhysics() {
   registerPhysicsOptics();
   registerPhysicsLever();
   registerPhysicsBuoyancy();
+  registerPhysicsWave();
+  registerPhysicsForces();
 }

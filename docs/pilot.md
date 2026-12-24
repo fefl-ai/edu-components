@@ -271,3 +271,19 @@ document.body.append(el)
 ## CH03 器材定向拖动
 
 [化学三项器材操作](chemistry-plan.md)支持方向提示、烧瓶在盘与离盘切换、导管深度调整、玻璃棒和杯口靠合。tests/chem-drag.mjs 使用浏览器鼠标拖动校验进度保持、参数变化和反向恢复。视角与模型状态分开管理。
+
+## HF15 递归调用追踪 (`edu-recursion`)
+
+工作区候选，入口 `#recursion`，子路径 `@cleverfengliang/it/recursion` 与 `registerRecursion()`。输入 `{ algorithm: "factorial" | "fibonacci", n: 0–7 }`，递归树、调用栈、受限伪代码与返回轨迹同步。反例为 `0! = 1`、`fib(4) = 3` 但调用 9 次；不执行任意用户代码。发布状态与接入边界见 edu-it Skill 工作区段。
+
+## HF15 机械波与叠加 (`edu-phy-wave`)
+
+工作区候选，入口 `#phy-wave`，子路径 `@cleverfengliang/physics/wave` 与 `registerPhysicsWave()`。纯 2D 空间波形与观察点振动图联动，可调振幅、波长、频率、时间、相位差与双波叠加。固定观察点 x=1 m，反例为质点不随波迁移、同相振幅加倍、反相相消。
+
+## HF15 斜面摩擦与临界角 (`edu-phy-forces`)
+
+工作区候选，入口 `#phy-forces`，子路径 `@cleverfengliang/physics/forces` 与 `registerPhysicsForces()`。3D/2D 展示斜面、物块和力矢量。静止时摩擦按下滑分量取值，超过 `atan(μs)` 后使用 `μkN`；要求 `μk ≤ μs`，g=9.8 N/kg，不模拟其他外力或非准静态初始条件。
+
+## HF15 昼夜长短与季节变化 (`edu-geo-seasons`)
+
+工作区候选，入口 `#geo-seasons`，子路径 `@cleverfengliang/geography/seasons` 与 `registerGeographySeasons()`。3D/2D 联动公转、固定方向地轴、受光、太阳高度与昼长。真实地轴与直立对照证明季节来自倾斜而非日地距离；太阳赤纬为正弦教学近似，不替代星历表。
