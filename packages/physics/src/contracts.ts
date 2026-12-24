@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { describeIssue, kindError, type EduError } from "./core-errors.ts";
 import { LEVER_LIMITS } from "./lever.ts";
+import { BUOYANCY_LIMITS } from "./buoyancy.ts";
 
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();
@@ -59,6 +60,26 @@ export const schemas = {
       leftArm: finiteNumber.min(LEVER_LIMITS.arm.min).max(LEVER_LIMITS.arm.max),
       rightForce: finiteNumber.min(LEVER_LIMITS.force.min).max(LEVER_LIMITS.force.max),
       rightArm: finiteNumber.min(LEVER_LIMITS.arm.min).max(LEVER_LIMITS.arm.max),
+    }),
+  ),
+  "edu-phy-buoyancy": envelope(
+    "edu-phy-buoyancy",
+    z.strictObject({
+      areaCm2: finiteNumber
+        .min(BUOYANCY_LIMITS.areaCm2.min)
+        .max(BUOYANCY_LIMITS.areaCm2.max),
+      heightCm: finiteNumber
+        .min(BUOYANCY_LIMITS.heightCm.min)
+        .max(BUOYANCY_LIMITS.heightCm.max),
+      objectDensityGcm3: finiteNumber
+        .min(BUOYANCY_LIMITS.objectDensityGcm3.min)
+        .max(BUOYANCY_LIMITS.objectDensityGcm3.max),
+      liquidDensityGcm3: finiteNumber
+        .min(BUOYANCY_LIMITS.liquidDensityGcm3.min)
+        .max(BUOYANCY_LIMITS.liquidDensityGcm3.max),
+      immersionDepthCm: finiteNumber
+        .min(BUOYANCY_LIMITS.immersionDepthCm.min)
+        .max(BUOYANCY_LIMITS.immersionDepthCm.max),
     }),
   ),
 };

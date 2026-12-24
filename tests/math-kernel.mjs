@@ -405,3 +405,250 @@ test("MTH12 分数条输入校验：非法分母、分子越界与未知字段�
   assert.equal(badExtra?.code, "SCHEMA");
   assert.equal(badExtra?.path, "data.left.extra");
 });
+
+const transformFixture = {
+  vertices: [
+    { x: 2, y: 2 },
+    { x: 5, y: 2 },
+    { x: 5, y: 4 },
+    { x: 3, y: 4 },
+    { x: 3, y: 6 },
+    { x: 2, y: 6 },
+  ],
+  rotationCenter: { x: 6, y: 5 },
+  angle: 90,
+  direction: "counterclockwise",
+  translation: { dx: 1, dy: 0 },
+};
+
+const transformEnvelope = {
+  version: 1,
+  id: "transform-1",
+  kind: "edu-math-transform",
+  config: { mode: "interactive" },
+  data: transformFixture,
+};
+
+test("HF13 方格变换反例：同图同角换旋转中心，旋转像顶点不同", async () => {
+  const { evaluateTransform } = await import(
+    "../packages/math/src/kernels.ts"
+  );
+  const centerA = evaluateTransform(transformFixture);
+  const centerB = evaluateTransform({
+    ...transformFixture,
+    rotationCenter: { x: 5, y: 5 },
+  });
+
+  assert.deepEqual(centerA.rotatedVertices, [
+    { x: 9, y: 1 },
+    { x: 9, y: 4 },
+    { x: 7, y: 4 },
+    { x: 7, y: 2 },
+    { x: 5, y: 2 },
+    { x: 5, y: 1 },
+  ]);
+  assert.notDeepEqual(centerA.rotatedVertices, centerB.rotatedVertices);
+  assert.equal(centerA.correspondenceComplete, true);
+  assert.equal(centerB.correspondenceComplete, true);
+});
+
+test("HF13 方格变换面积：旋转与平移后鞋带面积严格不变且映射完整", async () => {
+  const { evaluateTransform, polygonArea } = await import(
+    "../packages/math/src/kernels.ts"
+  );
+  const res = evaluateTransform(transformFixture);
+
+  assert.equal(polygonArea(transformFixture.vertices), 8);
+  assert.equal(res.areas.before, 8);
+  assert.equal(res.areas.rotated, 8);
+  assert.equal(res.areas.after, 8);
+  assert.equal(res.areas.preserved, true);
+  assert.equal(res.correspondenceComplete, true);
+  assert.equal(res.correspondences.length, transformFixture.vertices.length);
+  assert.deepEqual(
+    res.correspondences.map((item) => item.label),
+    ["A", "B", "C", "D", "E", "F"],
+  );
+  assert.deepEqual(
+    res.correspondences.map((item) => item.index),
+    [0, 1, 2, 3, 4, 5],
+  );
+  for (const [index, item] of res.correspondences.entries()) {
+    assert.deepEqual(item.original, transformFixture.vertices[index]);
+    assert.deepEqual(item.rotated, res.rotatedVertices[index]);
+    assert.deepEqual(item.image, {
+      x: item.rotated.x + transformFixture.translation.dx,
+      y: item.rotated.y + transformFixture.translation.dy,
+    });
+    assert.deepEqual(item.image, res.imageVertices[index]);
+  }
+});
+
+test("HF13 方格变换格点：90 度倍数旋转保持整数坐标，越界返回结构化诊断", async () => {
+  const { evaluateTransform, rotateGridPoint } = await import(
+    "../packages/math/src/kernels.ts"
+  );
+  const center = { x: 5, y: 5 };
+  const point = { x: 8, y: 6 };
+  const rotations = [
+    rotateGridPoint(point, center, 90, "counterclockwise"),
+    rotateGridPoint(point, center, 180, "counterclockwise"),
+    rotateGridPoint(point, center, 270, "counterclockwise"),
+    rotateGridPoint(point, center, 90, "clockwise"),
+    rotateGridPoint(point, center, 270, "clockwise"),
+  ];
+  assert.deepEqual(rotations[0], { x: 4, y: 8 });
+  assert.deepEqual(rotations[1], { x: 2, y: 4 });
+  assert.deepEqual(rotations[2], { x: 6, y: 2 });
+  assert.deepEqual(rotations[3], { x: 6, y: 2 });
+  assert.deepEqual(rotations[4], { x: 4, y: 8 });
+  for (const current of rotations) {
+    assert.equal(Number.isInteger(current.x), true);
+    assert.equal(Number.isInteger(current.y), true);
+  }
+
+  const valid = evaluateTransform(transformFixture);
+  assert.equal(valid.bounds.inBounds, true);
+  assert.deepEqual(valid.bounds.outOfBounds, []);
+
+  const outside = evaluateTransform({
+    ...transformFixture,
+    translation: { dx: 3, dy: 0 },
+  });
+  assert.equal(outside.bounds.rotatedInBounds, true);
+  assert.equal(outside.bounds.imageInBounds, false);
+  assert.equal(outside.bounds.inBounds, false);
+  assert.ok(outside.bounds.outOfBounds.length > 0);
+  assert.ok(
+    outside.bounds.outOfBounds.every(
+      (item) => item.stage === "image" && item.point.x > 11,
+    ),
+  );
+
+  const rotatedOutside = evaluateTransform({
+    ...transformFixture,
+    rotationCenter: { x: 10, y: 10 },
+  });
+  assert.equal(rotatedOutside.bounds.rotatedInBounds, false);
+  assert.ok(
+    rotatedOutside.bounds.outOfBounds.some((item) => item.stage === "rotated"),
+  );
+});
+
+test("HF13 方格变换严格契约：合法信封通过，未知字段、非法角度、越界与帧越界拒收", async () => {
+  assert.equal(
+    validateMathInput(transformEnvelope, "edu-math-transform"),
+    null,
+  );
+  assert.equal(
+    validateMathInput(
+      {
+        ...transformEnvelope,
+        state: {
+          mode: "demo",
+          frame: 2,
+          params: transformFixture,
+        },
+      },
+      "edu-math-transform",
+    ),
+    null,
+  );
+
+  const badExtra = validateMathInput(
+    {
+      ...transformEnvelope,
+      data: {
+        ...transformFixture,
+        translation: { dx: 1, dy: 0, dz: 2 },
+      },
+    },
+    "edu-math-transform",
+  );
+  assert.equal(badExtra?.code, "SCHEMA");
+  assert.equal(badExtra?.path, "data.translation.dz");
+  assert.deepEqual(badExtra?.expected, { additionalProperties: false });
+  assert.ok(badExtra?.hint);
+
+  const badAngle = validateMathInput(
+    {
+      ...transformEnvelope,
+      data: { ...transformFixture, angle: 135 },
+    },
+    "edu-math-transform",
+  );
+  assert.equal(badAngle?.code, "SCHEMA");
+  assert.equal(badAngle?.path, "data.angle");
+  assert.deepEqual(badAngle?.expected, { step: 90 });
+  assert.equal(badAngle?.received, 135);
+  assert.ok(badAngle?.hint);
+
+  const badBounds = validateMathInput(
+    {
+      ...transformEnvelope,
+      data: {
+        ...transformFixture,
+        translation: { dx: 3, dy: 0 },
+      },
+    },
+    "edu-math-transform",
+  );
+  assert.equal(badBounds?.code, "SCHEMA");
+  assert.equal(badBounds?.path, "data.translation");
+  assert.ok(badBounds?.message);
+  assert.ok(badBounds?.hint);
+
+  const badFrame = validateMathInput(
+    {
+      ...transformEnvelope,
+      state: {
+        mode: "demo",
+        frame: 3,
+        params: transformFixture,
+      },
+    },
+    "edu-math-transform",
+  );
+  assert.equal(badFrame?.code, "SCHEMA");
+  assert.equal(badFrame?.path, "state.frame");
+  assert.deepEqual(badFrame?.expected, { max: 2, inclusive: true });
+});
+
+test("HF13 方格变换多边形：重复顶点、自交与退化图形被内核拒绝", async () => {
+  const { evaluateTransform, isSimplePolygon } = await import(
+    "../packages/math/src/kernels.ts"
+  );
+  const bowTie = [
+    { x: 2, y: 2 },
+    { x: 5, y: 5 },
+    { x: 5, y: 2 },
+    { x: 2, y: 5 },
+  ];
+  const duplicate = [
+    { x: 2, y: 2 },
+    { x: 2, y: 2 },
+    { x: 5, y: 2 },
+    { x: 3, y: 5 },
+  ];
+  const collinear = [
+    { x: 2, y: 2 },
+    { x: 4, y: 4 },
+    { x: 6, y: 6 },
+  ];
+
+  assert.equal(isSimplePolygon(bowTie), false);
+  assert.equal(isSimplePolygon(duplicate), false);
+  assert.equal(isSimplePolygon(collinear), false);
+  assert.throws(
+    () => evaluateTransform({ ...transformFixture, vertices: bowTie }),
+    RangeError,
+  );
+  assert.throws(
+    () => evaluateTransform({ ...transformFixture, vertices: duplicate }),
+    RangeError,
+  );
+  assert.throws(
+    () => evaluateTransform({ ...transformFixture, vertices: collinear }),
+    RangeError,
+  );
+});

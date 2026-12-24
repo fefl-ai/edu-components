@@ -1,0 +1,227 @@
+{
+  "manifestVersion": 1,
+  "package": "@cleverfengliang/science",
+  "version": "0.1.0",
+  "components": [
+    {
+      "tag": "edu-sci-heat",
+      "example": {
+        "version": 1,
+        "id": "edu-sci-heat-example",
+        "kind": "edu-sci-heat",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "materials": [
+            "copper",
+            "aluminum",
+            "wood"
+          ],
+          "initialTemperatureC": 20,
+          "environmentTemperatureC": 80,
+          "durationMin": 30,
+          "timeMin": 6
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-sci-heat"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "materials": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "copper",
+                      "aluminum",
+                      "glass",
+                      "wood"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "copper",
+                      "aluminum",
+                      "glass",
+                      "wood"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "enum": [
+                      "copper",
+                      "aluminum",
+                      "glass",
+                      "wood"
+                    ]
+                  }
+                ],
+                "items": false,
+                "minItems": 3,
+                "maxItems": 3
+              },
+              "initialTemperatureC": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 40
+              },
+              "environmentTemperatureC": {
+                "type": "number",
+                "minimum": 40,
+                "maximum": 100
+              },
+              "durationMin": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 30
+              },
+              "timeMin": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 30
+              }
+            },
+            "required": [
+              "materials",
+              "initialTemperatureC",
+              "environmentTemperatureC",
+              "durationMin",
+              "timeMin"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "materials": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "copper",
+                          "aluminum",
+                          "glass",
+                          "wood"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "copper",
+                          "aluminum",
+                          "glass",
+                          "wood"
+                        ]
+                      },
+                      {
+                        "type": "string",
+                        "enum": [
+                          "copper",
+                          "aluminum",
+                          "glass",
+                          "wood"
+                        ]
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                  },
+                  "initialTemperatureC": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 40
+                  },
+                  "environmentTemperatureC": {
+                    "type": "number",
+                    "minimum": 40,
+                    "maximum": 100
+                  },
+                  "durationMin": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30
+                  },
+                  "timeMin": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 30
+                  }
+                },
+                "required": [
+                  "materials",
+                  "initialTemperatureC",
+                  "environmentTemperatureC",
+                  "durationMin",
+                  "timeMin"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

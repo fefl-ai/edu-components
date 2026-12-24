@@ -4,6 +4,19 @@ import {
   FRACTION_DENOMINATOR_MAX,
   FRACTION_DENOMINATOR_MIN,
 } from "./fraction.ts";
+import {
+  evaluateTransform,
+  isSimplePolygon,
+  TRANSFORM_DEMO_FRAME_MAX,
+  TRANSFORM_GRID_MAX,
+  TRANSFORM_GRID_MIN,
+  TRANSFORM_TRANSLATION_MAX,
+  TRANSFORM_TRANSLATION_MIN,
+  TRANSFORM_VERTEX_MAX,
+  TRANSFORM_VERTEX_MIN,
+  type TransformAngle,
+  type TransformParams,
+} from "./transform.ts";
 
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();
@@ -56,6 +69,72 @@ const fractionData = z.strictObject({
   right: fractionPart,
 });
 
+const transformPoint = z.strictObject({
+  x: z.int().min(TRANSFORM_GRID_MIN).max(TRANSFORM_GRID_MAX),
+  y: z.int().min(TRANSFORM_GRID_MIN).max(TRANSFORM_GRID_MAX),
+});
+
+const transformData = z
+  .strictObject({
+    vertices: z
+      .array(transformPoint)
+      .min(TRANSFORM_VERTEX_MIN)
+      .max(TRANSFORM_VERTEX_MAX),
+    rotationCenter: transformPoint,
+    angle: z.int().min(90).max(270).multipleOf(90),
+    direction: z.enum(["counterclockwise", "clockwise"]),
+    translation: z.strictObject({
+      dx: z.int().min(TRANSFORM_TRANSLATION_MIN).max(TRANSFORM_TRANSLATION_MAX),
+      dy: z.int().min(TRANSFORM_TRANSLATION_MIN).max(TRANSFORM_TRANSLATION_MAX),
+    }),
+  })
+  .superRefine((value, ctx) => {
+    if (!isSimplePolygon(value.vertices)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["vertices"],
+        message: "须按边界顺序组成面积大于 0 的简单多边形",
+      });
+      return;
+    }
+    let evaluation;
+    try {
+      evaluation = evaluateTransform({
+        ...value,
+        angle: value.angle as TransformAngle,
+      } satisfies TransformParams);
+    } catch {
+      return;
+    }
+    const first = evaluation.bounds.outOfBounds[0];
+    if (!first) return;
+    const path = first.stage === "rotated" ? ["rotationCenter"] : ["translation"];
+    const label = String.fromCharCode(65 + first.vertexIndex);
+    ctx.addIssue({
+      code: "custom",
+      path,
+      message:
+        first.stage === "rotated"
+          ? `旋转后顶点 ${label} 超出 ${TRANSFORM_GRID_MIN}–${TRANSFORM_GRID_MAX} 格点范围，落在 (${first.point.x}, ${first.point.y})`
+          : `平移后顶点 ${label} 超出 ${TRANSFORM_GRID_MIN}–${TRANSFORM_GRID_MAX} 格点范围，落在 (${first.point.x}, ${first.point.y})`,
+    });
+  });
+
+const transformEnvelope = z.strictObject({
+  version: z.literal(1),
+  id: z.string().regex(/\S/),
+  kind: z.literal("edu-math-transform"),
+  config: z.strictObject({ mode: modes.optional() }),
+  data: transformData,
+  state: z
+    .strictObject({
+      mode: modes,
+      params: transformData,
+      frame: z.int().min(0).max(TRANSFORM_DEMO_FRAME_MAX),
+    })
+    .optional(),
+});
+
 export const schemas = {
   "edu-math-sampling": envelope(
     "edu-math-sampling",
@@ -86,6 +165,7 @@ export const schemas = {
     }),
   ),
   "edu-math-fraction": envelope("edu-math-fraction", fractionData),
+  "edu-math-transform": transformEnvelope,
 };
 
 export type MathKind = keyof typeof schemas;

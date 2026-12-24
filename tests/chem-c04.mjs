@@ -379,3 +379,48 @@ test("C04 反例：防风罩和反应瓶轮廓在深色背景上仍需连续可�
   assert.ok(frontEdge.material.opacity >= 0.3);
   assert.ok(shoulder.material.opacity >= 0.18);
 });
+
+test("C04 重复零件合批后刻度盘、指针、吊架和状态灯仍可辨认", () => {
+  const root = new THREE.Group();
+  const update = buildMassConservation(root, () => {});
+  update(params(), 0.65, evaluate({}, 0.65).values);
+
+  for (const name of [
+    "mass-window-dial",
+    "mass-balance-pointer",
+    "mass-pan-left-hanger",
+    "mass-pan-right-hanger",
+    "mass-safety-indicator",
+    "mass-beam",
+    "mass-guard-glass",
+  ]) {
+    assert.ok(root.getObjectByName(name), `missing ${name}`);
+  }
+  for (const name of [
+    "mass-foot-instances",
+    "mass-scale-tick-instances",
+    "mass-pan-left-rivet-instances",
+    "mass-pan-right-rivet-instances",
+    "mass-bubble-instances",
+    "mass-escape-instances",
+    "mass-glass-edge-v-instances",
+    "mass-guard-cap-instances",
+    "mass-guard-hinge-instances",
+  ]) {
+    const batch = root.getObjectByName(name);
+    assert.ok(batch instanceof THREE.InstancedMesh, `${name} 未合批`);
+    assert.ok(batch.instanceMatrix.count >= 2, `${name} 实例数不足`);
+  }
+
+  let visibleDrawables = 0;
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    if (object instanceof THREE.InstancedMesh && object.count === 0) return;
+    let visible = true;
+    for (let current = object; current; current = current.parent) {
+      visible &&= current.visible;
+    }
+    if (visible) visibleDrawables++;
+  });
+  assert.ok(visibleDrawables <= 150, `C04 可见绘制单元 ${visibleDrawables}`);
+});

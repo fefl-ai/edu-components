@@ -26,5 +26,18 @@
     "kind": "edu-phy-lever",
     "config": { "mode": "interactive" },
     "data": { "leftForce": 4, "leftArm": 0.8, "rightForce": 2, "rightArm": 1.6 }
+  },
+  "edu-phy-buoyancy": {
+    "version": 1,
+    "id": "edu-phy-buoyancy-example",
+    "kind": "edu-phy-buoyancy",
+    "config": { "mode": "interactive" },
+    "data": {
+      "areaCm2": 20,
+      "heightCm": 10,
+      "objectDensityGcm3": 2.5,
+      "liquidDensityGcm3": 1,
+      "immersionDepthCm": 5
+    }
   }
 }

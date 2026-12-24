@@ -442,3 +442,56 @@ test("C05 反例：导管、水槽与集气瓶需保留通透材质和亮边轮�
   assert.ok(water.material.transparent && water.material.opacity <= 0.42);
   assert.ok(meniscus.visible);
 });
+
+test("C05 重复药剂与支撑件合批后滴加漏斗、旋塞、导管和状态灯仍可辨认", () => {
+  const root = new THREE.Group();
+  const update = buildGasPreparation(root, () => {});
+  const p = params();
+  update(p, 0.65, evaluate(p, 0.65).values);
+
+  for (const name of [
+    "dropping-funnel",
+    "dropping-funnel-bulb",
+    "dropping-funnel-stopcock",
+    "stopper-port-funnel",
+    "stopper-port-outlet",
+    "delivery-tube",
+    "delivery-tube-core",
+    "gas-jar-glass",
+    "gas-jar-mouth",
+    "method-status-indicator",
+    "seal-gap-ring",
+    "flask-meniscus",
+    "trough-bottom",
+    "trough-corner-post-0",
+  ]) {
+    assert.ok(root.getObjectByName(name), `missing ${name}`);
+  }
+  for (const [name, minimum] of [
+    ["dark-reagent-instances", 34],
+    ["marble-reagent-instances", 28],
+    ["base-foot", 4],
+    ["graphite-post", 2],
+    ["brass-post-foot", 2],
+    ["post-cap", 2],
+    ["flask-coaster-clips", 4],
+    ["trough-corner-post-instances", 3],
+    ["trough-meniscus-edges", 4],
+  ]) {
+    const batch = root.getObjectByName(name);
+    assert.ok(batch instanceof THREE.InstancedMesh, `${name} 未合批`);
+    assert.ok(batch.instanceMatrix.count >= minimum, `${name} 实例数不足`);
+  }
+
+  let visibleDrawables = 0;
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    if (object instanceof THREE.InstancedMesh && object.count === 0) return;
+    let visible = true;
+    for (let current = object; current; current = current.parent) {
+      visible &&= current.visible;
+    }
+    if (visible) visibleDrawables++;
+  });
+  assert.ok(visibleDrawables <= 150, `C05 可见绘制单元 ${visibleDrawables}`);
+});

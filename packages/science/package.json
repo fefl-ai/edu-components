@@ -1,0 +1,18 @@
+{
+  "name": "@cleverfengliang/science",
+  "version": "0.1.0",
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./heat": "./src/heat-panel.ts",
+    "./kernels": "./src/kernels.ts",
+    "./contracts": "./src/contracts.ts"
+  },
+  "dependencies": {
+    "lit": "^3.3.1",
+    "zod": "^4.6.7"
+  }
+}

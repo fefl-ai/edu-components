@@ -11,6 +11,7 @@
     "./circuit": "./src/circuit-panel.ts",
     "./optics": "./src/optics-panel.ts",
     "./lever": "./src/lever-panel.ts",
+    "./buoyancy": "./src/buoyancy-panel.ts",
     "./kernels": "./src/kernels.ts",
     "./contracts": "./src/contracts.ts"
   },

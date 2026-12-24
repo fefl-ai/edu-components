@@ -1,0 +1,15 @@
+{
+  "edu-sci-heat": {
+    "version": 1,
+    "id": "edu-sci-heat-example",
+    "kind": "edu-sci-heat",
+    "config": { "mode": "interactive" },
+    "data": {
+      "materials": ["copper", "aluminum", "wood"],
+      "initialTemperatureC": 20,
+      "environmentTemperatureC": 80,
+      "durationMin": 30,
+      "timeMin": 6
+    }
+  }
+}

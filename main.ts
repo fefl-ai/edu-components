@@ -3,9 +3,11 @@ import {experiments,registerChemistry} from "./packages/chemistry/src/index";
 import { register2D } from "./packages/it/src/index";
 import mathExamples from "./packages/math/examples.json";
 import physicsExamples from "./packages/physics/examples.json";
+import scienceExamples from "./packages/science/examples.json";
 import { registerMath } from "./packages/math/src/index";
 import { registerTech } from "./packages/tech/src/index";
 import { registerPhysics } from "./packages/physics/src/index";
+import { registerScience } from "./packages/science/src/index";
 import {
   DEFAULT_LINKED_RECORDS,
   DEFAULT_CLUSTER_POINTS,
@@ -25,6 +27,7 @@ register2D();
 registerMath();
 registerTech();
 registerPhysics();
+registerScience();
 registerChemistry();
 const entries = [
   [
@@ -315,6 +318,30 @@ const entries = [
     "#e6fcf5",
     "#099268",
   ],
+  [
+    "math-transform",
+    "方格变换与对应顶点",
+    "选择旋转中心与平移向量，追踪对应顶点，验证面积不变。",
+    "先绕 (6,5) 逆时针旋转 90°，再把中心换成 (5,5) 比较像顶点。面积始终不变。",
+    "#e6fcf5",
+    "#099268",
+  ],
+  [
+    "phy-buoyancy",
+    "浮力与阿基米德原理",
+    "改变浸入深度与液体密度，同标尺对比重力与浮力。",
+    "把物体完全浸没后继续下放，浮力条不再增长。再换成盐水看浮力如何变化。",
+    "#e7f5ff",
+    "#1864ab",
+  ],
+  [
+    "sci-heat",
+    "热传递与热平衡",
+    "对比不同材料在同一热水中的升温曲线与最终温度。",
+    "先预测谁升温快、谁最终温度高，再播放到 30 分钟看三块是否同温。",
+    "#fff4e6",
+    "#d9480f",
+  ],
   ...Object.entries(experiments).map(([name,e])=>[name,e.title,e.question,"拖动器材调节参数，拖动背景旋转视角。"+e.question,"#dff7f5","#0c807c"]),
 ].map(([name, title, desc, hint, bg, color], i) => ({
   name,
@@ -331,7 +358,9 @@ const entries = [
       ? "tech"
       : name.startsWith("phy-")
         ? "physics"
-        : "it",
+        : name.startsWith("sci-")
+          ? "science"
+          : "it",
 }));
 const RETAINED_3D_NAMES = [
   
@@ -357,6 +386,7 @@ const SUBJECT_NAMES: Record<string, string> = {
   chemistry:"化学",
   physics: "物理",
   tech: "通用技术",
+  science: "科学",
 };
 const has3D = (name: string) => RETAINED_3D.has(name);
 
@@ -532,6 +562,9 @@ const GRADE_MAP: Record<string, string[]> = {
   playback: ["primary", "junior", "senior"],
   "math-fraction": ["primary", "junior"],
   "phy-lever": ["junior"],
+  "math-transform": ["primary", "junior"],
+  "phy-buoyancy": ["junior"],
+  "sci-heat": ["primary"],
   "math-sampling": ["junior", "senior"],
   "math-simpson": ["senior"],
   "math-function": ["junior", "senior"],
@@ -686,7 +719,13 @@ async function route() {
     ? { path: "/fraction", register: "registerMathFraction", example: mathExamples["edu-math-fraction"] }
     : it.name === "phy-lever"
       ? { path: "/lever", register: "registerPhysicsLever", example: physicsExamples["edu-phy-lever"] }
-      : undefined;
+      : it.name === "math-transform"
+        ? { path: "/transform", register: "registerMathTransform", example: mathExamples["edu-math-transform"] }
+        : it.name === "phy-buoyancy"
+          ? { path: "/buoyancy", register: "registerPhysicsBuoyancy", example: physicsExamples["edu-phy-buoyancy"] }
+          : it.name === "sci-heat"
+            ? { path: "/heat", register: "registerScienceHeat", example: scienceExamples["edu-sci-heat"] }
+            : undefined;
   const [path, register] = local ? [local.path, local.register] : it.subject==="chemistry"?["","registerChemistry"]:isSorter3D
     ? ["/sorter", "register3D"]
     : it.name === "parameter"
@@ -755,7 +794,9 @@ async function route() {
         ? "@cleverfengliang/tech"
         : it.subject === "physics"
           ? "@cleverfengliang/physics"
-          : "@cleverfengliang/it";
+          : it.subject === "science"
+            ? "@cleverfengliang/science"
+            : "@cleverfengliang/it";
   const input = {
     version: 1,
     id: it.name,

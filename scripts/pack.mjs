@@ -20,6 +20,7 @@ const validators = {
   math: "validateMathInput",
   physics: "validatePhysicsInput",
   tech: "validateTechInput",
+  science: "validateScienceInput",
 };
 const pkgDir = resolve("packages", name);
 const pkg = JSON.parse(readFileSync(resolve(pkgDir, "package.json"), "utf8"));

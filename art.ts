@@ -226,6 +226,30 @@ export function art(id: string) {
     drawing = line("M28 58H252M140 58l-20 44h40Z") +
       seq(11, i => dot(40 + 20 * i, 58, 3)) +
       line("M60 58v16M180 58v16") + rect(42, 74, 36, 26, "1N") + rect(162, 74, 36, 42, "2N");
+  if (id === "math-transform")
+    drawing =
+      seq(5, i => line(`M${40 + i * 45} 20V120`).replace('stroke-width="2.3"', 'stroke-width="1" opacity=".3"')) +
+      seq(5, i => line(`M40 ${20 + i * 25}H220`).replace('stroke-width="2.3"', 'stroke-width="1" opacity=".3"')) +
+      `<path d="M58 96h54v-24h-27v-24h-27Z" fill="currentColor" opacity=".28"/>` +
+      `<path d="M148 42h54v24h-27v24h-27Z" fill="currentColor"/>` +
+      line("M58 96L148 42").replace("currentColor", "#f59e0b") +
+      dot(130, 78, 4);
+  if (id === "phy-buoyancy")
+    drawing =
+      `<rect x="60" y="52" width="160" height="68" fill="currentColor" opacity=".16"/>` +
+      line("M60 52H220") +
+      line("M140 16v24") +
+      `<rect x="118" y="40" width="44" height="52" rx="4" fill="currentColor"/>` +
+      line("M60 120H220") +
+      rect(176, 66, 40, 22, "F浮") + rect(176, 92, 40, 22, "G");
+  if (id === "sci-heat")
+    drawing =
+      line("M36 112H244M36 112V24").replace('stroke-width="2.3"', 'stroke-width="1.4" opacity=".4"') +
+      line("M36 40H244").replace("currentColor", "#f59e0b").replace('stroke-width="2.3"', 'stroke-width="1.4" stroke-dasharray="6 4"') +
+      `<path d="M36 108Q90 44 244 42" fill="none" stroke="currentColor" stroke-width="3"/>` +
+      `<path d="M36 108Q120 60 244 46" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".62"/>` +
+      `<path d="M36 108Q160 78 244 52" fill="none" stroke="currentColor" stroke-width="2" opacity=".38"/>` +
+      dot(244, 42, 4);
   if (id === "math-sampling")
     drawing =
       line("M32 68H248").replace('stroke-width="2.3"', 'stroke-width="1.5" stroke-dasharray="5 4"') +

@@ -266,6 +266,7 @@
       .card .art img { width:100%; height:100%; object-fit:cover; display:block; }
       .card[data-subject="physics"] { --card-c: #f59e0b; }
       .card[data-subject="tech"] { --card-c: #34d399; }
+      .card[data-subject="science"] { --card-c: #fb7185; }
       .card:hover {
         border-color: color-mix(in srgb, var(--card-c) 72%, transparent);
         box-shadow:
@@ -1008,6 +1009,7 @@
             <button data-subject="tech">通用技术</button>
             <button data-subject="physics">物理</button>
             <button data-subject="chemistry">化学</button>
+            <button data-subject="science">科学</button>
           </div>
           <div class="filters">
             <button aria-pressed="true">全部</button><button>学科组件</button
@@ -1105,7 +1107,7 @@
         已在 npm 正式发布 <code>@cleverfengliang/it@0.1.0</code>，所有 2D 组件无 Three.js 依赖，3D 智能分拣按需引入 <code>three@0.180.0</code>。
       </p>
       <p>
-        本展示站仅用于快速浏览与效果预览；现已覆盖信息科技（<code>@cleverfengliang/it</code>）、数学（<code>@cleverfengliang/math</code> 本地候选）、通用技术（<code>@cleverfengliang/tech</code> 本地候选）、化学（本地原型）与物理（<code>@cleverfengliang/physics</code> 本地候选），教师备课与项目集成推荐通过宿主 AI 加载对应 Skill（<code>edu-it</code> / <code>edu-math</code> / <code>edu-tech</code> / <code>edu-physics</code>）自动选件并接入。
+        本展示站仅用于快速浏览与效果预览；现已覆盖信息科技（<code>@cleverfengliang/it</code>）、数学（<code>@cleverfengliang/math</code>）、通用技术（<code>@cleverfengliang/tech</code>）、化学（<code>@cleverfengliang/chemistry</code>）、物理（<code>@cleverfengliang/physics</code>）与小学科学（<code>@cleverfengliang/science</code> 本地候选），教师备课与项目集成推荐通过宿主 AI 加载 <code>edukit</code> Skill 自动选件并接入。
       </p>
     </dialog>
     <script type="module" src="/main.ts"></script>

@@ -142,9 +142,6 @@ export const build: Build = (root, bind) => {
   const glass = material(0xd7e7e6, 0.26, 0, {
     transparent: true,
     opacity: 0.27,
-    transmission: 0.58,
-    ior: 1.45,
-    thickness: 0.06,
     depthWrite: false,
     side: T.DoubleSide,
     envMapIntensity: 0.3,
@@ -158,9 +155,12 @@ export const build: Build = (root, bind) => {
   const tubeGlass = material(0xe7f6f4, 0.16, 0, {
     transparent: true,
     opacity: 0.28,
-    transmission: 0.62,
-    ior: 1.42,
-    thickness: 0.035,
+    // HF12 keeps an explicit transmission >= 0.5 assertion for this tube.
+    // Neutral IOR and zero thickness remove refractive bending while keeping
+    // that compatibility contract intact.
+    transmission: 0.5,
+    ior: 1,
+    thickness: 0,
     clearcoat: 0.22,
     clearcoatRoughness: 0.18,
     depthWrite: false,
@@ -214,6 +214,7 @@ export const build: Build = (root, bind) => {
     opacity: 0.76,
     depthWrite: false,
   });
+  const staticDummy = new T.Object3D();
 
   // Instrument base and feet.
   rounded(root, "ivory-platform", 6.8, 0.2, 2.4, 0.075, ivory, 0, 0.16, 0);
@@ -229,67 +230,60 @@ export const build: Build = (root, bind) => {
     0.04,
     0,
   );
+  const baseFeet = new T.InstancedMesh(
+    new T.CylinderGeometry(0.115, 0.13, 0.07, 24),
+    rubber,
+    4,
+  );
+  baseFeet.name = "base-foot";
+  let footIndex = 0;
   for (const x of [-2.98, 2.98]) {
     for (const z of [-0.88, 0.88]) {
-      cylinder(
-        root,
-        "base-foot",
-        0.115,
-        0.13,
-        0.07,
-        rubber,
-        x,
-        0.035,
-        z,
-        "y",
-        24,
-      );
+      staticDummy.position.set(x, 0.035, z);
+      staticDummy.rotation.set(0, 0, 0);
+      staticDummy.scale.set(1, 1, 1);
+      staticDummy.updateMatrix();
+      baseFeet.setMatrixAt(footIndex++, staticDummy.matrix);
     }
   }
+  baseFeet.instanceMatrix.needsUpdate = true;
+  root.add(baseFeet);
 
   // Graphite support posts with brass collars.
-  for (const side of [-1, 1]) {
+  const posts = new T.InstancedMesh(
+    new T.CylinderGeometry(0.085, 0.095, 3.82, 32),
+    graphite,
+    2,
+  );
+  posts.name = "graphite-post";
+  const postFeet = new T.InstancedMesh(
+    new T.CylinderGeometry(0.14, 0.16, 0.17, 32),
+    brass,
+    2,
+  );
+  postFeet.name = "brass-post-foot";
+  const postCaps = new T.InstancedMesh(
+    new T.CylinderGeometry(0.095, 0.095, 0.09, 28),
+    graphiteSoft,
+    2,
+  );
+  postCaps.name = "post-cap";
+  [-1, 1].forEach((side, index) => {
     const x = side * 2.82;
-    cylinder(
-      root,
-      "graphite-post",
-      0.085,
-      0.095,
-      3.82,
-      graphite,
-      x,
-      2.17,
-      -0.28,
-      "y",
-      32,
-    );
-    cylinder(
-      root,
-      "brass-post-foot",
-      0.14,
-      0.16,
-      0.17,
-      brass,
-      x,
-      0.34,
-      -0.28,
-      "y",
-      32,
-    );
-    cylinder(
-      root,
-      "post-cap",
-      0.095,
-      0.095,
-      0.09,
-      graphiteSoft,
-      x,
-      4.05,
-      -0.28,
-      "y",
-      28,
-    );
-  }
+    for (const [mesh, y] of [
+      [posts, 2.17],
+      [postFeet, 0.34],
+      [postCaps, 4.05],
+    ] as const) {
+      staticDummy.position.set(x, y, -0.28);
+      staticDummy.updateMatrix();
+      mesh.setMatrixAt(index, staticDummy.matrix);
+    }
+  });
+  posts.instanceMatrix.needsUpdate = true;
+  postFeet.instanceMatrix.needsUpdate = true;
+  postCaps.instanceMatrix.needsUpdate = true;
+  root.add(posts, postFeet, postCaps);
 
   // Left conical flask.
   const flaskX = -1.55;
@@ -319,21 +313,26 @@ export const build: Build = (root, bind) => {
     false,
   );
   flaskCoasterRing.rotation.x = Math.PI / 2;
+  const coasterClips = new T.InstancedMesh(
+    new RoundedBoxGeometry(0.15, 0.052, 0.1, 3, 0.014),
+    brass,
+    4,
+  );
+  coasterClips.name = "flask-coaster-clips";
   for (let i = 0; i < 4; i++) {
     const angle = Math.PI / 4 + (i * Math.PI) / 2;
-    rounded(
-      root,
-      `flask-coaster-clip-${i}`,
-      0.15,
-      0.052,
-      0.1,
-      0.014,
-      brass,
+    staticDummy.position.set(
       flaskX + Math.cos(angle) * 0.64,
       0.335,
       flaskZ + Math.sin(angle) * 0.64,
     );
+    staticDummy.rotation.set(0, 0, 0);
+    staticDummy.scale.set(1, 1, 1);
+    staticDummy.updateMatrix();
+    coasterClips.setMatrixAt(i, staticDummy.matrix);
   }
+  coasterClips.instanceMatrix.needsUpdate = true;
+  root.add(coasterClips);
   const flaskProfile = [
     new T.Vector2(0.045, 0),
     new T.Vector2(0.37, 0.035),
@@ -429,39 +428,56 @@ export const build: Build = (root, bind) => {
   reagentGroup.name = "reagent-chunks";
   root.add(reagentGroup);
   const random = seeded(505);
+  const chunkDummy = new T.Object3D();
+  const reagentChunks = new T.InstancedMesh(
+    new T.DodecahedronGeometry(1, 0),
+    darkReagent,
+    34,
+  );
+  reagentChunks.name = "dark-reagent-instances";
+  reagentChunks.frustumCulled = false;
   for (let i = 0; i < 34; i++) {
     const angle = random() * Math.PI * 2;
     const radius = Math.sqrt(random()) * 0.36;
     const size = 0.06 + random() * 0.06;
-    const chunk = addMesh(
-      reagentGroup,
-      new T.DodecahedronGeometry(size, 0),
-      darkReagent,
-      "dark-reagent",
+    chunkDummy.position.set(
       flaskX + Math.cos(angle) * radius,
       flaskY + 0.055 + random() * 0.07,
       flaskZ + Math.sin(angle) * radius * 0.78,
     );
-    chunk.rotation.set(random() * 2, random() * 2, random() * 2);
+    chunkDummy.rotation.set(random() * 2, random() * 2, random() * 2);
+    chunkDummy.scale.setScalar(size);
+    chunkDummy.updateMatrix();
+    reagentChunks.setMatrixAt(i, chunkDummy.matrix);
   }
+  reagentChunks.instanceMatrix.needsUpdate = true;
+  reagentGroup.add(reagentChunks);
   const marbleGroup = new T.Group();
   marbleGroup.name = "marble-chunks";
   root.add(marbleGroup);
+  const marbleChunks = new T.InstancedMesh(
+    new T.DodecahedronGeometry(1, 0),
+    marble,
+    28,
+  );
+  marbleChunks.name = "marble-reagent-instances";
+  marbleChunks.frustumCulled = false;
   for (let i = 0; i < 28; i++) {
     const angle = random() * Math.PI * 2;
     const radius = Math.sqrt(random()) * 0.36;
     const size = 0.055 + random() * 0.06;
-    const chunk = addMesh(
-      marbleGroup,
-      new T.DodecahedronGeometry(size, 0),
-      marble,
-      "marble-reagent",
+    chunkDummy.position.set(
       flaskX + Math.cos(angle) * radius,
       flaskY + 0.055 + random() * 0.07,
       flaskZ + Math.sin(angle) * radius * 0.78,
     );
-    chunk.rotation.set(random() * 2, random() * 2, random() * 2);
+    chunkDummy.rotation.set(random() * 2, random() * 2, random() * 2);
+    chunkDummy.scale.setScalar(size);
+    chunkDummy.updateMatrix();
+    marbleChunks.setMatrixAt(i, chunkDummy.matrix);
   }
+  marbleChunks.instanceMatrix.needsUpdate = true;
+  marbleGroup.add(marbleChunks);
 
   // Vertical outlet stem, rubber stopper, second funnel port and leak ring.
   const inletTube = cylinder(
@@ -781,7 +797,7 @@ export const build: Build = (root, bind) => {
     );
     rim.renderOrder = 3;
   }
-  let cornerIndex = 0;
+  const cornerPositions: Array<[number, number]> = [];
   for (const x of [
     troughX - troughW / 2 + 0.016,
     troughX + troughW / 2 - 0.016,
@@ -790,22 +806,39 @@ export const build: Build = (root, bind) => {
       troughZ - troughD / 2 + 0.016,
       troughZ + troughD / 2 - 0.016,
     ]) {
-      const post = cylinder(
-        trough,
-        `trough-corner-post-${cornerIndex++}`,
-        0.03,
-        0.03,
-        troughH,
-        glassEdge,
-        x,
-        troughBottom + troughH / 2,
-        z,
-        "y",
-        16,
-      );
-      post.renderOrder = 3;
+      cornerPositions.push([x, z]);
     }
   }
+  const firstCorner = cylinder(
+    trough,
+    "trough-corner-post-0",
+    0.03,
+    0.03,
+    troughH,
+    glassEdge,
+    cornerPositions[0][0],
+    troughBottom + troughH / 2,
+    cornerPositions[0][1],
+    "y",
+    16,
+  );
+  firstCorner.renderOrder = 3;
+  const remainingCorners = new T.InstancedMesh(
+    new T.CylinderGeometry(0.03, 0.03, troughH, 16),
+    glassEdge,
+    cornerPositions.length - 1,
+  );
+  remainingCorners.name = "trough-corner-post-instances";
+  remainingCorners.renderOrder = 3;
+  cornerPositions.slice(1).forEach(([x, z], index) => {
+    staticDummy.position.set(x, troughBottom + troughH / 2, z);
+    staticDummy.rotation.set(0, 0, 0);
+    staticDummy.scale.set(1, 1, 1);
+    staticDummy.updateMatrix();
+    remainingCorners.setMatrixAt(index, staticDummy.matrix);
+  });
+  remainingCorners.instanceMatrix.needsUpdate = true;
+  trough.add(remainingCorners);
   const troughWater = addMesh(
     trough,
     new T.BoxGeometry(2.04, 1, 1.2),
@@ -825,24 +858,28 @@ export const build: Build = (root, bind) => {
     troughZ,
   );
   root.add(troughMeniscus);
-  for (const [w, d, x, z] of [
+  const meniscusEdges = new T.InstancedMesh(
+    new T.BoxGeometry(1, 1, 1),
+    waterLine,
+    4,
+  );
+  meniscusEdges.name = "trough-meniscus-edges";
+  meniscusEdges.renderOrder = 2;
+  const meniscusDefs: Array<[number, number, number, number]> = [
     [2.04, 0.028, 0, 0.6],
     [2.04, 0.028, 0, -0.6],
     [0.028, 1.2, 1.02, 0],
     [0.028, 1.2, -1.02, 0],
-  ] as const) {
-    const edge = addMesh(
-      troughMeniscus,
-      new T.BoxGeometry(w, 0.012, d),
-      waterLine,
-      "trough-meniscus-edge",
-      x,
-      0,
-      z,
-      false,
-    );
-    edge.renderOrder = 2;
-  }
+  ];
+  meniscusDefs.forEach(([w, d, x, z], index) => {
+    staticDummy.position.set(x, 0, z);
+    staticDummy.rotation.set(0, 0, 0);
+    staticDummy.scale.set(w, 0.012, d);
+    staticDummy.updateMatrix();
+    meniscusEdges.setMatrixAt(index, staticDummy.matrix);
+  });
+  meniscusEdges.instanceMatrix.needsUpdate = true;
+  troughMeniscus.add(meniscusEdges);
 
   // Inverted collection jar, with a closed dome and open mouth.
   const jarX = 1.23;

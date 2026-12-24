@@ -11,6 +11,9 @@ import assert from "node:assert/strict";
 const CASES = [
   { name: "math", subpath: "/fraction", reg: "registerMathFraction", tag: "edu-math-fraction", three: false, wait: "edu-math-fraction [data-fraction-status][data-relation=equal]", json: true },
   { name: "physics", subpath: "/lever", reg: "registerPhysicsLever", tag: "edu-phy-lever", three: false, wait: "edu-phy-lever [data-lever-status][data-balanced=true]", json: true },
+  { name: "math", subpath: "/transform", reg: "registerMathTransform", tag: "edu-math-transform", three: false, wait: "edu-math-transform [data-transform-area-preserved=true]", json: true },
+  { name: "physics", subpath: "/buoyancy", reg: "registerPhysicsBuoyancy", tag: "edu-phy-buoyancy", three: false, wait: "edu-phy-buoyancy [data-buoyancy-metric=buoyant]", json: true },
+  { name: "science", subpath: "/heat", reg: "registerScienceHeat", tag: "edu-sci-heat", three: false, wait: "edu-sci-heat [data-heat-curve='0:copper']", json: true },
   { name: "math", reg: "registerMath", tag: "edu-math-function", three: false, wait: "edu-math-function svg", json: true },
   { name: "physics", reg: "registerPhysics", tag: "edu-phy-optics", three: true, wait: "edu-phy-optics canvas", json: true },
   { name: "tech", reg: "registerTech", tag: "edu-tech-structure", three: true, wait: "edu-tech-structure canvas", json: true },
