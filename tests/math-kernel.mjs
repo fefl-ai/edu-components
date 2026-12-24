@@ -4,6 +4,7 @@ import {
   simulateSampling,
   evaluateSimpson,
   evaluateFunction,
+  evaluateFraction,
 } from "../packages/math/src/kernels.ts";
 import { validateMathInput } from "../packages/math/src/contracts.ts";
 
@@ -261,4 +262,146 @@ test("MTH09 函数文案：常函数无驻点/极值候选，非常函数驻点�
   assert.equal(stationaryQuadratic.isConstant, false);
   assert.match(stationaryQuadratic.trendLabel, /驻点（切线水平）/);
   assert.doesNotMatch(stationaryQuadratic.trendLabel, /极值候选/);
+});
+
+test("MTH12 分数条等值对齐：1/2 与 2/4 通分到同一整体且涂色长度一致", () => {
+  const res = evaluateFraction({
+    left: { numerator: 1, denominator: 2 },
+    right: { numerator: 2, denominator: 4 },
+  });
+
+  assert.equal(res.relation, "equal");
+  assert.equal(res.equal, true);
+  assert.equal(res.equivalentFractions, true);
+  assert.equal(res.commonDenominator, 4);
+  assert.deepEqual(res.alignedUnits, { left: 2, right: 2, difference: 0 });
+  assert.equal(res.left.value, 0.5);
+  assert.equal(res.right.value, 0.5);
+  assert.deepEqual(
+    res.left.segments.map((segment) => segment.shaded),
+    [true, false],
+  );
+  assert.deepEqual(
+    res.right.segments.map((segment) => segment.shaded),
+    [true, true, false, false],
+  );
+  assert.match(res.summary, /等值对齐/);
+});
+
+test("MTH12 分数条反例：1/3 与 1/4 中分母更大反而分数更小", () => {
+  const res = evaluateFraction({
+    left: { numerator: 1, denominator: 3 },
+    right: { numerator: 1, denominator: 4 },
+  });
+
+  assert.equal(res.relation, "left-greater");
+  assert.equal(res.equal, false);
+  assert.equal(res.denominatorCounterexample, true);
+  assert.equal(res.largerDenominatorSide, "right");
+  assert.equal(res.commonDenominator, 12);
+  assert.deepEqual(res.alignedUnits, { left: 4, right: 3, difference: 1 });
+  assert.match(res.summary, /分母大反而小/);
+  assert.match(res.summary, /1\/4/);
+});
+
+test("MTH12 分数条通分比较与边界涂色：2/3 > 3/5，支持 0 与整个整体", () => {
+  const res = evaluateFraction({
+    left: { numerator: 2, denominator: 3 },
+    right: { numerator: 3, denominator: 5 },
+  });
+  assert.equal(res.relation, "left-greater");
+  assert.equal(res.winner, "left");
+  assert.equal(res.commonDenominator, 15);
+  assert.deepEqual(res.alignedUnits, { left: 10, right: 9, difference: 1 });
+  assert.equal(res.denominatorCounterexample, false);
+
+  const boundary = evaluateFraction({
+    left: { numerator: 0, denominator: 4 },
+    right: { numerator: 4, denominator: 4 },
+  });
+  assert.equal(boundary.relation, "left-less");
+  assert.equal(boundary.left.value, 0);
+  assert.equal(boundary.right.value, 1);
+  assert.equal(boundary.left.shadedCount, 0);
+  assert.equal(boundary.right.shadedCount, 4);
+  assert.equal(boundary.right.segments.every((segment) => segment.shaded), true);
+});
+
+test("MTH12 分数条输入校验：非法分母、分子越界与未知字段均带路径拒收", () => {
+  assert.throws(
+    () =>
+      evaluateFraction({
+        left: { numerator: 1, denominator: 0 },
+        right: { numerator: 1, denominator: 4 },
+      }),
+    RangeError,
+  );
+  assert.throws(
+    () =>
+      evaluateFraction({
+        left: { numerator: 5, denominator: 4 },
+        right: { numerator: 1, denominator: 2 },
+      }),
+    RangeError,
+  );
+  assert.throws(
+    () =>
+      evaluateFraction({
+        left: { numerator: 1.5, denominator: 4 },
+        right: { numerator: 1, denominator: 2 },
+      }),
+    RangeError,
+  );
+
+  const valid = {
+    version: 1,
+    id: "fraction-1",
+    kind: "edu-math-fraction",
+    config: { mode: "interactive" },
+    data: {
+      left: { numerator: 1, denominator: 2 },
+      right: { numerator: 2, denominator: 4 },
+    },
+  };
+  assert.equal(validateMathInput(valid, "edu-math-fraction"), null);
+  assert.equal(
+    validateMathInput(
+      {
+        ...valid,
+        state: {
+          mode: "demo",
+          frame: 1,
+          params: valid.data,
+        },
+      },
+      "edu-math-fraction",
+    ),
+    null,
+  );
+
+  const badNumerator = validateMathInput(
+    {
+      ...valid,
+      data: {
+        left: { numerator: 5, denominator: 4 },
+        right: { numerator: 1, denominator: 2 },
+      },
+    },
+    "edu-math-fraction",
+  );
+  assert.equal(badNumerator?.code, "SCHEMA");
+  assert.equal(badNumerator?.path, "data.left.numerator");
+
+  const badExtra = validateMathInput(
+    {
+      ...valid,
+      data: {
+        left: { numerator: 1, denominator: 2, extra: 1 },
+        right: { numerator: 1, denominator: 3 },
+      },
+    },
+    "edu-math-fraction",
+  );
+  assert.equal(badExtra?.code, "SCHEMA");
+  assert.equal(badExtra?.path, "data.left.extra");
 });

@@ -9,6 +9,8 @@ import { createServer } from "vite";
 import assert from "node:assert/strict";
 
 const CASES = [
+  { name: "math", subpath: "/fraction", reg: "registerMathFraction", tag: "edu-math-fraction", three: false, wait: "edu-math-fraction [data-fraction-status][data-relation=equal]", json: true },
+  { name: "physics", subpath: "/lever", reg: "registerPhysicsLever", tag: "edu-phy-lever", three: false, wait: "edu-phy-lever [data-lever-status][data-balanced=true]", json: true },
   { name: "math", reg: "registerMath", tag: "edu-math-function", three: false, wait: "edu-math-function svg", json: true },
   { name: "physics", reg: "registerPhysics", tag: "edu-phy-optics", three: true, wait: "edu-phy-optics canvas", json: true },
   { name: "tech", reg: "registerTech", tag: "edu-tech-structure", three: true, wait: "edu-tech-structure canvas", json: true },
@@ -29,12 +31,12 @@ try {
       execFileSync("npm", ["install", "--ignore-scripts"], { cwd: root, stdio: "inherit", shell: true });
     }
     const main = c.json
-      ? `import {${c.reg}} from '@cleverfengliang/${c.name}';
+      ? `import {${c.reg}} from '@cleverfengliang/${c.name}${c.subpath ?? ""}';
 import manifest from '@cleverfengliang/${c.name}/manifest.json' with {type:'json'};
 ${c.reg}();
 const ex = manifest.components.find((x) => x.tag === '${c.tag}').example;
 const el = document.createElement('${c.tag}'); el.input = ex; document.body.append(el);`
-      : `import {${c.reg}} from '@cleverfengliang/${c.name}';
+      : `import {${c.reg}} from '@cleverfengliang/${c.name}${c.subpath ?? ""}';
 ${c.reg}();
 const el = document.createElement('${c.tag}');
 el.input = {version:1,id:'x',kind:'${c.tag}',config:{mode:'interactive'},data:{}};

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { describeIssue, kindError, type EduError } from "./core-errors.ts";
+import { LEVER_LIMITS } from "./lever.ts";
 
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();
@@ -49,6 +50,15 @@ export const schemas = {
       objectHeight: finiteNumber.min(2).max(10),
       occludedHalf: z.boolean(),
       screenDistance: finiteNumber.min(9).max(35).optional(),
+    }),
+  ),
+  "edu-phy-lever": envelope(
+    "edu-phy-lever",
+    z.strictObject({
+      leftForce: finiteNumber.min(LEVER_LIMITS.force.min).max(LEVER_LIMITS.force.max),
+      leftArm: finiteNumber.min(LEVER_LIMITS.arm.min).max(LEVER_LIMITS.arm.max),
+      rightForce: finiteNumber.min(LEVER_LIMITS.force.min).max(LEVER_LIMITS.force.max),
+      rightArm: finiteNumber.min(LEVER_LIMITS.arm.min).max(LEVER_LIMITS.arm.max),
     }),
   ),
 };

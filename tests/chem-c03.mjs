@@ -10,6 +10,41 @@ const defaults = Object.fromEntries(
 const run = (overrides = {}, t = 1) =>
   c03.evaluate({ ...defaults, ...overrides }, t);
 
+const findNamed = (root, name) => {
+  let found;
+  root.traverse((object) => {
+    if (!found && object.name === name) found = object;
+  });
+  return found;
+};
+
+const materialColor = (object) => {
+  let color;
+  object?.traverse((item) => {
+    if (color || !item.isMesh) return;
+    for (const material of [item.material].flat()) {
+      if (material?.color instanceof THREE.Color) {
+        color = material.color.clone();
+        return;
+      }
+    }
+  });
+  return color;
+};
+
+const sceneRun = (overrides = {}, t = 0.75) => {
+  const params = { ...defaults, ...overrides };
+  const root = new THREE.Group();
+  const bound = [];
+  const update = build(root, (object, key) => {
+    bound.push({ object, key });
+  });
+  const result = c03.evaluate(params, t);
+  update(params, t, result.values);
+  root.updateMatrixWorld(true);
+  return { root, bound, update, params, result };
+};
+
 test("C03 缺少氧气或温度不足时不得燃烧", () => {
   const noOxygen = run({ oxygen: 0 });
   assert.equal(noOxygen.values.burnConditionMet, 0);
@@ -83,5 +118,129 @@ test("C03 场景落在 8×4.6×3.6 平台内并绑定全部操作性控件", () 
       bound.some((entry) => entry.endsWith(`:${key}`)),
       `缺少 ${key} 绑定`,
     );
+  }
+});
+
+test("C03 罩体在罩合与敞开时都必须通透并保持平台边界", () => {
+  const sealed = sceneRun({ seal: 1 });
+  const open = sceneRun({ seal: 0 });
+  const sealedDome = findNamed(sealed.root, "c03-dome-assembly");
+  const openDome = findNamed(open.root, "c03-dome-assembly");
+  const sealedGlass = findNamed(sealed.root, "c03-glass-dome");
+  const openGlass = findNamed(open.root, "c03-glass-dome");
+  const sealedKnob = findNamed(sealed.root, "c03-amber-knob");
+  const openKnob = findNamed(open.root, "c03-amber-knob");
+  assert.ok(
+    sealedDome && openDome && sealedGlass && openGlass && sealedKnob && openKnob,
+  );
+  assert.ok(sealedGlass.material.opacity <= 0.3, "罩合时仍应看清内部");
+  assert.ok(openGlass.material.opacity < sealedGlass.material.opacity);
+  assert.ok(Math.abs(openDome.position.z - sealedDome.position.z) > 0.18);
+  assert.ok(Math.abs(openDome.position.y - sealedDome.position.y) > 0.08);
+  assert.ok(Math.abs(openKnob.rotation.z - sealedKnob.rotation.z) > 0.4);
+
+  for (const [label, scene] of [
+    ["sealed", sealed],
+    ["open", open],
+  ]) {
+    const size = new THREE.Box3()
+      .setFromObject(scene.root)
+      .getSize(new THREE.Vector3());
+    assert.ok(size.x <= 8, `${label} x=${size.x}`);
+    assert.ok(size.y <= 4.6, `${label} y=${size.y}`);
+    assert.ok(size.z <= 3.6, `${label} z=${size.z}`);
+  }
+});
+
+test("C03 氧气接触必须通过阀轮、入口和可视气流表达", () => {
+  const closed = sceneRun({ oxygen: 0 });
+  const open = sceneRun({ oxygen: 21 });
+  const closedValve = findNamed(closed.root, "c03-oxygen-valve");
+  const openValve = findNamed(open.root, "c03-oxygen-valve");
+  const closedFlow = findNamed(closed.root, "c03-oxygen-flow");
+  const openFlow = findNamed(open.root, "c03-oxygen-flow");
+  assert.ok(closedValve && openValve, "缺少 c03-oxygen-valve");
+  assert.ok(closedFlow && openFlow, "缺少 c03-oxygen-flow");
+  assert.equal(closedValve.userData.open, false);
+  assert.equal(openValve.userData.open, true);
+  assert.equal(closedFlow.visible, false);
+  assert.equal(openFlow.visible, true);
+  assert.ok(Math.abs(openValve.rotation.z - closedValve.rotation.z) > 0.4);
+});
+
+test("C03 三类样品必须可区分，移开后仍可抓取且只有低燃点样品发光", () => {
+  const hot = sceneRun();
+  const low = findNamed(hot.root, "c03-low-ignition-sample");
+  const red = findNamed(hot.root, "c03-red-phosphorus-sample");
+  const water = findNamed(hot.root, "c03-submerged-sample");
+  const glow = findNamed(hot.root, "c03-low-reaction-glow");
+  assert.ok(low && red && water && glow);
+  assert.equal(
+    new Set([
+      low.userData.sampleForm,
+      red.userData.sampleForm,
+      water.userData.sampleForm,
+    ]).size,
+    3,
+  );
+  assert.equal(glow.visible, true);
+  assert.ok(glow.userData.intensity > 0.5);
+  assert.equal(red.userData.reacting, false);
+  assert.equal(water.userData.reacting, false);
+
+  const cold = sceneRun({ temperature: 40 });
+  assert.equal(findNamed(cold.root, "c03-low-reaction-glow").visible, false);
+
+  const lowParked = sceneRun({ lowSite: 0 });
+  const parkedLow = findNamed(lowParked.root, "c03-low-ignition-sample");
+  assert.equal(parkedLow.visible, true);
+  assert.ok(Math.abs(parkedLow.position.x - low.position.x) > 0.45);
+  assert.equal(
+    findNamed(lowParked.root, "c03-low-reaction-glow").visible,
+    false,
+  );
+
+  const redParked = sceneRun({ redSite: 0 });
+  const parkedRed = findNamed(redParked.root, "c03-red-phosphorus-sample");
+  assert.equal(parkedRed.visible, true);
+  assert.ok(Math.abs(parkedRed.position.x - red.position.x) > 0.35);
+
+  const waterParked = sceneRun({ waterSite: 0 });
+  const parkedWater = findNamed(waterParked.root, "c03-submerged-sample");
+  assert.equal(parkedWater.visible, true);
+  assert.ok(
+    Math.hypot(
+      parkedWater.position.x - water.position.x,
+      parkedWater.position.y - water.position.y,
+    ) > 0.3,
+  );
+});
+
+test("C03 密闭超压必须点亮独立停机信标并熄灭样品发光", () => {
+  const stopped = sceneRun({ temperature: 100, oxygen: 80, seal: 1 }, 1);
+  const normal = sceneRun({ temperature: 82, oxygen: 21, seal: 1 }, 0.75);
+  const stopBeacon = findNamed(stopped.root, "c03-status-beacon");
+  const normalBeacon = findNamed(normal.root, "c03-status-beacon");
+  assert.ok(stopBeacon && normalBeacon, "缺少 c03-status-beacon");
+  assert.equal(stopped.result.values.safetyStop, 1);
+  assert.equal(stopBeacon.userData.teachingState, "safety-stop");
+  assert.notEqual(normalBeacon.userData.teachingState, "safety-stop");
+  assert.notEqual(
+    materialColor(stopBeacon).getHex(),
+    materialColor(normalBeacon).getHex(),
+  );
+  assert.equal(
+    findNamed(stopped.root, "c03-low-reaction-glow").visible,
+    false,
+  );
+});
+
+test("C03 气泡与氧流按状态更新实例数量", () => {
+  const cold = sceneRun({temperature: 20, oxygen: 0}).root;
+  const hot = sceneRun({temperature: 82, oxygen: 21}).root;
+  for (const name of ["c03-water-bubbles", "c03-oxygen-flow"]) {
+    assert.equal(findNamed(cold, name).count, 0);
+    assert.ok(findNamed(hot, name).isInstancedMesh);
+    assert.ok(findNamed(hot, name).count > 0);
   }
 });

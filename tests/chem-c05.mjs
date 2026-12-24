@@ -315,3 +315,130 @@ test("C05 排水法在伸入深度临界值内外，管口位置和集气读数�
     assert.equal(end.y > rim.y, values.fill > 0, "tube=" + tube);
   }
 });
+
+test("C05 反例：滴加漏斗、双孔塞、座脚与玻璃边框不得缺失或悬空", () => {
+  const root = new THREE.Group();
+  buildGasPreparation(root, () => {});
+  root.updateMatrixWorld(true);
+
+  for (const name of [
+    "dropping-funnel-bulb",
+    "dropping-funnel-stem",
+    "dropping-funnel-stopcock",
+    "stopper-port-funnel",
+    "stopper-port-outlet",
+    "flask-coaster",
+    "flask-coaster-ring",
+    "trough-support-gasket",
+    "trough-rim-front-top",
+    "trough-rim-back-top",
+    "trough-corner-post-0",
+    "gas-jar-crown-ring",
+  ]) {
+    assert.ok(root.getObjectByName(name), `missing ${name}`);
+  }
+
+  const flaskBox = new THREE.Box3().setFromObject(
+    root.getObjectByName("conical-flask"),
+  );
+  const coasterBox = new THREE.Box3().setFromObject(
+    root.getObjectByName("flask-coaster"),
+  );
+  const gap = flaskBox.min.y - coasterBox.max.y;
+  assert.ok(gap >= -0.01 && gap <= 0.025, `flask-coaster gap ${gap}`);
+
+  const troughBox = new THREE.Box3().setFromObject(
+    root.getObjectByName("trough-bottom"),
+  );
+  const gasketBox = new THREE.Box3().setFromObject(
+    root.getObjectByName("trough-support-gasket"),
+  );
+  const troughGap = troughBox.min.y - gasketBox.max.y;
+  assert.ok(
+    troughGap >= -0.01 && troughGap <= 0.02,
+    `trough-gasket gap ${troughGap}`,
+  );
+});
+
+test("C05 反例：滴加过程需有可见液滴，错误药品、漏气和集满时应停止", () => {
+  const root = new THREE.Group();
+  const update = buildGasPreparation(root, () => {});
+  const drops = () =>
+    root
+      .getObjectsByProperty("name", "dropping-funnel-drop")
+      .filter((object) => object.visible);
+
+  update(params(), 0.35, evaluate({}, 0.35).values);
+  assert.ok(drops().length >= 3, `visible drops ${drops().length}`);
+  for (const drop of drops()) {
+    const y = drop.getWorldPosition(new THREE.Vector3()).y;
+    assert.ok(y > 0.8 && y < 2.45, `droplet y ${y}`);
+  }
+
+  update(params({ reagent: 1 }), 0.35, evaluate({ reagent: 1 }, 0.35).values);
+  assert.equal(drops().length, 0);
+  update(params({ seal: 0 }), 0.35, evaluate({ seal: 0 }, 0.35).values);
+  assert.equal(drops().length, 0);
+  update(params(), 1, evaluate({}, 1).values);
+  assert.equal(drops().length, 0);
+});
+
+test("C05 反例：正常收集、方法错误、方向错误与漏气要有区分反馈", () => {
+  const root = new THREE.Group();
+  const update = buildGasPreparation(root, () => {});
+  const indicator = root.getObjectByName("method-status-indicator");
+  const gapRing = root.getObjectByName("seal-gap-ring");
+  assert.ok(indicator, "缺少制取状态指示灯");
+  assert.ok(gapRing, "缺少漏气间隙环");
+  assert.ok(indicator.material instanceof THREE.MeshStandardMaterial);
+
+  const faultPuffs = () =>
+    root
+      .getObjectsByProperty("name", "fault-puffs-bubble")
+      .filter((object) => object.visible);
+  const read = (overrides, t = 0.65) => {
+    const p = params(overrides);
+    update(p, t, evaluate(overrides, t).values);
+    return {
+      color: indicator.material.color.getHex(),
+      intensity: indicator.material.emissiveIntensity,
+      faults: faultPuffs().length,
+      gap: gapRing.visible,
+    };
+  };
+
+  const valid = read({});
+  const wrongMethod = read({
+    gas: 1,
+    reagent: 1,
+    method: 0,
+    orientation: 0,
+  });
+  const wrongOrientation = read({ orientation: 1 });
+  const leaking = read({ seal: 0 });
+
+  assert.notEqual(wrongMethod.color, valid.color);
+  assert.ok(wrongMethod.faults >= 4);
+  assert.notEqual(wrongOrientation.color, valid.color);
+  assert.ok(wrongOrientation.faults >= 4);
+  assert.equal(valid.faults, 0);
+  assert.equal(valid.gap, false);
+  assert.notEqual(leaking.color, valid.color);
+  assert.equal(leaking.gap, true);
+  assert.ok(leaking.intensity > valid.intensity + 0.2);
+});
+
+test("C05 反例：导管、水槽与集气瓶需保留通透材质和亮边轮廓", () => {
+  const root = new THREE.Group();
+  buildGasPreparation(root, () => {});
+  const tube = root.getObjectByName("delivery-tube");
+  const water = root.getObjectByName("trough-water");
+  const meniscus = root.getObjectByName("trough-meniscus");
+  assert.ok(tube && water && meniscus);
+  assert.ok(tube.material instanceof THREE.MeshPhysicalMaterial);
+  assert.ok(tube.material.transparent);
+  assert.ok(tube.material.opacity <= 0.36, `tube opacity ${tube.material.opacity}`);
+  assert.ok(tube.material.transmission >= 0.5);
+  assert.ok(water.material.transparent && water.material.opacity <= 0.42);
+  assert.ok(meniscus.visible);
+});

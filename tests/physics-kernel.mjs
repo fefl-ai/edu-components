@@ -4,6 +4,8 @@ import {
   evaluateKinematics,
   evaluateCircuit,
   evaluateOptics,
+  evaluateLever,
+  LEVER_PRESETS,
 } from "../packages/physics/src/kernels.ts";
 import { validatePhysicsInput } from "../packages/physics/src/contracts.ts";
 
@@ -231,4 +233,124 @@ test("optical ruler matches bench coordinates including screen limits", async ()
   }
   assert.ok(b.imageMaxX >= b.screenMaxCm * b.scaleCm);
   assert.ok(b.imageMinX <= b.screenMinCm * b.scaleCm);
+});
+
+test("HF12 杠杆平衡：力与力臂乘积相等时平衡，力或力臂单独相等不构成平衡", () => {
+  const balanced = evaluateLever({
+    leftForce: 4,
+    leftArm: 0.8,
+    rightForce: 2,
+    rightArm: 1.6,
+  });
+  assert.equal(balanced.leftTorque, 3.2);
+  assert.equal(balanced.rightTorque, 3.2);
+  assert.equal(balanced.netTorque, 0);
+  assert.equal(balanced.torqueDifference, 0);
+  assert.equal(balanced.balanced, true);
+  assert.equal(balanced.tendency, "balanced");
+  assert.equal(balanced.counterexample, null);
+
+  const equalForce = evaluateLever({
+    leftForce: 3,
+    leftArm: 0.6,
+    rightForce: 3,
+    rightArm: 1.2,
+  });
+  assert.equal(equalForce.leftTorque, 1.8);
+  assert.equal(equalForce.rightTorque, 3.6);
+  assert.equal(equalForce.balanced, false);
+  assert.equal(equalForce.tendency, "right-down");
+  assert.equal(equalForce.counterexample, "equal-force-unequal-arm");
+
+  const equalArm = evaluateLever({
+    leftForce: 2,
+    leftArm: 1,
+    rightForce: 5,
+    rightArm: 1,
+  });
+  assert.equal(equalArm.balanced, false);
+  assert.equal(equalArm.tendency, "right-down");
+  assert.equal(equalArm.counterexample, "equal-arm-unequal-force");
+
+  const inverse = evaluateLever({
+    leftForce: 6,
+    leftArm: 0.4,
+    rightForce: 2,
+    rightArm: 1.2,
+  });
+  assert.equal(inverse.leftTorque, 2.4);
+  assert.equal(inverse.rightTorque, 2.4);
+  assert.equal(inverse.balanced, true);
+});
+
+test("HF12 杠杆方向与边界：左力矩较大时左端下沉，越界参数拒绝求值", () => {
+  const leftHeavy = evaluateLever({
+    leftForce: 5,
+    leftArm: 1.2,
+    rightForce: 2,
+    rightArm: 0.8,
+  });
+  assert.equal(leftHeavy.netTorque, 4.4);
+  assert.equal(leftHeavy.tendency, "left-down");
+
+  assert.throws(
+    () => evaluateLever({ leftForce: 0, leftArm: 0.8, rightForce: 2, rightArm: 1.6 }),
+    RangeError,
+  );
+  assert.throws(
+    () => evaluateLever({ leftForce: 4, leftArm: 1.8, rightForce: 2, rightArm: 1.6 }),
+    RangeError,
+  );
+  assert.throws(
+    () => evaluateLever({ leftForce: 4, leftArm: 0.8, rightForce: 11, rightArm: 1.6 }),
+    RangeError,
+  );
+});
+
+test("HF12 杠杆预设覆盖平衡与两类反例，契约支持快照并拒绝未知字段", () => {
+  assert.deepEqual(
+    LEVER_PRESETS.map((preset) => preset.id),
+    ["balanced", "equal-force", "equal-arm", "inverse-balance"],
+  );
+  assert.deepEqual(
+    LEVER_PRESETS.map((preset) => evaluateLever(preset.params).balanced),
+    [true, false, false, true],
+  );
+
+  const base = {
+    version: 1,
+    id: "edu-phy-lever-test",
+    kind: "edu-phy-lever",
+    config: { mode: "interactive" },
+    data: { leftForce: 4, leftArm: 0.8, rightForce: 2, rightArm: 1.6 },
+  };
+  assert.equal(validatePhysicsInput(base, "edu-phy-lever"), null);
+  assert.equal(
+    validatePhysicsInput(
+      {
+        ...base,
+        state: {
+          mode: "demo",
+          frame: 1,
+          params: { leftForce: 3, leftArm: 0.6, rightForce: 3, rightArm: 1.2 },
+        },
+      },
+      "edu-phy-lever",
+    ),
+    null,
+  );
+  assert.equal(
+    validatePhysicsInput(
+      {
+        ...base,
+        data: { ...base.data, leftArm: 1.7 },
+      },
+      "edu-phy-lever",
+    )?.code,
+    "SCHEMA",
+  );
+  assert.equal(
+    validatePhysicsInput({ ...base, data: { ...base.data, extra: 1 } }, "edu-phy-lever")?.code,
+    "SCHEMA",
+  );
 });

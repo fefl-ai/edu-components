@@ -1,6 +1,8 @@
 /// <reference types="vite/client" />
 import {experiments,registerChemistry} from "./packages/chemistry/src/index";
 import { register2D } from "./packages/it/src/index";
+import mathExamples from "./packages/math/examples.json";
+import physicsExamples from "./packages/physics/examples.json";
 import { registerMath } from "./packages/math/src/index";
 import { registerTech } from "./packages/tech/src/index";
 import { registerPhysics } from "./packages/physics/src/index";
@@ -234,6 +236,14 @@ const entries = [
     "#4462ca",
   ],
   [
+    "math-fraction",
+    "分数条与等值分数",
+    "在相同长度的整体上，比较分数大小和分数单位。",
+    "先比较二分之一和四分之一，再把其中一条改成四分之二，看两条的终点。",
+    "#e0f6f3",
+    "#087b72",
+  ],
+  [
     "math-sampling",
     "大数定律与抽样偏差",
     "对比均匀抽样收敛与偏置抽样反例。",
@@ -288,6 +298,14 @@ const entries = [
     "对比 R1=4Ω 与 R1=20Ω 的输出功率，验证外电阻越大功率未必越大。",
     "#fff1e6",
     "#c2560a",
+  ],
+  [
+    "phy-lever",
+    "杠杆平衡与力臂",
+    "移动挂点、改变力的大小，观察两侧力矩与平衡条件。",
+    "先让两边的力相同，再移动一个挂点。能否用更小的力恢复平衡？",
+    "#e5edff",
+    "#3456b8",
   ],
   [
     "phy-optics",
@@ -450,7 +468,7 @@ function initFxCanvas() {
 
 initFxCanvas();
 
-// 全库目录抽屉：从美术馆随时检索 42 件组件。
+// 全库目录抽屉：从美术馆随时检索所有组件。
 const indexDrawer = document.getElementById("index-drawer");
 const indexBackdrop = document.getElementById("index-backdrop");
 const openIndex = () => {
@@ -512,6 +530,8 @@ const GRADE_MAP: Record<string, string[]> = {
   waveform: ["primary", "junior", "senior"],
   parameter: ["primary", "junior", "senior"],
   playback: ["primary", "junior", "senior"],
+  "math-fraction": ["primary", "junior"],
+  "phy-lever": ["junior"],
   "math-sampling": ["junior", "senior"],
   "math-simpson": ["senior"],
   "math-function": ["junior", "senior"],
@@ -662,7 +682,12 @@ async function route() {
   document.querySelector("details")!.open = false;
   const isSorter3D = it.name === "sorter";
   const hasModel3D = has3D(it.name);
-  const [path, register] = it.subject==="chemistry"?["","registerChemistry"]:isSorter3D
+  const local = it.name === "math-fraction"
+    ? { path: "/fraction", register: "registerMathFraction", example: mathExamples["edu-math-fraction"] }
+    : it.name === "phy-lever"
+      ? { path: "/lever", register: "registerPhysicsLever", example: physicsExamples["edu-phy-lever"] }
+      : undefined;
+  const [path, register] = local ? [local.path, local.register] : it.subject==="chemistry"?["","registerChemistry"]:isSorter3D
     ? ["/sorter", "register3D"]
     : it.name === "parameter"
       ? ["/controls", "registerParameter"]
@@ -739,7 +764,7 @@ async function route() {
       it.name === "parameter"
         ? { min: 0, max: 2, step: 0.1, label: "增益" }
         : { mode: it.name === "playback" ? "demo" : "interactive" },
-    data:
+    data: local ? local.example.data :
       it.name === "parameter"
         ? { value: 1 }
         : it.name === "playback"
@@ -820,13 +845,14 @@ async function route() {
                                                                 ? { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false }
                                                                 : {},
   };
+  const availability = local ? "本地开发版，需使用包含该组件的工作区构建包。" : "";
   el("snippet").textContent =
-    `${hasModel3D ? "// 需要 three 0.180.0 和 WebGL2\n" : ""}import { ${register} } from '${pkg}${path}'
+    `${availability ? "// " + availability + "\n" : ""}${hasModel3D ? "// 需要 three 0.180.0 和 WebGL2\n" : ""}import { ${register} } from '${pkg}${path}'
 ${register}()
 const component = document.createElement('${it.tag}')
 component.input = ${JSON.stringify(input, null, 2)}
 document.body.append(component)`;
-  lastAiPrompt = `请使用 ${pkg} 中的 <${it.tag}> 组件（${it.title}）制作一页可交互教学页面：
+  lastAiPrompt = `${availability}请使用 ${pkg} 中的 <${it.tag}> 组件（${it.title}）制作一页可交互教学页面：
 - ${hasModel3D ? "包含 3D 视图，运行环境需安装 three@0.180.0 并支持 WebGL2" : "为 2D 实验台，不提供 3D 视图"}；
 - 先读取 packages/${it.subject}/manifest.json 校验字段范围；
 - 校验失败时请检查组件顶部 [data-edu-error] 错误卡和 console.warn 的 hint 字段自修正；

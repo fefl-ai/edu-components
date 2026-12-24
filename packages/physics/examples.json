@@ -19,5 +19,12 @@
     "kind": "edu-phy-optics",
     "config": { "mode": "interactive" },
     "data": { "focalLength": 10, "objectDistance": 20, "objectHeight": 4, "occludedHalf": false }
+  },
+  "edu-phy-lever": {
+    "version": 1,
+    "id": "edu-phy-lever-example",
+    "kind": "edu-phy-lever",
+    "config": { "mode": "interactive" },
+    "data": { "leftForce": 4, "leftArm": 0.8, "rightForce": 2, "rightArm": 1.6 }
   }
 }

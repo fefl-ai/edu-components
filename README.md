@@ -1,5 +1,7 @@
 # EduKit · K-12 3D 互动科学实验室
 
+> **工作区预览**　PC 和大屏可在本地目录搜索「分数条」和「杠杆」。本地 46 个标签对应 44 个画廊入口，散点图和记录表由联动分析组合展示。分数条、杠杆及本轮化学精修尚未发布，下面的 npm 和公开 Skill 版本信息仍按已发布内容列示。[义务教育计划](docs/textbooks/compulsory.md) · [实拍对照](docs/hf12/README.md)
+
 面向中小学的高保真 **2D / 3D 交互教学 Web Components**，覆盖信息科技、数学、物理、通用技术与化学。为教师、开发者与宿主 AI 提供可独立调用、组合、换肤的专业实验组件。
 
 [![npm version](https://img.shields.io/npm/v/@cleverfengliang%2Fit.svg)](https://www.npmjs.com/package/@cleverfengliang/it)

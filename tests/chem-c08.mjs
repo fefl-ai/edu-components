@@ -194,3 +194,108 @@ test("C08 正负液位在模型中分别高于和低于滤纸边缘", async () =
     );
   }
 });
+
+test("C08 场景反例：未贴壁时必须出现独立沟流，贴合时沟流关闭", () => {
+  const root = new T.Group();
+  const update = build(root, () => {});
+  const apply = (patch) => {
+    const params = { ...defaults, ...patch };
+    update(params, 0.65, c08.evaluate(params, 0.65).values);
+    root.updateMatrixWorld(true);
+  };
+
+  apply({ wallGap: 0.3 });
+  assert.equal(root.getObjectByName("c08-wall-channel-film").visible, false);
+  assert.equal(root.getObjectByName("c08-wall-channel-flow").visible, false);
+
+  apply({ wallGap: 2 });
+  assert.equal(root.getObjectByName("c08-wall-channel-film").visible, true);
+  const flow = root.getObjectByName("c08-wall-channel-flow");
+  assert.equal(flow.visible, true);
+  assert.ok(flow.children.some((child) => child.visible));
+});
+
+test("C08 三靠几何反例：玻璃棒靠三层折边，杯嘴与漏斗管端具备真实接触点", () => {
+  const root = new T.Group();
+  const updates = [];
+  const update = build(root, (object, key) =>
+    updates.push({ object, key }),
+  );
+  const apply = (patch) => {
+    const params = { ...defaults, ...patch };
+    update(params, 0.65, c08.evaluate(params, 0.65).values);
+    root.updateMatrixWorld(true);
+    const rodTip = root.getObjectByName("c08-glass-rod-tip");
+    const rodTop = root.getObjectByName("c08-glass-rod-top");
+    const spoutContact = root.getObjectByName("c08-spout-contact");
+    const stem = root.getObjectByName("c08-funnel-stem");
+    const wallContact = root.getObjectByName("c08-stem-wall-contact");
+    const paperContact = root.getObjectByName("c08-rod-contact");
+    assert.ok(rodTip instanceof T.Object3D);
+    assert.ok(rodTop instanceof T.Object3D);
+    assert.ok(spoutContact instanceof T.Object3D);
+    assert.ok(stem instanceof T.Mesh);
+    assert.ok(wallContact instanceof T.Object3D);
+    assert.ok(paperContact instanceof T.Object3D);
+    return {
+      rodTip: rodTip.getWorldPosition(new T.Vector3()),
+      rodTop: rodTop.getWorldPosition(new T.Vector3()),
+      spoutContact: spoutContact.getWorldPosition(new T.Vector3()),
+      stemBottom: stem.localToWorld(new T.Vector3(0, 0.5, 0)),
+      wallContact: wallContact.getWorldPosition(new T.Vector3()),
+      paperContact: paperContact.getWorldPosition(new T.Vector3()),
+    };
+  };
+
+  assert.ok(root.getObjectByName("c08-paper-triple-layer"));
+  const good = apply({});
+  assert.ok(
+    Math.hypot(good.rodTop.x - good.spoutContact.x, good.rodTop.y - good.spoutContact.y) <
+      0.06,
+  );
+  assert.ok(good.rodTop.distanceTo(good.spoutContact) < 0.06);
+  assert.ok(good.stemBottom.distanceTo(good.wallContact) < 0.045);
+  const paperCenterX = -0.08;
+  assert.ok(
+    Math.hypot(good.rodTip.x - paperCenterX, good.rodTip.z) > 0.4,
+    "玻璃棒应落在滤纸侧面的三层折边而非中心",
+  );
+
+  const spoutOpen = apply({ spoutRodGap: 20 });
+  assert.ok(spoutOpen.rodTop.distanceTo(spoutOpen.spoutContact) > 0.15);
+  const stemOpen = apply({ stemWallGap: 20 });
+  assert.ok(stemOpen.stemBottom.distanceTo(stemOpen.wallContact) > 0.2);
+});
+
+test("C08 二低几何反例：滤纸边与漏斗口的实际高度随偏移同号变化", () => {
+  const root = new T.Group();
+  const update = build(root, () => {});
+  const paperRim = root.getObjectByName("paper-rim");
+  const funnelRim = root.getObjectByName("c08-funnel-rim");
+  assert.ok(paperRim && funnelRim);
+
+  for (const paperOffset of [-6, 0, 6]) {
+    const params = { ...defaults, paperOffset };
+    update(params, 0.65, c08.evaluate(params, 0.65).values);
+    root.updateMatrixWorld(true);
+    const delta =
+      paperRim.getWorldPosition(new T.Vector3()).y -
+      funnelRim.getWorldPosition(new T.Vector3()).y;
+    assert.equal(Math.sign(Math.round(delta * 1e4)), Math.sign(paperOffset));
+  }
+});
+
+test("C08 教学状态反例：空进度仍显示源烧杯悬浊固体，零固体时隐藏", () => {
+  const root = new T.Group();
+  const update = build(root, () => {});
+  const params = { ...defaults, insolubleLoadG: 3 };
+  update(params, 0, c08.evaluate(params, 0).values);
+  const solids = root.getObjectByName("c08-upper-solids");
+  assert.ok(solids instanceof T.Group);
+  assert.equal(solids.visible, true);
+  assert.ok(solids.children.some((child) => child.visible));
+
+  const emptyParams = { ...defaults, insolubleLoadG: 0 };
+  update(emptyParams, 0, c08.evaluate(emptyParams, 0).values);
+  assert.equal(solids.visible, false);
+});

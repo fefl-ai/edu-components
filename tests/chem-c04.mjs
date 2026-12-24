@@ -284,3 +284,98 @@ test("C04 去皮影响示数，密闭反应后指针保持原偏角", () => {
   assert.doesNotMatch(r.observation, /回到原位/);
   assert.equal(r.values.readingAfter, 30);
 });
+
+test("C04 反例：暗背板不得吞没指针刻度，前梁与吊架需连到托盘", () => {
+  const root = new THREE.Group();
+  const update = buildMassConservation(root, () => {});
+  update(params(), 0.65, evaluate({}, 0.65).values);
+  root.updateMatrixWorld(true);
+
+  const frame = root.getObjectByName("mass-window-frame");
+  const dial = root.getObjectByName("mass-window-dial");
+  const bezel = root.getObjectByName("mass-window-bezel-top");
+  const pointer = root.getObjectByName("mass-balance-pointer");
+  const beam = root.getObjectByName("mass-beam");
+  const leftHanger = root.getObjectByName("mass-pan-left-hanger");
+  const rightHanger = root.getObjectByName("mass-pan-right-hanger");
+
+  assert.ok(frame && dial && bezel && pointer && beam);
+  assert.ok(leftHanger && rightHanger, "双托盘缺少前景吊架");
+  assert.ok(dial.material instanceof THREE.MeshStandardMaterial);
+  assert.ok(dial.material.color.r > frame.material.color.r + 0.35);
+  assert.ok(
+    dial.getWorldPosition(new THREE.Vector3()).z >
+      frame.getWorldPosition(new THREE.Vector3()).z + 0.03,
+  );
+  assert.ok(
+    pointer.getWorldPosition(new THREE.Vector3()).z >
+      dial.getWorldPosition(new THREE.Vector3()).z,
+  );
+  assert.ok(beam.position.z >= 0.24, `beam z ${beam.position.z}`);
+  assert.ok(leftHanger.position.z >= 0.12 && rightHanger.position.z >= 0.12);
+
+  const leftBefore = root
+    .getObjectByName("mass-pan-left")
+    .getWorldPosition(new THREE.Vector3()).y;
+  const hangerBefore = leftHanger.getWorldPosition(new THREE.Vector3()).y;
+  update(params({ seal: 1 }), 1, evaluate({ seal: 1 }, 1).values);
+  root.updateMatrixWorld(true);
+  const leftAfter = root
+    .getObjectByName("mass-pan-left")
+    .getWorldPosition(new THREE.Vector3()).y;
+  const hangerAfter = leftHanger.getWorldPosition(new THREE.Vector3()).y;
+  assert.ok(Math.abs(leftAfter - leftBefore) > 0.02);
+  assert.ok(
+    Math.abs(
+      hangerAfter - hangerBefore - (leftAfter - leftBefore),
+    ) < 1e-6,
+    "吊架未随托盘同步位移",
+  );
+});
+
+test("C04 反例：密封、敞口、泄漏和超压必须给出不同的可视状态反馈", () => {
+  const root = new THREE.Group();
+  const update = buildMassConservation(root, () => {});
+  const indicator = root.getObjectByName("mass-safety-indicator");
+  assert.ok(indicator, "缺少天平状态指示灯");
+  assert.ok(indicator.material instanceof THREE.MeshStandardMaterial);
+
+  const read = (overrides) => {
+    const p = params(overrides);
+    update(p, 1, evaluate(overrides, 1).values);
+    return {
+      color: indicator.material.color.getHex(),
+      intensity: indicator.material.emissiveIntensity,
+    };
+  };
+
+  const sealed = read({ seal: 0 });
+  const open = read({ seal: 1 });
+  const leaking = read({ seal: 2 });
+  const pressure = read({ seal: 0, reactantMass: 60 });
+
+  assert.notEqual(open.color, sealed.color);
+  assert.notEqual(leaking.color, sealed.color);
+  assert.notEqual(leaking.color, open.color);
+  assert.ok(open.intensity > sealed.intensity + 0.2);
+  assert.ok(leaking.intensity > sealed.intensity + 0.2);
+  assert.ok(pressure.intensity > sealed.intensity + 0.3);
+  assert.notEqual(pressure.color, sealed.color);
+  assert.ok(indicator.scale.x > 0);
+});
+
+test("C04 反例：防风罩和反应瓶轮廓在深色背景上仍需连续可辨", () => {
+  const root = new THREE.Group();
+  buildMassConservation(root, () => {});
+  const frontGlass = root.getObjectByName("mass-glass-front");
+  const frontEdge = root.getObjectByName("mass-glass-rim-front-top");
+  const shoulder = root.getObjectByName("mass-flask-shoulder-ring");
+  assert.ok(frontGlass && frontEdge && shoulder);
+  assert.ok(frontGlass.material.transparent);
+  assert.ok(
+    frontGlass.material.opacity >= 0.07,
+    `front glass opacity ${frontGlass.material.opacity}`,
+  );
+  assert.ok(frontEdge.material.opacity >= 0.3);
+  assert.ok(shoulder.material.opacity >= 0.18);
+});

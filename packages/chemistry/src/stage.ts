@@ -194,6 +194,7 @@ export function mount(
       observer.disconnect();
       controls.dispose();
       scene.traverse((o) => {
+        if (o instanceof T.InstancedMesh) o.dispose();
         if (
           o instanceof T.Mesh ||
           o instanceof T.Line ||
