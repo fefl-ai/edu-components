@@ -27,12 +27,13 @@ export class ChemPanel extends LitElement {
     }
     section {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(255px, 29%);
-      border-radius: 18px;
+      grid-template-columns: minmax(0, 1fr) minmax(268px, 31%);
+      border-radius: var(--edu-radius, 14px);
       overflow: hidden;
-      background: #f3f8f8;
-      color: #183743;
-      border: 1px solid #adc4cb55;
+      background: var(--edu-surface, #f3f8f8);
+      color: var(--edu-text, #183743);
+      border: 1px solid var(--edu-line, #adc4cb55);
+      align-items: stretch;
     }
     article {
       min-width: 0;
@@ -73,9 +74,9 @@ export class ChemPanel extends LitElement {
     select {
       font: inherit;
       padding: 6px 10px;
-      border: 1px solid #829ba966;
-      background: #fff;
-      color: #173a47;
+      border: 1px solid var(--edu-line, #829ba966);
+      background: var(--edu-surface-alt, #fff);
+      color: var(--edu-text, #173a47);
       border-radius: 8px;
       cursor: pointer;
       max-width: 100%;
@@ -107,43 +108,47 @@ export class ChemPanel extends LitElement {
       accent-color: #ffcd83;
     }
     aside {
-      padding: 16px;
-      overflow: auto;
-      max-height: clamp(430px, 55cqw, 660px);
+      padding: 16px 18px;
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      border-left: 1px solid var(--edu-line, #c8d9da66);
     }
     strong {
       display: block;
-      font-size: 16px;
+      font-size: 15.5px;
+      line-height: 1.45;
       margin-bottom: 8px;
+      color: var(--edu-text, #183743);
     }
     label {
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 4px;
+      gap: 6px;
       align-items: center;
       padding: 9px 0;
-      border-top: 1px solid #c8d9da;
+      border-top: 1px solid var(--edu-line, #c8d9da);
       font-size: 14px;
     }
     label input {
       width: 100%;
     }
     b {
-      color: #007870;
+      color: var(--edu-accent-bright, var(--edu-accent, #007870));
     }
     footer {
       padding: 14px 18px;
-      background: #e2f3ef;
-      color: #26494d;
-      border-radius: 12px;
+      background: var(--edu-surface-alt, #e2f3ef);
+      color: var(--edu-text, #26494d);
+      border: 1px solid var(--edu-line, transparent);
+      border-radius: var(--edu-radius, 12px);
       margin-top: 10px;
     }
     output {
       display: block;
       font-size: 16px;
       font-weight: 700;
-      color: #075c54;
+      color: var(--edu-accent-bright, var(--edu-accent, #075c54));
     }
 
     .trials {
@@ -153,16 +158,16 @@ export class ChemPanel extends LitElement {
       margin: 10px 0 14px;
     }
     .trials button {
-      color: #12564e;
-      background: #fff;
-      border: 1px solid #aacdc6;
-      padding: 5px 9px;
+      color: var(--edu-text, #12564e);
+      background: var(--edu-surface-alt, #fff);
+      border: 1px solid var(--edu-line, #aacdc6);
+      padding: 5px 10px;
       font-size: 13px;
     }
     .trials [aria-pressed="true"] {
-      color: #fff;
-      background: #09695e;
-      border-color: #09695e;
+      color: var(--edu-accent-ink, #fff);
+      background: var(--edu-accent, #09695e);
+      border-color: var(--edu-accent, #09695e);
     }
     .trials [data-restore] {
       border: 0;
@@ -198,12 +203,12 @@ export class ChemPanel extends LitElement {
     .trials + small {
       display: block;
       margin-bottom: 10px;
-      color: #436965;
+      color: var(--edu-muted, #436965);
     }
     label[data-active] {
-      box-shadow: inset 3px 0 #0d9488;
+      box-shadow: inset 3px 0 var(--edu-accent, #0d9488);
       padding-left: 8px;
-      background: #def3eb;
+      background: var(--edu-surface-alt, #def3eb);
     }
     :host([data-classroom]) .readings div {
       display: flex;

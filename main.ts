@@ -629,7 +629,7 @@ function initFxCanvas() {
 
 initFxCanvas();
 
-// 全库目录抽屉：从美术馆随时检索所有组件。
+// 全库目录抽屉：从 3D 科学教室随时检索全部 62 个组件。
 const indexDrawer = document.getElementById("index-drawer");
 const indexBackdrop = document.getElementById("index-backdrop");
 const openIndex = () => {
@@ -747,10 +747,17 @@ function list() {
         .toLowerCase()
         .includes(q),
   );
+  const drawerTitle = document.getElementById("drawer-title");
+  if (drawerTitle) {
+    drawerTitle.textContent =
+      items.length === entries.length
+        ? `组件目录 · ${entries.length} 实验台`
+        : `组件目录 · ${items.length} / ${entries.length} 实验台`;
+  }
   el("cards").innerHTML = items
     .map(
       (it) =>
-        `<a class="card" data-subject="${it.subject}" href="#${it.name}"><div class="art" style="background:${it.bg};color:${it.color}">${cardArt(it.name)}<span>${has3D(it.name) ? ((it.name === "sorter" || it.subject==="chemistry" || EMBEDDED_3D.has(it.name)) ? "3D" : "2D+3D") : "2D"}</span></div><div class="copy"><div class="line"><strong>${it.title}</strong><span class="arrow">↗</span></div><p>${it.desc}</p><code>&lt;${it.tag}&gt;</code></div></a>`,
+        `<a class="card" data-subject="${it.subject}" href="#${it.name}"><div class="art" style="background:${it.bg};color:${it.color}">${cardArt(it.name)}<span>${has3D(it.name) ? ((it.name === "sorter" || it.subject==="chemistry" || EMBEDDED_3D.has(it.name)) ? "3D" : "2D+3D") : "2D"}</span></div><div class="copy"><div class="line"><strong>${it.title}</strong><span class="arrow">↗</span></div><p>${it.desc}</p><code title="&lt;${it.tag}&gt;">&lt;${it.tag}&gt;</code></div></a>`,
     )
     .join("");
   el("empty").hidden = !!items.length;
@@ -790,14 +797,18 @@ const dialog = document.querySelector("dialog")!;
 el("guide").onclick = () => dialog.showModal();
 el("close").onclick = () => dialog.close();
 const preview = el("preview");
+const applyPreviewTheme = () => {
+  const isLight = preview.classList.contains("alt");
+  el("theme").setAttribute("aria-pressed", String(isLight));
+  const child = preview.firstElementChild as (HTMLElement & { refreshTheme?: () => void }) | null;
+  if (child) {
+    child.dataset.theme = isLight ? "light" : "dark";
+    child.refreshTheme?.();
+  }
+};
 el("theme").onclick = () => {
-  el("theme").setAttribute(
-    "aria-pressed",
-    String(preview.classList.toggle("alt")),
-  );
-  (
-    preview.firstElementChild as HTMLElement & { refreshTheme?: () => void }
-  )?.refreshTheme?.();
+  preview.classList.toggle("alt");
+  applyPreviewTheme();
 };
 el("copy").onclick = async () => {
   const code = el("snippet");
@@ -814,6 +825,29 @@ el("copy").onclick = async () => {
   }
 };
 let lastAiPrompt = "";
+let codeSnippets: Record<"esm" | "npm" | "ai", string> = { esm: "", npm: "", ai: "" };
+let activeCodeTab: "esm" | "npm" | "ai" = "esm";
+const codeTabButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>("[data-code-tab]"),
+);
+function renderCodeTab() {
+  codeTabButtons.forEach((btn) =>
+    btn.setAttribute("aria-pressed", String(btn.dataset.codeTab === activeCodeTab)),
+  );
+  el("snippet").textContent = codeSnippets[activeCodeTab] ?? "";
+  el("copy").textContent = "复制代码";
+}
+codeTabButtons.forEach((btn) =>
+  btn.addEventListener("click", () => {
+    activeCodeTab = (btn.dataset.codeTab as "esm" | "npm" | "ai") ?? "esm";
+    renderCodeTab();
+  }),
+);
+const GRADE_LABELS: Record<string, string> = {
+  primary: "小学",
+  junior: "初中",
+  senior: "高中",
+};
 el("copy-ai").onclick = async () => {
   try {
     await navigator.clipboard.writeText(lastAiPrompt);
@@ -839,6 +873,11 @@ async function route() {
   el("gallery").hidden = !!it;
   el("detail").hidden = !it;
   document.body.classList.toggle("is-museum", !it);
+  const navTheater = document.getElementById("nav-theater");
+  if (navTheater) {
+    if (it) navTheater.removeAttribute("aria-current");
+    else navTheater.setAttribute("aria-current", "page");
+  }
   preview.replaceChildren();
   document.title = (it ? it.title : "交互组件库") + " · EduKit";
   if (!it) {
@@ -1065,18 +1104,34 @@ async function route() {
                                                                 : {},
   };
   const availability = local ? "已发布至 npmjs.org，安装对应包后即可使用。" : "";
-  el("snippet").textContent =
+  const esmCode =
     `${availability ? "// " + availability + "\n" : ""}${hasModel3D ? "// 需要 three 0.180.0 和 WebGL2\n" : ""}import { ${register} } from '${pkg}${path}'
 ${register}()
 const component = document.createElement('${it.tag}')
 component.input = ${JSON.stringify(input, null, 2)}
 document.body.append(component)`;
+  const npmCode = hasModel3D
+    ? `# 安装组件包与 3D 运行时依赖\nnpm install ${pkg} three@0.180.0\n\n# 或使用 pnpm\npnpm add ${pkg} three@0.180.0`
+    : `# 安装零 Three.js 依赖的 2D 组件包\nnpm install ${pkg}\n\n# 或使用 pnpm\npnpm add ${pkg}`;
   lastAiPrompt = `${availability}请使用 ${pkg} 中的 <${it.tag}> 组件（${it.title}）制作一页可交互教学页面：
 - ${hasModel3D ? "包含 3D 视图，运行环境需安装 three@0.180.0 并支持 WebGL2" : "为 2D 实验台，不提供 3D 视图"}；
 - 先读取 packages/${it.subject}/manifest.json 校验字段范围；
 - 校验失败时请检查组件顶部 [data-edu-error] 错误卡和 console.warn 的 hint 字段自修正；
 - 最小合法示例 input：
 ${JSON.stringify(input, null, 2)}`;
+  codeSnippets = { esm: esmCode, npm: npmCode, ai: lastAiPrompt };
+  activeCodeTab = "esm";
+  renderCodeTab();
+  const metaPills = document.getElementById("detail-meta-pills");
+  if (metaPills) {
+    const grades = (GRADE_MAP[it.name] ?? []).map((g) => GRADE_LABELS[g] ?? g).join(" · ");
+    const modeLabel = hasModel3D ? "3D · WebGL2" : "2D 零依赖";
+    metaPills.innerHTML = [
+      grades ? `<span class="meta-pill">${grades}</span>` : "",
+      `<span class="meta-pill">${modeLabel}</span>`,
+      `<span class="meta-pill">${pkg}</span>`,
+    ].join(" ");
+  }
   if (isSorter3D) {
     preview.textContent = "正在加载三维场景…";
     try {
@@ -1092,6 +1147,7 @@ ${JSON.stringify(input, null, 2)}`;
   Object.assign(component, { input });
   if (!hasModel3D) enforce2DDisplay(component, it.name);
   preview.replaceChildren(component);
+  applyPreviewTheme();
   disposeLesson = bindLesson(it.name, it.title, component, input);
 }
 // 首页为 3D 科学剧场：导演台、章节导航、光学控制与紧凑展品导航。
@@ -1106,7 +1162,10 @@ type MuseumHandle = {
   setViewMode: (mode: ViewMode) => void;
   setTourPlaying: (playing: boolean) => void;
   setMotionPlaying: (playing: boolean) => void;
+  setMotionRate: (rate: number) => void;
   setFocalLength: (value: number) => void;
+  setScreenChannel: (id: string, focus?: boolean) => void;
+  focusSmartboard: () => void;
   dispose: () => void;
 };
 let activeMuseum: MuseumHandle | undefined;
@@ -1120,6 +1179,7 @@ let selectedName = museumCatalog[0].name;
 let viewMode: ViewMode = "curated";
 let tourPlaying = false;
 let motionPlaying = !reducedMotionQuery.matches;
+let motionRate = 1;
 let focalLength: FocalLength = 12;
 
 const rail = el("museum-rail");
@@ -1133,7 +1193,45 @@ const motionButton = el("museum-motion") as HTMLButtonElement;
 const focalButtons = Array.from(
   document.querySelectorAll<HTMLButtonElement>("[data-focal-length]"),
 );
+const motionRateButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>("[data-motion-rate]"),
+);
+const screenChannelButtons = Array.from(
+  document.querySelectorAll<HTMLButtonElement>("[data-screen-ch]"),
+);
+const screenEnter = document.getElementById("screen-enter") as HTMLAnchorElement | null;
+const focusSmartboardNav = document.getElementById("focus-smartboard");
+const syncSmartboardUI = (id: string, focused = false) => {
+  screenChannelButtons.forEach((btn) =>
+    btn.setAttribute("aria-pressed", String(btn.dataset.screenCh === id)),
+  );
+  if (screenEnter) screenEnter.setAttribute("href", "#" + id);
+  focusSmartboardNav?.setAttribute("aria-pressed", String(focused));
+};
+screenChannelButtons.forEach((btn) =>
+  btn.addEventListener("click", () => {
+    const id = btn.dataset.screenCh;
+    if (!id) return;
+    stopTour();
+    syncSmartboardUI(id, true);
+    activeMuseum?.setScreenChannel?.(id, true);
+  }),
+);
+const jumpToSmartboard = () => {
+  stopTour();
+  focusSmartboardNav?.setAttribute("aria-pressed", "true");
+  activeMuseum?.focusSmartboard?.();
+};
+focusSmartboardNav?.addEventListener("click", jumpToSmartboard);
+document.getElementById("screen-focus-btn")?.addEventListener("click", jumpToSmartboard);
 const experimentPanel = el("experiment-panel");
+const expOptics = el("exp-optics");
+const expMotion = el("exp-motion");
+const expNote = el("exp-note");
+const theaterCue = document.getElementById("theater-cue");
+const dimTheaterCue = () => theaterCue?.classList.add("is-dim");
+el("museum-canvas").addEventListener("pointerdown", dimTheaterCue, { once: true });
+el("museum-canvas").addEventListener("wheel", dimTheaterCue, { once: true, passive: true });
 
 function visibleExhibits() {
   const list =
@@ -1163,7 +1261,13 @@ function updateDock() {
   el("dock-title").textContent = e.name === "phy-optics" ? "光与成像" : e.title;
   el("dock-desc").textContent = e.desc;
   el("museum-enter").setAttribute("href", "#" + e.name);
-  experimentPanel.hidden = e.name !== "phy-optics";
+  const isOptics = e.name === "phy-optics";
+  experimentPanel.hidden = false;
+  expOptics.hidden = !isOptics;
+  expMotion.hidden = isOptics;
+  if (!isOptics) {
+    expNote.textContent = e.hint;
+  }
   document.body.dataset.subject = e.subject;
 }
 
@@ -1171,12 +1275,13 @@ function renderRail() {
   const list = visibleExhibits();
   if (!list.some((e) => e.name === selectedName)) selectedName = list[0].name;
   rail.replaceChildren(
-    ...list.map((e) => {
+    ...list.map((e, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "rail-item";
       btn.dataset.exhibit = e.name;
       btn.dataset.subject = e.subject;
+      btn.dataset.label = `${String(idx + 1).padStart(2, "0")} ${e.name === "phy-optics" ? "光与成像" : e.title}`;
       btn.setAttribute("role", "option");
       btn.setAttribute("aria-label", e.title);
       btn.title = e.title;
@@ -1221,6 +1326,13 @@ function syncFocalButtons() {
     button.setAttribute("aria-pressed", String(Number(button.dataset.focalLength) === focalLength)),
   );
   el("focal-value").textContent = `${focalLength} cm`;
+}
+
+function syncMotionRateButtons() {
+  motionRateButtons.forEach((button) =>
+    button.setAttribute("aria-pressed", String(Number(button.dataset.motionRate) === motionRate)),
+  );
+  el("motion-rate-value").textContent = `${motionRate.toFixed(1)}×`;
 }
 
 function focusRailItem(name: string) {
@@ -1289,6 +1401,13 @@ function changeFocalLength(value: number) {
   activeMuseum?.setFocalLength?.(focalLength);
 }
 
+function changeMotionRate(rate: number) {
+  if (!Number.isFinite(rate)) return;
+  motionRate = rate;
+  syncMotionRateButtons();
+  activeMuseum?.setMotionRate?.(motionRate);
+}
+
 hallButtons.forEach((btn) =>
   btn.addEventListener("click", () => {
     stopTour();
@@ -1349,6 +1468,11 @@ focalButtons.forEach((button) =>
     changeFocalLength(Number(button.dataset.focalLength)),
   ),
 );
+motionRateButtons.forEach((button) =>
+  button.addEventListener("click", () =>
+    changeMotionRate(Number(button.dataset.motionRate)),
+  ),
+);
 el("museum-fullscreen").addEventListener("click", async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -1375,11 +1499,15 @@ async function openMuseum() {
     if (!el("detail").hidden || activeMuseum) return;
     activeMuseum = new ScienceMuseum3D(host, {
       onSelect: (ex) => {
+        focusSmartboardNav?.setAttribute("aria-pressed", "false");
         if (ex) selectExhibit(ex.name, false);
       },
       onTourChange: (playing) => {
         tourPlaying = playing;
         syncTourButton();
+      },
+      onScreenChange: (ch, focused) => {
+        syncSmartboardUI(ch.id, focused);
       },
     });
     const restoreName = selectedName;
@@ -1392,6 +1520,7 @@ async function openMuseum() {
     activeMuseum?.setViewMode?.(viewMode);
     activeMuseum?.setTourPlaying?.(tourPlaying);
     activeMuseum?.setMotionPlaying?.(motionPlaying);
+    activeMuseum?.setMotionRate?.(motionRate);
     activeMuseum?.setFocalLength?.(focalLength);
   } catch {
     host.textContent = "3D 科学剧场需要 WebGL 支持。";
@@ -1402,6 +1531,7 @@ syncHallTabs();
 syncModeButtons();
 syncTourButton();
 syncMotionButton();
+syncMotionRateButtons();
 syncFocalButtons();
 renderRail();
 void route();

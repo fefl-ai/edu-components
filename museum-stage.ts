@@ -1836,278 +1836,289 @@ export function createTheaterStage(
   }
 }
 
+function makeWallPosterTexture(kind: "periodic" | "formulas"): T.CanvasTexture {
+  const cv = document.createElement("canvas");
+  cv.width = 512;
+  cv.height = 320;
+  const c = cv.getContext("2d")!;
+  c.fillStyle = "#162026";
+  c.fillRect(0, 0, 512, 320);
+  c.strokeStyle = "rgba(180,210,215,0.22)";
+  c.lineWidth = 4;
+  c.strokeRect(8, 8, 496, 304);
+
+  if (kind === "periodic") {
+    c.fillStyle = "#dce8ea";
+    c.font = "600 18px system-ui, sans-serif";
+    c.fillText("元素周期表 · PERIODIC TABLE", 24, 38);
+    const palette = ["#e07a5f", "#f2cc8f", "#5cd6d1", "#81b29a", "#7ea8f8", "#c8a2e8"];
+    const cellW = 24;
+    const cellH = 26;
+    const startX = 24;
+    const startY = 58;
+    for (let row = 0; row < 7; row++) {
+      for (let col = 0; col < 18; col++) {
+        if (row === 0 && col > 0 && col < 17) continue;
+        if ((row === 1 || row === 2) && col > 1 && col < 12) continue;
+        const x = startX + col * (cellW + 2);
+        const y = startY + row * (cellH + 3);
+        const color =
+          col === 0 ? palette[0]
+          : col === 1 ? palette[1]
+          : col >= 12 && col <= 16 ? palette[3]
+          : col === 17 ? palette[5]
+          : palette[2];
+        c.fillStyle = color;
+        c.globalAlpha = 0.24;
+        c.fillRect(x, y, cellW, cellH);
+        c.globalAlpha = 0.85;
+        c.strokeStyle = color;
+        c.lineWidth = 1.2;
+        c.strokeRect(x, y, cellW, cellH);
+        c.fillStyle = "#eef6f6";
+        c.font = "600 9px monospace";
+        c.fillText(String(row * 18 + col + 1).slice(0, 2), x + 4, y + 15);
+      }
+    }
+    c.globalAlpha = 1;
+    c.fillStyle = "rgba(180,210,215,0.55)";
+    c.font = "12px monospace";
+    c.fillText("H · C · N · O · Na · Mg · Al · Cl · Fe · Cu", 24, 294);
+  } else {
+    c.fillStyle = "#dce8ea";
+    c.font = "600 18px system-ui, sans-serif";
+    c.fillText("核心科学定律 · CORE LAWS", 24, 38);
+    const items = [
+      ["1/u + 1/v = 1/f", "几何光学 · 薄凸透镜成像", "#f5b84b"],
+      ["P = I²R = E²R / (R + r)²", "闭合电路与最大输出功率", "#5cd6d1"],
+      ["F浮 = ρ液 · g · V排", "阿基米德浮力原理", "#7ea8f8"],
+      ["f'(x₀) = lim Δy / Δx", "导数切线与函数极值", "#c8a2e8"],
+    ];
+    items.forEach(([eq, sub, col], idx) => {
+      const y = 66 + idx * 58;
+      c.fillStyle = "rgba(255,255,255,0.04)";
+      c.fillRect(24, y, 464, 48);
+      c.fillStyle = col;
+      c.fillRect(24, y, 4, 48);
+      c.font = "700 18px Consolas, monospace";
+      c.fillText(eq, 40, y + 22);
+      c.fillStyle = "#9cb2b8";
+      c.font = "12.5px system-ui, sans-serif";
+      c.fillText(sub, 40, y + 40);
+    });
+  }
+  const tex = new T.CanvasTexture(cv);
+  tex.colorSpace = T.SRGBColorSpace;
+  return tex;
+}
+
 export function buildTheaterArchitecture(scene: T.Scene): void {
   const root = new T.Group();
   root.name = "theater-architecture";
   scene.add(root);
 
   const unitBox = new T.BoxGeometry(1, 1, 1);
-  const floorMaterial = standard(0x0d1518, 0.38, 0.62, 0.52);
-  const polishedFloor = standard(0x111b1d, 0.23, 0.74, 0.72);
-  const wallMaterial = standard(0x11181c, 0.74, 0.26, 0.32);
-  const wallInset = standard(0x192327, 0.5, 0.5, 0.42);
-  const ribMaterial = standard(0x27343a, 0.34, 0.82, 0.58);
-  const seamMaterial = standard(0x060a0c, 0.66, 0.42, 0.24);
-  const steelMaterial = standard(0x647277, 0.3, 0.86, 0.56);
-  const guideMaterial = glowMaterial(0x2dc6b8, 0.42, 0.34, 0.5);
-  const guideSoft = glowMaterial(0x2aa59b, 0.2, 0.4, 0.42);
-  const amberGuide = glowMaterial(0xdf9b42, 0.34, 0.38, 0.4);
-  const lightCool = glowMaterial(0xa9d4d2, 0.86, 0.28, 0.28);
-  const lightWarm = glowMaterial(0xe3a35a, 0.82, 0.32, 0.26);
-  const portalGlow = glowMaterial(0x3ac4b8, 0.44, 0.35, 0.5);
-  const portalEnd = new T.MeshBasicMaterial({ color: 0x0b3033 });
+  const unitCyl = new T.CylinderGeometry(0.5, 0.5, 1, 16);
+
+  // Warm modern science classroom palette (slate + warm oak wood + light ceramic benchtops)
+  const floorMaterial = standard(0x1b2328, 0.44, 0.22, 0.48);
+  const floorTrim = standard(0x28333a, 0.36, 0.3, 0.52);
+  const wallSlate = standard(0x202a30, 0.78, 0.14, 0.28);
+  const wallLight = standard(0x2a363d, 0.72, 0.14, 0.32);
+  const woodWarm = standard(0x8e6744, 0.62, 0.08, 0.34);
+  const woodDark = standard(0x5e432d, 0.66, 0.08, 0.28);
+  const benchWhite = standard(0xcfd8d8, 0.45, 0.12, 0.46);
+  const metalDark = standard(0x1f282d, 0.38, 0.72, 0.56);
+  const metalSilver = standard(0x8a9aa0, 0.28, 0.84, 0.62);
+  const glassFrost = new T.MeshStandardMaterial({
+    color: 0xaed0d8,
+    roughness: 0.25,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.22,
+  });
+  const warmLightMat = glowMaterial(0xfff1d6, 1.15, 0.28, 0.15);
+  const screenBackGlow = glowMaterial(0x5cd6d1, 0.45, 0.4, 0.2);
 
   const putBox = (
     material: T.Material,
-    width: number,
-    height: number,
-    depth: number,
+    w: number,
+    h: number,
+    d: number,
     x: number,
     y: number,
     z: number,
-    rotationY = 0,
-    castShadow = true,
+    castShadow = false,
     receiveShadow = true,
   ) => {
     const mesh = new T.Mesh(unitBox, material);
     mesh.position.set(x, y, z);
-    mesh.scale.set(width, height, depth);
-    mesh.rotation.y = rotationY;
+    mesh.scale.set(w, h, d);
     mesh.castShadow = castShadow;
     mesh.receiveShadow = receiveShadow;
     root.add(mesh);
     return mesh;
   };
 
-  putBox(floorMaterial, 40, 0.24, 44, 0, -0.12, -4, 0, false, true);
-  putBox(polishedFloor, 13.5, 0.015, 28, 0.5, 0.0075, -4.5, 0, false, true);
-  putBox(floorMaterial, 2.4, 0.16, 29, -13.95, 0.08, -2.5, 0, false, true);
-  putBox(wallInset, 1.25, 0.3, 29, -15.02, 0.15, -2.5, 0, false, true);
-  putBox(steelMaterial, 0.08, 0.03, 28.5, -14.37, 0.315, -2.5, 0, false, true);
-  putBox(wallInset, 1.15, 0.22, 29, 15.35, 0.11, -2.5, 0, false, true);
-  putBox(steelMaterial, 0.08, 0.025, 28.5, 14.75, 0.235, -2.5, 0, false, true);
-
-  const seamSpecs: BoxSpec[] = [];
-  for (const x of [-11.6, -7.8, -4, -0.2, 3.6, 7.4, 11.2]) {
-    seamSpecs.push([x, 0.008, -4.2, 0.035, 0.012, 34]);
+  // 1. Classroom floor & subtle lab tile grid
+  putBox(floorMaterial, 42, 0.24, 38, 0, -0.12, -2, false, true);
+  const gridSpecs: BoxSpec[] = [];
+  for (let x = -16; x <= 16; x += 2) {
+    gridSpecs.push([x, 0.004, -2, 0.02, 0.008, 32]);
   }
-  for (const z of [11.6, 7.1, 2.6, -2.2, -7, -11.8, -15.2]) {
-    seamSpecs.push([-0.4, 0.008, z, 33, 0.012, 0.032]);
+  for (let z = -14; z <= 12; z += 2) {
+    gridSpecs.push([0, 0.004, z, 32, 0.008, 0.02]);
   }
-  addBoxInstances(root, unitBox, seamMaterial, seamSpecs, false, false);
+  addBoxInstances(root, unitBox, floorTrim, gridSpecs, false, false);
 
-  const zonePads: BoxSpec[] = [
-    [-6.3, 0.016, 1.1, 6.2, 0.02, 4.1],
-    [3.9, 0.016, 1.7, 10.2, 0.02, 3.8],
-    [-5.1, 0.016, -4.8, 5.1, 0.02, 4.0],
-    [5.35, 0.016, -5.0, 5.7, 0.02, 4.4],
-    [7.2, 0.016, -8.8, 6.5, 0.02, 3.8],
-    [-8.8, 0.016, -6.8, 4.5, 0.02, 4.1],
+  // Subtle warm wood floor inlay framing the teaching stage
+  putBox(woodDark, 14.4, 0.014, 0.14, 0.4, 0.007, -7.2, false, true);
+  putBox(woodDark, 14.4, 0.014, 0.14, 0.4, 0.007, 4.4, false, true);
+
+  // 2. Front Teaching Wall (z = -10.8) — anchors the room & eliminates empty void!
+  putBox(wallSlate, 34, 8.6, 0.4, 0, 4.3, -10.8, false, true);
+  // Warm wood acoustic slat panels flanking the central smartboard
+  const slatSpecs: BoxSpec[] = [];
+  for (let i = 0; i < 16; i++) {
+    slatSpecs.push([-12.4 + i * 0.42, 4.15, -10.52, 0.18, 7.6, 0.12]);
+    slatSpecs.push([6.2 + i * 0.42, 4.15, -10.52, 0.18, 7.6, 0.12]);
+  }
+  addBoxInstances(root, unitBox, woodWarm, slatSpecs, false, true);
+  // Baseboard trim
+  putBox(woodDark, 34, 0.24, 0.16, 0, 0.12, -10.54, false, true);
+
+  // 3. Central Teaching Platform / Lectern & Smartboard Cabinet (directly under the 2D Smartboard at x=0.4, z=-10.2)
+  putBox(woodWarm, 10.2, 0.22, 2.2, 0.4, 0.11, -9.4, true, true);
+  putBox(metalDark, 10.3, 0.04, 2.26, 0.4, 0.22, -9.4, false, true);
+  // Low media credenza beneath the smartboard
+  putBox(wallLight, 8.6, 0.82, 0.72, 0.4, 0.63, -10.12, true, true);
+  putBox(benchWhite, 8.76, 0.06, 0.8, 0.4, 1.07, -10.12, false, true);
+  // Subtle ambient LED strip behind the smartboard frame
+  putBox(screenBackGlow, 9.6, 0.06, 0.05, 0.4, 6.62, -10.48, false, false);
+  putBox(screenBackGlow, 9.6, 0.06, 0.05, 0.4, 1.72, -10.48, false, false);
+
+  // Teacher's Smart Lectern (slightly to the left of the board so it doesn't block center)
+  putBox(woodWarm, 1.35, 1.06, 0.72, -4.4, 0.75, -8.85, true, true);
+  putBox(benchWhite, 1.44, 0.06, 0.82, -4.4, 1.31, -8.85, false, true);
+  putBox(metalDark, 0.62, 0.05, 0.42, -4.4, 1.37, -8.82, false, true);
+
+  // 4. Left & Right Science Cabinets + Educational Wall Posters (Periodic Table & Core Laws)
+  // Left Cabinet (under Periodic Table)
+  putBox(woodDark, 3.8, 1.28, 0.72, -9.2, 0.64, -10.05, true, true);
+  putBox(benchWhite, 3.92, 0.06, 0.8, -9.2, 1.31, -10.05, false, true);
+  // Right Cabinet (under Core Laws)
+  putBox(woodDark, 3.8, 1.28, 0.72, 9.8, 0.64, -10.05, true, true);
+  putBox(benchWhite, 3.92, 0.06, 0.8, 9.8, 1.31, -10.05, false, true);
+
+  // Colored reagent bottles & glassware silhouettes on the left/right lab cabinets
+  const bottleColors = [0x2dd4bf, 0xf59e0b, 0x38bdf8, 0xfb7185, 0x34d399];
+  for (let i = 0; i < 5; i++) {
+    const mat = new T.MeshStandardMaterial({
+      color: bottleColors[i],
+      roughness: 0.25,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.78,
+    });
+    const bx = -10.4 + i * 0.58;
+    const body = new T.Mesh(unitCyl, mat);
+    body.position.set(bx, 1.56, -10.0);
+    body.scale.set(0.2, 0.44, 0.2);
+    root.add(body);
+    const cap = new T.Mesh(unitCyl, metalDark);
+    cap.position.set(bx, 1.82, -10.0);
+    cap.scale.set(0.11, 0.1, 0.11);
+    root.add(cap);
+  }
+  // Books / teaching binders on right cabinet
+  const bookColors = [0x0d9488, 0xd97706, 0x4f46e5, 0x0891b2, 0x059669, 0xe11d48];
+  for (let i = 0; i < 6; i++) {
+    putBox(
+      standard(bookColors[i], 0.7, 0.08, 0.2),
+      0.16,
+      0.46 + (i % 3) * 0.06,
+      0.34,
+      8.5 + i * 0.22,
+      1.56 + (i % 3) * 0.03,
+      -10.0,
+      false,
+      true,
+    );
+  }
+
+  // Educational Wall Posters (not merged because they have unique textures)
+  const periodicMat = new T.MeshStandardMaterial({
+    map: makeWallPosterTexture("periodic"),
+    roughness: 0.42,
+    metalness: 0.05,
+  });
+  const periodicBoard = new T.Mesh(new T.PlaneGeometry(3.8, 2.38), periodicMat);
+  periodicBoard.position.set(-9.2, 3.7, -10.42);
+  putBox(metalDark, 3.94, 2.52, 0.08, -9.2, 3.7, -10.48, false, false);
+
+  const formulaMat = new T.MeshStandardMaterial({
+    map: makeWallPosterTexture("formulas"),
+    roughness: 0.42,
+    metalness: 0.05,
+  });
+  const formulaBoard = new T.Mesh(new T.PlaneGeometry(3.8, 2.38), formulaMat);
+  formulaBoard.position.set(9.8, 3.7, -10.42);
+  putBox(metalDark, 3.94, 2.52, 0.08, 9.8, 3.7, -10.48, false, false);
+
+  // 5. Left & Right Classroom Side Walls (bright frosted daylight windows on left, lab storage wall on right)
+  putBox(wallSlate, 0.4, 8.6, 30, -16.4, 4.3, -1, false, true);
+  putBox(wallSlate, 0.4, 8.6, 30, 16.4, 4.3, -1, false, true);
+
+  // Left architectural daylight window bays (warm-cool soft sky glow)
+  const windowGlow = glowMaterial(0xbde0e8, 0.34, 0.4, 0.1);
+  for (const z of [-6.5, -1.5, 3.5]) {
+    putBox(metalDark, 0.18, 4.4, 3.8, -16.12, 4.3, z, false, false);
+    putBox(windowGlow, 0.06, 4.0, 3.4, -16.02, 4.3, z, false, false);
+    putBox(glassFrost, 0.04, 4.0, 3.4, -15.96, 4.3, z, false, false);
+  }
+  // Right wall warm wood shelving strips
+  for (const y of [2.4, 3.8, 5.2]) {
+    putBox(woodWarm, 0.46, 0.08, 18, 15.95, y, -2.5, false, true);
+  }
+
+  // 6. Ceiling Acoustic Baffles & Modern Linear Classroom Pendant Lamps
+  const baffleSpecs: BoxSpec[] = [];
+  for (let z = -9; z <= 9; z += 3) {
+    baffleSpecs.push([0, 7.95, z, 30, 0.24, 0.14]);
+  }
+  addBoxInstances(root, unitBox, woodDark, baffleSpecs, false, false);
+
+  const lampSpecs: BoxSpec[] = [
+    [0.4, 7.25, -6.2, 8.4, 0.07, 0.22],
+    [0.4, 7.25, 1.8, 8.4, 0.07, 0.22],
+    [-7.4, 7.25, -2.2, 5.2, 0.07, 0.22],
+    [7.8, 7.25, -2.2, 5.2, 0.07, 0.22],
   ];
-  addBoxInstances(root, unitBox, polishedFloor, zonePads, false, true);
-
-  const coolDashes: BoxSpec[] = [];
-  const softDashes: BoxSpec[] = [];
-  const addDashLine = (
-    target: BoxSpec[],
-    points: readonly (readonly [number, number])[],
-    dashesPerSegment: number,
-    width: number,
-    length: number,
-  ) => {
-    for (let index = 0; index < points.length - 1; index++) {
-      const [ax, az] = points[index];
-      const [bx, bz] = points[index + 1];
-      const dx = bx - ax;
-      const dz = bz - az;
-      const span = Math.hypot(dx, dz);
-      const rotationY = Math.atan2(dx, dz);
-      for (let dash = 0; dash < dashesPerSegment; dash++) {
-        const t = (dash + 0.55) / (dashesPerSegment + 0.1);
-        target.push([
-          ax + dx * t,
-          0.031,
-          az + dz * t,
-          width,
-          0.014,
-          Math.min(length, (span / (dashesPerSegment + 0.4)) * 0.62),
-          rotationY,
-        ]);
-      }
-    }
-  };
-  addDashLine(
-    coolDashes,
-    [
-      [-9.4, 10.5],
-      [-7.4, 6.3],
-      [-5.2, 2.4],
-      [-2.5, -1.3],
-      [0.1, -5.1],
-      [2.7, -9.3],
-      [3.2, -15.4],
-    ],
-    2,
-    0.065,
-    0.56,
+  addBoxInstances(root, unitBox, warmLightMat, lampSpecs, false, false);
+  const lampHousingSpecs: BoxSpec[] = lampSpecs.map(
+    ([x, y, z, w]) => [x, y + 0.07, z, w + 0.2, 0.09, 0.28] as const,
   );
-  addDashLine(
-    softDashes,
-    [
-      [-2.5, -1.3],
-      [0.6, -2.1],
-      [3.8, -2.7],
-      [6.3, -4.1],
-      [7.1, -7.4],
-    ],
-    2,
-    0.05,
-    0.42,
-  );
-  const warmDashes: BoxSpec[] = [];
-  addDashLine(
-    warmDashes,
-    [
-      [0.7, 7.3],
-      [2.3, 5.4],
-      [4.1, 3.8],
-      [5.5, 2.9],
-    ],
-    2,
-    0.055,
-    0.44,
-  );
-  addBoxInstances(root, unitBox, guideMaterial, coolDashes, false, false);
-  addBoxInstances(root, unitBox, guideSoft, softDashes, false, false);
-  addBoxInstances(root, unitBox, amberGuide, warmDashes, false, false);
-
-  putBox(wallMaterial, 16.6, 8.2, 0.72, -9.1, 4.1, -16.6);
-  putBox(wallMaterial, 10.4, 8.2, 0.72, 12.2, 4.1, -16.6);
-  putBox(wallMaterial, 7.6, 2.4, 0.72, 3, 7, -16.6);
-  putBox(ribMaterial, 0.64, 8.1, 1.05, -0.86, 4.05, -16.35);
-  putBox(ribMaterial, 0.64, 8.1, 1.05, 6.86, 4.05, -16.35);
-  putBox(ribMaterial, 8.36, 0.62, 1.05, 3, 5.9, -16.35);
-  putBox(portalGlow, 0.06, 4.8, 0.06, -0.49, 3.05, -15.78, 0, false, false);
-  putBox(portalGlow, 0.06, 4.8, 0.06, 6.49, 3.05, -15.78, 0, false, false);
-  putBox(portalGlow, 6.92, 0.06, 0.06, 3, 5.47, -15.78, 0, false, false);
-  putBox(wallMaterial, 0.38, 5.95, 8.9, -0.8, 2.98, -21.2);
-  putBox(wallMaterial, 0.38, 5.95, 8.9, 6.8, 2.98, -21.2);
-  putBox(polishedFloor, 7.2, 0.03, 9.1, 3, 0.015, -21.2, 0, false, true);
-  putBox(wallMaterial, 7.1, 0.45, 9.1, 3, 6.05, -21.2);
-  putBox(portalEnd, 6.78, 5.5, 0.12, 3, 2.8, -25.2, 0, false, false);
-
-  const portalFrameSpecs: BoxSpec[] = [];
-  for (const z of [-17.25, -18.85, -20.7, -23.05]) {
-    portalFrameSpecs.push([-1.03, 3, z, 0.34, 6.0, 0.36]);
-    portalFrameSpecs.push([7.03, 3, z, 0.34, 6.0, 0.36]);
-    portalFrameSpecs.push([3, 6.0, z, 8.42, 0.34, 0.36]);
+  addBoxInstances(root, unitBox, metalDark, lampHousingSpecs, false, false);
+  const rodSpecs: BoxSpec[] = [];
+  for (const [x, y, z, w] of lampSpecs) {
+    rodSpecs.push([x - w * 0.36, y + 0.42, z, 0.03, 0.64, 0.03]);
+    rodSpecs.push([x + w * 0.36, y + 0.42, z, 0.03, 0.64, 0.03]);
   }
-  addBoxInstances(root, unitBox, ribMaterial, portalFrameSpecs, true, true);
-  const portalSlats: BoxSpec[] = [];
-  for (let index = 0; index < 5; index++) {
-    portalSlats.push([
-      3,
-      0.72 + index * 1.02,
-      -25.04,
-      3.8 + (index % 2) * 1.05,
-      0.075,
-      0.12,
-    ]);
-  }
-  addBoxInstances(root, unitBox, ribMaterial, portalSlats, false, true);
+  addBoxInstances(root, unitBox, metalSilver, rodSpecs, false, false);
 
-  putBox(wallMaterial, 0.5, 8.05, 34, -17.1, 4.02, -2.5);
-  putBox(wallMaterial, 0.55, 3.4, 34, 16.9, 1.7, -2.5);
-  const leftPilasters: BoxSpec[] = [];
-  for (const [index, z] of [9.8, 4.1, -1.7, -7.4, -13.2].entries()) {
-    leftPilasters.push([-16.72, 4.02, z, 0.58, 7.9 - (index % 2) * 0.35, 0.54]);
-  }
-  addBoxInstances(root, unitBox, ribMaterial, leftPilasters, true, true);
-  const leftBands: BoxSpec[] = [
-    [-16.83, 1.22, -2.4, 0.12, 0.08, 30.5],
-    [-16.83, 3.68, -2.4, 0.1, 0.065, 30.5],
-    [-16.83, 6.31, -2.4, 0.11, 0.075, 30.5],
-  ];
-  addBoxInstances(root, unitBox, steelMaterial, leftBands, false, true);
-  putBox(portalGlow, 0.035, 0.035, 22.5, -16.72, 1.31, -3.6, 0, false, false);
-
-  const rightColumns: BoxSpec[] = [
-    [16.28, 3.95, 7.4, 0.82, 7.85, 0.92],
-    [16.28, 3.95, -1.3, 0.74, 7.85, 0.84],
-    [16.28, 3.95, -10.4, 0.9, 7.85, 0.96],
-  ];
-  addBoxInstances(root, unitBox, ribMaterial, rightColumns, true, true);
-  const rightBeams: BoxSpec[] = [
-    [13.92, 6.86, 7.4, 4.72, 0.26, 0.52],
-    [14.08, 6.58, -1.3, 4.02, 0.22, 0.46],
-    [13.72, 7.06, -10.4, 5.15, 0.3, 0.58],
-    [13.62, 7.93, -1.8, 0.32, 0.22, 31.5],
-  ];
-  addBoxInstances(root, unitBox, ribMaterial, rightBeams, true, true);
-  putBox(wallInset, 0.18, 2.4, 8.8, 16.58, 2.2, 8.1);
-  putBox(wallInset, 0.18, 2.15, 6.4, 16.58, 2.06, -6.3);
-  putBox(steelMaterial, 0.12, 0.08, 2.85, 7.4, 6.47, 7.4, 0, false, true);
-  putBox(steelMaterial, 0.12, 0.08, 2.55, -1.3, 6.2, -1.3, 0, false, true);
-
-  putBox(ribMaterial, 0.55, 8.05, 2.2, -11.6, 4.02, -15.28);
-  putBox(ribMaterial, 0.36, 7.8, 1.35, -6.25, 3.9, -15.62);
-  putBox(ribMaterial, 0.72, 7.75, 1.6, 12.6, 3.88, -15.45);
-  putBox(wallInset, 2.8, 5.6, 0.16, -11.6, 3.65, -15.72);
-  putBox(wallInset, 2.05, 4.85, 0.16, -6.25, 3.3, -15.94);
-  putBox(wallInset, 2.35, 5.15, 0.16, 12.6, 3.45, -15.9);
-
-  const ceilingRibs: BoxSpec[] = [
-    [-1, 7.86, 11.2, 31.5, 0.16, 0.22],
-    [-4.5, 7.86, 6.9, 24.5, 0.14, 0.19],
-    [1, 7.86, 2.6, 30, 0.16, 0.2],
-    [-1.5, 7.86, -1.8, 33.8, 0.17, 0.24],
-    [4, 7.86, -6.4, 23.5, 0.14, 0.18],
-    [-2, 7.86, -11, 29, 0.16, 0.22],
-    [0.5, 7.86, -15.1, 31, 0.17, 0.24],
-  ];
-  addBoxInstances(root, unitBox, ribMaterial, ceilingRibs, true, true);
-  putBox(ribMaterial, 0.34, 0.26, 31, 10.8, 7.93, -2.2);
-  putBox(ribMaterial, 0.3, 0.22, 23.5, -13.2, 7.99, -4.2);
-
-  const coolLights: BoxSpec[] = [
-    [-2.5, 7.45, 5.1, 7.2, 0.055, 0.11],
-    [2.2, 7.45, -3.9, 6.5, 0.055, 0.11],
-    [-1.8, 7.45, -11.8, 8.0, 0.055, 0.11],
-  ];
-  const warmLights: BoxSpec[] = [
-    [4.2, 7.45, 0.6, 4.4, 0.055, 0.11],
-    [-5.8, 7.45, -8.0, 5.0, 0.055, 0.11],
-  ];
-  addBoxInstances(root, unitBox, lightCool, coolLights, false, false);
-  addBoxInstances(root, unitBox, lightWarm, warmLights, false, false);
-  const lightHousings: BoxSpec[] = [
-    ...coolLights.map(
-      ([x, y, z, width]) =>
-        [x, y + 0.085, z, width + 0.46, 0.14, 0.28] as const,
-    ),
-    ...warmLights.map(
-      ([x, y, z, width]) =>
-        [x, y + 0.085, z, width + 0.46, 0.14, 0.28] as const,
-    ),
-  ];
-  addBoxInstances(root, unitBox, ribMaterial, lightHousings, false, true);
-
-  const hangers: BoxSpec[] = [];
-  for (const [x, , z, width] of [...coolLights, ...warmLights]) {
-    for (const side of [-1, 1]) {
-      hangers.push([x + side * (width * 0.38), 7.68, z, 0.045, 0.32, 0.045]);
-    }
-  }
-  addBoxInstances(root, unitBox, steelMaterial, hangers, false, false);
-
-  const hemi = new T.HemisphereLight(0xb9d5d5, 0x070b0c, 0.62);
-  hemi.name = "theater-hemisphere";
-  const key = new T.DirectionalLight(0xe6ddd0, 0.74);
-  key.name = "theater-key";
-  key.position.set(5, 11, 8);
-  const rim = new T.DirectionalLight(0x66c9c2, 0.3);
-  rim.name = "theater-rim";
-  rim.position.set(-11, 7.5, -9);
-  root.add(hemi, key, rim);
+  // Merge all static architectural meshes for crisp 60fps performance
   mergeStaticMeshes(root, undefined, "architecture");
+  // Add textured posters after merge so their maps stay intact
+  root.add(periodicBoard, formulaBoard);
+
+  // 7. Warm Modern Classroom 3-Point + Ambient Lighting
+  const hemi = new T.HemisphereLight(0xeef5f7, 0x2a241e, 1.05);
+  hemi.name = "theater-hemisphere";
+  const key = new T.DirectionalLight(0xfff4e2, 1.15);
+  key.name = "theater-key";
+  key.position.set(5, 11, 9);
+  const rim = new T.DirectionalLight(0x88d8d4, 0.42);
+  rim.name = "theater-rim";
+  rim.position.set(-12, 7.5, -5);
+  root.add(hemi, key, rim);
 }

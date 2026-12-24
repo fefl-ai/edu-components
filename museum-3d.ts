@@ -21,6 +21,7 @@ import {
   mergeStaticMeshes,
 } from "./museum-stage";
 import type { TheaterStage, TheaterStageKind } from "./museum-stage";
+import { ScienceAvatar } from "./museum-avatar";
 
 type MuseumTick = ((sec: number) => void) & {
   setFocalLength?: (value: number) => void;
@@ -724,9 +725,70 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
   ...CHEM_ORDER.map((name, index) => chemExhibit(name, FEATURE_CHEM === name ? -1 : index > CHEM_ORDER.indexOf(FEATURE_CHEM) ? index - 1 : index)),
 ];
 
+export interface SmartboardChannel {
+  id: string;
+  tag: string;
+  title: string;
+  subject: string;
+  accent: string;
+  desc: string;
+}
+
+export const SMARTBOARD_CHANNELS: readonly SmartboardChannel[] = [
+  {
+    id: "signal",
+    tag: "edu-signal",
+    title: "信号数字化",
+    subject: "信息科技",
+    accent: "#2dd4bf",
+    desc: "正弦波采样点、量化阶梯与混叠重建实时联动",
+  },
+  {
+    id: "math-function",
+    tag: "edu-math-function",
+    title: "函数变换与切线极值",
+    subject: "数学",
+    accent: "#818cf8",
+    desc: "移动切点 x₀ 实时追踪导数斜率与驻点极值",
+  },
+  {
+    id: "sort-search",
+    tag: "edu-sort-search",
+    title: "排序与查找步进器",
+    subject: "信息科技",
+    accent: "#38bdf8",
+    desc: "高度柱比较、交换脉冲与二分查找区间收缩",
+  },
+  {
+    id: "math-simpson",
+    tag: "edu-math-simpson",
+    title: "辛普森悖论",
+    subject: "数学",
+    accent: "#f59e0b",
+    desc: "轻症与重症两组均胜出，合并后方向反转反例",
+  },
+  {
+    id: "sci-heat",
+    tag: "edu-sci-heat",
+    title: "热传递与热平衡",
+    subject: "科学",
+    accent: "#fb7185",
+    desc: "铜/铝/木同热水升温曲线对比与最终同温平衡",
+  },
+  {
+    id: "geo-climate",
+    tag: "edu-geo-climate",
+    title: "气温曲线与降水柱状图",
+    subject: "地理",
+    accent: "#4ade80",
+    desc: "以温定带、以水定型，辨识南北半球气候反例",
+  },
+];
+
 export interface MuseumCallbacks {
   onSelect?: (exhibit: MuseumExhibit | null) => void;
   onTourChange?: (playing: boolean) => void;
+  onScreenChange?: (channel: SmartboardChannel, focused: boolean) => void;
 }
 
 export type MuseumZone = "center" | "it" | "chemistry" | "physics" | "tech" | "geography";
@@ -748,9 +810,9 @@ export class ScienceMuseum3D {
   private keys = new Set<string>();
   private viewMode: "curated" | "roam" = "curated";
   private yaw = 0;
-  private pitch = -0.15;
-  private pos = new T.Vector3(-2.4, 4.2, 14.8);
-  private lookAt = new T.Vector3(0.6, 1.25, -1.5);
+  private pitch = -0.06;
+  private pos = new T.Vector3(-1.2, 2.85, 11.4);
+  private lookAt = new T.Vector3(0.6, 2.25, -2.4);
   private targetPos: T.Vector3 | null = null;
   private targetYaw: number | null = null;
   private targetPitch: number | null = null;
@@ -767,26 +829,40 @@ export class ScienceMuseum3D {
   private envRT?: T.WebGLRenderTarget;
   private onSelect?: (exhibit: MuseumExhibit | null) => void;
   private onTourChange?: (playing: boolean) => void;
+  private onScreenChange?: (channel: SmartboardChannel, focused: boolean) => void;
   private selected: MuseumExhibit | null = null;
   private opticsTick?: MuseumTick;
   private tourPlaying = false;
   private tourElapsed = 0;
   private motionPlaying = true;
+  private motionRate = 1;
   private motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  private screenMesh?: T.Mesh;
+  private screenCanvas?: HTMLCanvasElement;
+  private screenCtx?: CanvasRenderingContext2D;
+  private screenTex?: T.CanvasTexture;
+  private screenChannelIndex = 0;
+  private screenAutoCycle = true;
+  private screenCycleElapsed = 0;
+  private screenLastDraw = -1;
+  private screenFocused = false;
+  private avatar: ScienceAvatar;
+  private roamDistance = 3.6;
 
   constructor(container: HTMLElement, cb: MuseumCallbacks = {}) {
     this.onSelect = cb.onSelect;
     this.onTourChange = cb.onTourChange;
+    this.onScreenChange = cb.onScreenChange;
     const width = Math.max(300, container.clientWidth || 960);
     const height = Math.max(300, container.clientHeight || 600);
-    this.scene.background = new T.Color(0x05080a);
-    this.scene.fog = new T.FogExp2(0x05080a, 0.005);
+    this.scene.background = new T.Color(0x161f24);
+    this.scene.fog = new T.FogExp2(0x161f24, 0.011);
 
     this.renderer = new T.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(width, height);
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.14;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
@@ -813,11 +889,14 @@ export class ScienceMuseum3D {
       else material?.dispose();
     });
     this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = 0.46;
+    this.scene.environmentIntensity = 0.68;
 
-    this.camera = new T.PerspectiveCamera(44, width / height, 0.1, 100);
+    this.camera = new T.PerspectiveCamera(42, width / height, 0.1, 100);
     this.buildArchitecture();
+    this.buildSmartboard();
     this.buildExhibits();
+    this.avatar = new ScienceAvatar();
+    this.scene.add(this.avatar.root);
     this.selected = MUSEUM_EXHIBITS[0];
     this.updateSelection();
     this.moveTo(this.pos, this.lookAt);
@@ -838,6 +917,378 @@ export class ScienceMuseum3D {
 
   private buildArchitecture() {
     buildTheaterArchitecture(this.scene);
+  }
+
+  private buildSmartboard() {
+    const group = new T.Group();
+    group.name = "classroom-smartboard";
+    group.position.set(0.4, 4.18, -10.34);
+
+    // Sleek dark anodized aluminum bezel
+    const bezelMat = new T.MeshStandardMaterial({
+      color: 0x161d22,
+      roughness: 0.32,
+      metalness: 0.78,
+    });
+    const trimMat = new T.MeshStandardMaterial({
+      color: 0x7c8d94,
+      roughness: 0.28,
+      metalness: 0.85,
+    });
+    const bezel = new T.Mesh(new T.BoxGeometry(9.64, 5.04, 0.14), bezelMat);
+    bezel.position.z = -0.05;
+    group.add(bezel);
+
+    // Bottom pen & eraser ledge
+    const tray = new T.Mesh(new T.BoxGeometry(9.64, 0.1, 0.24), trimMat);
+    tray.position.set(0, -2.54, 0.06);
+    group.add(tray);
+    for (const [sx, col] of [[-1.6, 0x2dd4bf], [-1.15, 0xf59e0b]] as const) {
+      const pen = new T.Mesh(
+        new T.CylinderGeometry(0.028, 0.028, 0.32, 10),
+        new T.MeshStandardMaterial({ color: col, roughness: 0.35, metalness: 0.4 }),
+      );
+      pen.rotation.z = Math.PI / 2;
+      pen.position.set(sx, -2.47, 0.12);
+      group.add(pen);
+    }
+    // Top classroom camera bar
+    const camBar = new T.Mesh(new T.BoxGeometry(0.9, 0.12, 0.16), bezelMat);
+    camBar.position.set(0, 2.58, 0.04);
+    group.add(camBar);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = 1024;
+    canvas.height = 540;
+    const ctx = canvas.getContext("2d")!;
+    const tex = new T.CanvasTexture(canvas);
+    tex.colorSpace = T.SRGBColorSpace;
+
+    const screenMat = new T.MeshBasicMaterial({ map: tex });
+    const screen = new T.Mesh(new T.PlaneGeometry(9.36, 4.78), screenMat);
+    screen.position.z = 0.03;
+    screen.name = "smartboard-screen";
+    group.add(screen);
+
+    this.scene.add(group);
+    this.screenMesh = screen;
+    this.screenCanvas = canvas;
+    this.screenCtx = ctx;
+    this.screenTex = tex;
+    this.drawSmartboard(0);
+  }
+
+  private drawSmartboard(sec: number) {
+    const c = this.screenCtx;
+    const cv = this.screenCanvas;
+    if (!c || !cv || !this.screenTex) return;
+    const W = cv.width;
+    const H = cv.height;
+    const ch = SMARTBOARD_CHANNELS[this.screenChannelIndex] ?? SMARTBOARD_CHANNELS[0];
+
+    // Deep crisp classroom smartboard background
+    const bg = c.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#0b1419");
+    bg.addColorStop(1, "#0f1c22");
+    c.fillStyle = bg;
+    c.fillRect(0, 0, W, H);
+
+    // Subtle coordinate grid
+    c.strokeStyle = "rgba(180, 215, 220, 0.06)";
+    c.lineWidth = 1;
+    for (let x = 48; x < W; x += 48) {
+      c.beginPath();
+      c.moveTo(x, 78);
+      c.lineTo(x, H - 54);
+      c.stroke();
+    }
+    for (let y = 96; y < H - 54; y += 48) {
+      c.beginPath();
+      c.moveTo(36, y);
+      c.lineTo(W - 36, y);
+      c.stroke();
+    }
+
+    // Header bar
+    c.fillStyle = "rgba(255,255,255,0.04)";
+    c.fillRect(0, 0, W, 68);
+    c.fillStyle = ch.accent;
+    c.fillRect(0, 66, W, 2);
+
+    // Subject pill
+    c.fillStyle = ch.accent;
+    c.globalAlpha = 0.18;
+    c.fillRect(28, 18, 96, 32);
+    c.globalAlpha = 1;
+    c.fillStyle = ch.accent;
+    c.font = "700 17px system-ui, sans-serif";
+    c.fillText(ch.subject, 44, 40);
+
+    // Component title & tag
+    c.fillStyle = "#f2f7f6";
+    c.font = "700 24px system-ui, sans-serif";
+    c.fillText(ch.title, 142, 42);
+    c.fillStyle = "rgba(200,224,228,0.65)";
+    c.font = "600 16px Consolas, monospace";
+    c.fillText(`<${ch.tag}>`, 450, 41);
+    c.fillStyle = ch.accent;
+    c.font = "600 15px Consolas, monospace";
+    c.fillText("EduKit 2D 智慧大屏 · LIVE", W - 248, 41);
+
+    // Main live 2D visualization area
+    const px = 48;
+    const py = 96;
+    const pw = W - 96;
+    const ph = H - 170;
+
+    if (ch.id === "signal") {
+      // Live sine wave + quantization staircase + sample dots
+      const midY = py + ph * 0.52;
+      const amp = ph * 0.36;
+      const samples = 16;
+      c.strokeStyle = "rgba(148, 163, 184, 0.25)";
+      c.beginPath();
+      c.moveTo(px, midY);
+      c.lineTo(px + pw, midY);
+      c.stroke();
+
+      // Continuous wave
+      c.strokeStyle = "#38bdf8";
+      c.lineWidth = 3.5;
+      c.beginPath();
+      for (let i = 0; i <= 160; i++) {
+        const u = i / 160;
+        const x = px + u * pw;
+        const y = midY - Math.sin(u * Math.PI * 4 + sec * 1.4) * amp;
+        if (i === 0) c.moveTo(x, y);
+        else c.lineTo(x, y);
+      }
+      c.stroke();
+
+      // Quantized staircase + sample points
+      c.strokeStyle = "#f59e0b";
+      c.lineWidth = 3;
+      c.beginPath();
+      for (let i = 0; i < samples; i++) {
+        const u = i / samples;
+        const nextU = (i + 1) / samples;
+        const val = Math.sin(u * Math.PI * 4 + sec * 1.4);
+        const q = Math.round(val * 3.5) / 3.5;
+        const x0 = px + u * pw;
+        const x1 = px + nextU * pw;
+        const yq = midY - q * amp;
+        if (i === 0) c.moveTo(x0, yq);
+        else c.lineTo(x0, yq);
+        c.lineTo(x1, yq);
+      }
+      c.stroke();
+
+      for (let i = 0; i <= samples; i++) {
+        const u = i / samples;
+        const x = px + u * pw;
+        const y = midY - Math.sin(u * Math.PI * 4 + sec * 1.4) * amp;
+        c.fillStyle = "#2dd4bf";
+        c.beginPath();
+        c.arc(x, y, 6, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.fillStyle = "#9fd8d2";
+      c.font = "600 18px Consolas, monospace";
+      c.fillText("采样率 16 Hz · 3-bit 量化 · 实时码字: 101 110 111 100 010", px, py + ph + 16);
+    } else if (ch.id === "math-function") {
+      // Parabola + moving tangent line
+      const cx = px + pw * 0.5;
+      const cy = py + ph * 0.72;
+      c.strokeStyle = "rgba(180,210,220,0.3)";
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(px, cy);
+      c.lineTo(px + pw, cy);
+      c.moveTo(cx, py);
+      c.lineTo(cx, py + ph);
+      c.stroke();
+
+      const toX = (v: number) => cx + v * 95;
+      const toY = (v: number) => cy - v * 42;
+      c.strokeStyle = "#818cf8";
+      c.lineWidth = 4;
+      c.beginPath();
+      for (let i = -40; i <= 40; i++) {
+        const xv = i * 0.1;
+        const yv = 0.55 * xv * xv - 0.6;
+        if (i === -40) c.moveTo(toX(xv), toY(yv));
+        else c.lineTo(toX(xv), toY(yv));
+      }
+      c.stroke();
+
+      const x0 = Math.sin(sec * 0.85) * 2.2;
+      const y0 = 0.55 * x0 * x0 - 0.6;
+      const slope = 1.1 * x0;
+      c.strokeStyle = "#f59e0b";
+      c.lineWidth = 3;
+      c.beginPath();
+      c.moveTo(toX(x0 - 1.6), toY(y0 - slope * 1.6));
+      c.lineTo(toX(x0 + 1.6), toY(y0 + slope * 1.6));
+      c.stroke();
+
+      c.fillStyle = "#f59e0b";
+      c.beginPath();
+      c.arc(toX(x0), toY(y0), 8, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = "#c7d2fe";
+      c.font = "600 18px Consolas, monospace";
+      c.fillText(`f(x) = 0.55x² - 0.6   |   x₀ = ${x0.toFixed(2)}   f'(x₀) = ${slope.toFixed(2)}`, px, py + ph + 16);
+    } else if (ch.id === "sort-search") {
+      // Animated sorting height bars
+      const vals = [38, 72, 26, 88, 54, 66, 18, 94, 46, 78, 32, 62];
+      const active = Math.floor(sec * 2.2) % (vals.length - 1);
+      const barW = (pw - 24) / vals.length;
+      vals.forEach((v, i) => {
+        const h = (v / 100) * (ph - 30);
+        const x = px + 12 + i * barW;
+        const y = py + ph - h - 10;
+        const isHi = i === active || i === active + 1;
+        c.fillStyle = isHi ? "#f59e0b" : "#38bdf8";
+        c.globalAlpha = isHi ? 1 : 0.72;
+        c.fillRect(x + 6, y, barW - 14, h);
+        c.globalAlpha = 1;
+        c.fillStyle = "#e2f1f8";
+        c.font = "600 15px Consolas, monospace";
+        c.fillText(String(v), x + 16, y - 8);
+      });
+      c.fillStyle = "#7dd3fc";
+      c.font = "600 18px Consolas, monospace";
+      c.fillText(`冒泡排序步进对比 · 当前比较索引 [${active}, ${active + 1}]`, px, py + ph + 16);
+    } else if (ch.id === "math-simpson") {
+      // Simpson's paradox grouped vs merged bars
+      const groups = [
+        { label: "轻症组", a: 0.8, b: 0.75 },
+        { label: "重症组", a: 0.4, b: 0.3 },
+        { label: "合并总计 (反转!)", a: 0.44, b: 0.71 },
+      ];
+      const pulse = 0.8 + 0.2 * Math.sin(sec * 3);
+      groups.forEach((g, idx) => {
+        const gx = px + 36 + idx * 305;
+        const ha = g.a * (ph - 60);
+        const hb = g.b * (ph - 60);
+        c.fillStyle = idx === 2 ? `rgba(245, 158, 11, ${pulse})` : "#2dd4bf";
+        c.fillRect(gx, py + ph - 30 - ha, 82, ha);
+        c.fillStyle = idx === 2 ? "#fb7185" : "#64748b";
+        c.fillRect(gx + 98, py + ph - 30 - hb, 82, hb);
+        c.fillStyle = "#f1f5f9";
+        c.font = "700 17px system-ui, sans-serif";
+        c.fillText(g.label, gx + 14, py + ph - 4);
+        c.font = "700 16px Consolas, monospace";
+        c.fillText(`${Math.round(g.a * 100)}%`, gx + 18, py + ph - 38 - ha);
+        c.fillText(`${Math.round(g.b * 100)}%`, gx + 116, py + ph - 38 - hb);
+      });
+      c.fillStyle = "#fde68a";
+      c.font = "600 18px system-ui, sans-serif";
+      c.fillText("分组均是方案 A 胜出，但样本权重差异导致合并后方案 B 反超", px, py + ph + 20);
+    } else if (ch.id === "sci-heat") {
+      // 3 exponential heating curves converging to 80°C
+      const mats = [
+        { name: "铜块 (升温最快)", k: 0.22, col: "#fb7185" },
+        { name: "铝块 (次之)", k: 0.13, col: "#38bdf8" },
+        { name: "木块 (最慢)", k: 0.055, col: "#fbbf24" },
+      ];
+      const prog = ((sec * 0.18) % 1) * 0.85 + 0.15;
+      c.strokeStyle = "rgba(255,255,255,0.28)";
+      c.setLineDash([8, 6]);
+      c.beginPath();
+      c.moveTo(px, py + 36);
+      c.lineTo(px + pw, py + 36);
+      c.stroke();
+      c.setLineDash([]);
+      mats.forEach((m, idx) => {
+        c.strokeStyle = m.col;
+        c.lineWidth = 4;
+        c.beginPath();
+        for (let i = 0; i <= 80; i++) {
+          const u = (i / 80) * prog;
+          const t = u * 30;
+          const temp = 20 + 60 * (1 - Math.exp(-m.k * t));
+          const x = px + u * pw;
+          const y = py + ph - 20 - ((temp - 20) / 60) * (ph - 56);
+          if (i === 0) c.moveTo(x, y);
+          else c.lineTo(x, y);
+        }
+        c.stroke();
+        c.fillStyle = m.col;
+        c.font = "600 16px system-ui, sans-serif";
+        c.fillText(m.name, px + 18 + idx * 210, py + 24);
+      });
+      c.fillStyle = "#fda4af";
+      c.font = "600 18px system-ui, sans-serif";
+      c.fillText("不同导热材料升温快慢不同，但充分长时间后都趋近同一环境温度 80°C", px, py + ph + 16);
+    } else {
+      // Climate chart: 12 monthly precipitation bars + red temperature curve
+      const rain = [25, 32, 48, 72, 120, 185, 220, 195, 110, 62, 38, 22];
+      const temp = [4, 6, 11, 17, 22, 26, 29, 28, 23, 17, 11, 6];
+      const step = pw / 12;
+      const hiMonth = Math.floor(sec * 1.4) % 12;
+      rain.forEach((r, i) => {
+        const h = (r / 240) * (ph - 40);
+        const x = px + i * step + 14;
+        c.fillStyle = i === hiMonth ? "#4ade80" : "rgba(56, 189, 248, 0.55)";
+        c.fillRect(x, py + ph - 26 - h, step - 28, h);
+        c.fillStyle = "#94a3b8";
+        c.font = "600 14px Consolas, monospace";
+        c.fillText(`${i + 1}月`, x + 6, py + ph - 4);
+      });
+      c.strokeStyle = "#fb7185";
+      c.lineWidth = 4;
+      c.beginPath();
+      temp.forEach((t, i) => {
+        const x = px + i * step + step * 0.5;
+        const y = py + ph - 30 - (t / 34) * (ph - 50);
+        if (i === 0) c.moveTo(x, y);
+        else c.lineTo(x, y);
+      });
+      c.stroke();
+      c.fillStyle = "#86efac";
+      c.font = "600 18px system-ui, sans-serif";
+      c.fillText(`当前月: ${hiMonth + 1}月 · 气温 ${temp[hiMonth]}°C · 降水 ${rain[hiMonth]} mm`, px, py + ph + 16);
+    }
+
+    // Bottom channel indicator bar
+    c.fillStyle = "rgba(255,255,255,0.04)";
+    c.fillRect(0, H - 44, W, 44);
+    const shortLabels = ["信号数字化", "函数与切线", "排序与查找", "辛普森悖论", "热平衡曲线", "气温降水图"];
+    SMARTBOARD_CHANNELS.forEach((item, idx) => {
+      const active = idx === this.screenChannelIndex;
+      const ix = 28 + idx * 162;
+      c.fillStyle = active ? item.accent : "rgba(180,210,215,0.48)";
+      c.font = active ? "700 14px system-ui, sans-serif" : "500 14px system-ui, sans-serif";
+      c.fillText(`${idx + 1}. ${shortLabels[idx] ?? item.title}`, ix, H - 17);
+    });
+
+    this.screenTex.needsUpdate = true;
+  }
+
+  setScreenChannel(id: string, focus = false) {
+    const idx = SMARTBOARD_CHANNELS.findIndex((c) => c.id === id);
+    if (idx < 0) return;
+    this.screenChannelIndex = idx;
+    this.screenAutoCycle = false;
+    this.screenCycleElapsed = 0;
+    this.drawSmartboard(this.lastSec);
+    if (focus) this.focusSmartboard();
+    else this.onScreenChange?.(SMARTBOARD_CHANNELS[idx], this.screenFocused);
+  }
+
+  focusSmartboard() {
+    if (this.disposed) return;
+    this.setTourPlaying(false);
+    this.viewMode = "curated";
+    this.renderer.domElement.dataset.viewMode = this.viewMode;
+    this.keys.clear();
+    this.endPointerDrag();
+    this.clearCameraTarget();
+    this.screenFocused = true;
+    this.avatar.walkTo(-2.9, -7.2, 0.4, -10.34);
+    this.moveTo(new T.Vector3(0.4, 4.05, 2.2), new T.Vector3(0.4, 4.12, -10.34));
+    this.onScreenChange?.(SMARTBOARD_CHANNELS[this.screenChannelIndex], true);
   }
 
   private addExhibitLight(root: T.Group, color: number, hero: boolean, exhibit: MuseumExhibit) {
@@ -1000,7 +1451,7 @@ export class ScienceMuseum3D {
       return;
     }
     const target = event.target instanceof Element ? event.target : null;
-    const editing = target?.closest("input, textarea, select, button, a, [contenteditable='true']");
+    const editing = target?.closest("input, textarea, select, [contenteditable='true']");
     const dialogOpen = document.querySelector('[role="dialog"][aria-modal="true"]:not([hidden])');
     if (editing || dialogOpen) {
       this.keys.clear();
@@ -1053,10 +1504,12 @@ export class ScienceMuseum3D {
           -((event.clientY - rect.top) / rect.height) * 2 + 1,
         );
         this.raycaster.setFromCamera(this.pointer, this.camera);
-        const hit = this.raycaster.intersectObjects(
-          this.pickables.map((item) => item.mesh),
-          false,
-        )[0];
+        const targets = [
+          ...this.pickables.map((item) => item.mesh),
+          ...(this.screenMesh ? [this.screenMesh] : []),
+          ...this.avatar.pickMeshes,
+        ];
+        const hit = this.raycaster.intersectObjects(targets, false)[0];
         this.renderer.domElement.style.cursor = hit ? "pointer" : "grab";
       }
       return;
@@ -1092,7 +1545,20 @@ export class ScienceMuseum3D {
     if (!shouldPick) return;
     this.pointer.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(this.pointer, this.camera);
-    const hit = this.raycaster.intersectObjects(this.pickables.map((item) => item.mesh), false)[0];
+    const targets = [
+      ...this.pickables.map((item) => item.mesh),
+      ...(this.screenMesh ? [this.screenMesh] : []),
+      ...this.avatar.pickMeshes,
+    ];
+    const hit = this.raycaster.intersectObjects(targets, false)[0];
+    if (hit && this.avatar.pickMeshes.includes(hit.object)) {
+      this.avatar.triggerWave();
+      return;
+    }
+    if (hit && hit.object === this.screenMesh) {
+      this.focusSmartboard();
+      return;
+    }
     const found = hit && this.pickables.find((item) => item.mesh === hit.object);
     if (found) this.focusExhibit(found.exhibit);
   };
@@ -1112,9 +1578,7 @@ export class ScienceMuseum3D {
       this.pos.copy(this.lookAt).add(offset.normalize().multiplyScalar(distance));
       this.syncCameraAngles(this.pos, this.lookAt);
     } else {
-      const forward = new T.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
-      this.pos.addScaledVector(forward, -event.deltaY * 0.008);
-      this.clampPos();
+      this.roamDistance = T.MathUtils.clamp(this.roamDistance * (1 + event.deltaY * 0.0008), 2.4, 7.5);
     }
   };
 
@@ -1147,7 +1611,15 @@ export class ScienceMuseum3D {
     this.keys.clear();
     this.endPointerDrag();
     this.clearCameraTarget();
-    if (mode === "curated" && this.selected) this.presentExhibit(this.selected);
+    if (mode === "roam") {
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      this.yaw = 0.12;
+      this.pitch = -0.16;
+      this.avatar.triggerWave();
+    } else {
+      this.avatar.endManual();
+      if (this.selected) this.presentExhibit(this.selected);
+    }
   }
 
   setTourPlaying(playing: boolean) {
@@ -1163,6 +1635,12 @@ export class ScienceMuseum3D {
     if (this.disposed) return;
     this.motionPlaying = playing;
     this.renderer.domElement.dataset.motionPlaying = String(playing);
+  }
+
+  setMotionRate(rate: number) {
+    if (this.disposed || !Number.isFinite(rate)) return;
+    this.motionRate = T.MathUtils.clamp(rate, 0.25, 3);
+    this.renderer.domElement.dataset.motionRate = String(this.motionRate);
   }
 
   setFocalLength(value: number) {
@@ -1185,23 +1663,15 @@ export class ScienceMuseum3D {
     this.endPointerDrag();
     this.clearCameraTarget();
     if (zone !== "center") {
-      this.selected = MUSEUM_EXHIBITS.find((exhibit) => exhibit.subject === zone) ?? this.selected;
-      this.updateSelection();
+      const target = MUSEUM_EXHIBITS.find((exhibit) => exhibit.subject === zone);
+      if (target) {
+        this.presentExhibit(target);
+        return;
+      }
     }
+    this.screenFocused = false;
     this.onSelect?.(this.selected);
-    if (zone === "center") {
-      this.moveTo(new T.Vector3(-2.4, 4.2, 14.8), new T.Vector3(0.6, 1.25, -1.5));
-    } else if (zone === "chemistry") {
-      this.moveTo(new T.Vector3(4.4, 3.4, 7.2), new T.Vector3(7.4, 1.0, -2.8));
-    } else if (zone === "physics") {
-      this.moveTo(new T.Vector3(-2.5, 3.5, 9.4), new T.Vector3(1.2, 1.2, -0.2));
-    } else if (zone === "it") {
-      this.moveTo(new T.Vector3(-1.8, 3.2, 8.4), new T.Vector3(-6.5, 1.0, 0.4));
-    } else if (zone === "tech") {
-      this.moveTo(new T.Vector3(-1.2, 3.1, 2.4), new T.Vector3(-5.8, 1.0, -4.8));
-    } else {
-      this.moveTo(new T.Vector3(2.0, 3.4, 1.0), new T.Vector3(5.6, 1.6, -5.2));
-    }
+    this.moveTo(new T.Vector3(-1.2, 2.85, 11.4), new T.Vector3(0.6, 2.25, -2.4));
   }
 
   resetView() {
@@ -1211,7 +1681,8 @@ export class ScienceMuseum3D {
     this.keys.clear();
     this.endPointerDrag();
     this.clearCameraTarget();
-    this.moveTo(new T.Vector3(-2.4, 4.2, 14.8), new T.Vector3(0.6, 1.25, -1.5));
+    this.screenFocused = false;
+    this.moveTo(new T.Vector3(-1.2, 2.85, 11.4), new T.Vector3(0.6, 2.25, -2.4));
     this.selected = MUSEUM_EXHIBITS[0];
     this.updateSelection();
     this.onSelect?.(this.selected);
@@ -1255,21 +1726,22 @@ export class ScienceMuseum3D {
 
   private presentExhibit(exhibit: MuseumExhibit) {
     this.tourElapsed = 0;
+    this.screenFocused = false;
     const [x, z] = exhibit.pos;
     const offsets: Record<string, [number, number, number]> = {
-      "phy-optics": [-0.8, 2.0, 7.4],
-      sorter: [4.4, 2.0, 6.2],
-      "tech-structure": [4.4, 1.9, 5.8],
-      "geo-graticule": [-3.6, 1.8, 6.0],
-      "chem-filtration": [-3.8, 1.8, 5.4],
+      "phy-optics": [-0.65, 2.45, 6.45],
+      sorter: [2.85, 2.15, 4.45],
+      "tech-structure": [2.85, 2.0, 4.25],
+      "geo-graticule": [-2.35, 1.9, 4.15],
+      "chem-filtration": [-2.45, 1.95, 3.85],
     };
     const offset = offsets[exhibit.name];
     const position = offset
       ? new T.Vector3(x + offset[0], offset[1], z + offset[2])
-      : new T.Vector3(x - 2.8, 2.8, z + 5.2);
+      : new T.Vector3(x - 1.95, 2.35, z + 3.75);
     this.moveTo(
       position,
-      new T.Vector3(x, exhibit.name === "geo-graticule" ? 1.65 : 1.1, z),
+      new T.Vector3(x, exhibit.name === "geo-graticule" ? 1.65 : 1.15, z),
     );
     this.selected = exhibit;
     this.updateSelection();
@@ -1291,31 +1763,59 @@ export class ScienceMuseum3D {
       if (this.exhibitRoots.get(state.exhibit)?.visible === false) continue;
       const targetActivity = state.exhibit === this.selected ? 1 : 0.16;
       state.activity += (targetActivity - state.activity) * activityEase;
-      if (this.motionPlaying && !this.motionQuery.matches) state.sec += dt * state.activity;
+      if (this.motionPlaying && !this.motionQuery.matches) state.sec += dt * state.activity * this.motionRate;
       state.tick(state.sec);
     }
 
-    const speed = 3.1 * dt;
+    if (this.motionPlaying && !this.motionQuery.matches) {
+      if (this.screenAutoCycle) {
+        this.screenCycleElapsed += dt;
+        if (this.screenCycleElapsed >= 8) {
+          this.screenCycleElapsed = 0;
+          this.screenChannelIndex = (this.screenChannelIndex + 1) % SMARTBOARD_CHANNELS.length;
+          this.onScreenChange?.(SMARTBOARD_CHANNELS[this.screenChannelIndex], this.screenFocused);
+        }
+      }
+      if (sec - this.screenLastDraw >= 0.05) {
+        this.screenLastDraw = sec;
+        this.drawSmartboard(sec * this.motionRate);
+      }
+    }
+
+    const speed = 2.8 * dt;
     const forward = new T.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const right = new T.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
-    let moved = false;
     if (this.viewMode === "roam") {
-      if (this.keys.has("w") || this.keys.has("arrowup")) { this.pos.addScaledVector(forward, speed); moved = true; }
-      if (this.keys.has("s") || this.keys.has("arrowdown")) { this.pos.addScaledVector(forward, -speed); moved = true; }
-      if (this.keys.has("a") || this.keys.has("arrowleft")) { this.pos.addScaledVector(right, -speed); moved = true; }
-      if (this.keys.has("d") || this.keys.has("arrowright")) { this.pos.addScaledVector(right, speed); moved = true; }
-    }
-    if (moved) {
-      this.clearCameraTarget();
-      this.clampPos();
-    } else if (this.targetPos) {
-      const ease = this.motionQuery.matches ? 1 : 1 - Math.exp(-7 * dt);
-      this.pos.lerp(this.targetPos, ease);
-      const yawDelta = this.targetYaw === null ? null : Math.atan2(Math.sin(this.targetYaw - this.yaw), Math.cos(this.targetYaw - this.yaw));
-      const pitchDelta = this.targetPitch === null ? null : this.targetPitch - this.pitch;
-      if (yawDelta !== null) this.yaw = Math.atan2(Math.sin(this.yaw + yawDelta * ease), Math.cos(this.yaw + yawDelta * ease));
-      if (pitchDelta !== null) this.pitch += pitchDelta * ease;
-      if (this.pos.distanceTo(this.targetPos) < 0.035 && (yawDelta === null || Math.abs(yawDelta) < 0.008) && (pitchDelta === null || Math.abs(pitchDelta) < 0.008)) this.clearCameraTarget();
+      let mx = 0;
+      let mz = 0;
+      if (this.keys.has("w") || this.keys.has("arrowup")) { mx += forward.x * speed; mz += forward.z * speed; }
+      if (this.keys.has("s") || this.keys.has("arrowdown")) { mx -= forward.x * speed; mz -= forward.z * speed; }
+      if (this.keys.has("a") || this.keys.has("arrowleft")) { mx -= right.x * speed; mz -= right.z * speed; }
+      if (this.keys.has("d") || this.keys.has("arrowright")) { mx += right.x * speed; mz += right.z * speed; }
+      this.avatar.moveManual(mx, mz, dt);
+      this.avatar.update(dt, this.motionPlaying && !this.motionQuery.matches);
+      const ap = this.avatar.getPosition();
+      const desiredCam = new T.Vector3(
+        ap.x + Math.sin(this.yaw) * this.roamDistance,
+        1.95 - this.pitch * 1.35,
+        ap.z + Math.cos(this.yaw) * this.roamDistance,
+      );
+      desiredCam.x = T.MathUtils.clamp(desiredCam.x, -15.2, 15.2);
+      desiredCam.z = T.MathUtils.clamp(desiredCam.z, -9.8, 13.5);
+      desiredCam.y = T.MathUtils.clamp(desiredCam.y, 1.5, 5.2);
+      const ease = this.motionQuery.matches ? 1 : 1 - Math.exp(-8 * dt);
+      this.pos.lerp(desiredCam, ease);
+    } else {
+      this.avatar.update(dt * this.motionRate, this.motionPlaying && !this.motionQuery.matches);
+      if (this.targetPos) {
+        const ease = this.motionQuery.matches ? 1 : 1 - Math.exp(-7 * dt);
+        this.pos.lerp(this.targetPos, ease);
+        const yawDelta = this.targetYaw === null ? null : Math.atan2(Math.sin(this.targetYaw - this.yaw), Math.cos(this.targetYaw - this.yaw));
+        const pitchDelta = this.targetPitch === null ? null : this.targetPitch - this.pitch;
+        if (yawDelta !== null) this.yaw = Math.atan2(Math.sin(this.yaw + yawDelta * ease), Math.cos(this.yaw + yawDelta * ease));
+        if (pitchDelta !== null) this.pitch += pitchDelta * ease;
+        if (this.pos.distanceTo(this.targetPos) < 0.035 && (yawDelta === null || Math.abs(yawDelta) < 0.008) && (pitchDelta === null || Math.abs(pitchDelta) < 0.008)) this.clearCameraTarget();
+      }
     }
 
     this.camera.position.copy(this.pos);
