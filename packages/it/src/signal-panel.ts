@@ -77,8 +77,8 @@ export class Signal extends WavePanel {
     return html`<div class="stage">
         <div class="row" style="padding:12px 20px 0;font-size:14px">
           <span>● ${["正弦波", "三角波", "方波"][shape]}与采样点</span
-          ><span style="color:var(--edu-mark,#ffb85e)">▰ 量化保持</span
-          ><span style="color:var(--edu-fit,#d3afff)">┄ 量化样点周期重建</span>
+          ><span style="color:var(--_edu-compare)">▰ 量化保持</span
+          ><span style="color:var(--_edu-range)">┄ 量化样点周期重建</span>
         </div>
         ${this.chart(this.plot)}
       </div>

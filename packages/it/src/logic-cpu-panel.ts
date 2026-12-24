@@ -1,3 +1,4 @@
+import { PlaybackController } from "@cleverfengliang/core/playback";
 import { withErrorCard } from "@cleverfengliang/core/error-card";
 import { LitElement, css, html, svg } from "lit";
 import { register, type Mode } from "./base";
@@ -55,7 +56,7 @@ export class LogicCpuPanel extends withErrorCard(LitElement) {
   declare b: 0 | 1;
 
   interval = 800;
-  private timer?: number;
+  private playback?: PlaybackController;
   private seq = 0;
   private epoch = 0;
   private source?: LogicCpuInput;
@@ -137,10 +138,10 @@ export class LogicCpuPanel extends withErrorCard(LitElement) {
       }
 
       .in-btn[aria-pressed="true"] {
-        background: #059669;
-        border-color: #059669;
-        color: #ffffff;
-        box-shadow: 0 2px 8px rgba(5, 150, 105, 0.3);
+        background: var(--_edu-done);
+        border-color: var(--_edu-done);
+        color: var(--_edu-on-accent);
+        box-shadow: 0 2px 8px var(--_edu-done-soft);
       }
     `,
   ];
@@ -278,19 +279,25 @@ export class LogicCpuPanel extends withErrorCard(LitElement) {
   }
 
   pause() {
-    window.clearTimeout(this.timer);
-    this.timer = undefined;
+    this.playback?.pause();
     this.playing = false;
   }
 
   private schedule(total: number) {
-    window.clearTimeout(this.timer);
+    this.playback?.pause();
     if (this.frame >= total - 1) {
       this.pause();
       return;
     }
-    const token = this.epoch;
-    this.timer = window.setTimeout(() => this.advance(this.frame + 1, token), this.interval);
+    this.playback ??= new PlaybackController(this, {
+      tick: () => {
+        const t = this.epoch;
+        this.advance(this.frame + 1, t);
+        return this.playing && !this.controlled && t === this.epoch;
+      },
+      interval: this.interval,
+    });
+    this.playback.play();
   }
 
   private advance(frame: number, token: number) {
@@ -324,7 +331,7 @@ export class LogicCpuPanel extends withErrorCard(LitElement) {
     return svg`<path
       d=${d}
       fill="none"
-      stroke=${high ? "#34d399" : "#475569"}
+      stroke=${high ? "var(--_edu-done)" : "var(--_edu-muted)"}
       stroke-width=${high ? 3.5 : 2.2}
       stroke-linecap="round"
       stroke-linejoin="round"
@@ -335,27 +342,27 @@ export class LogicCpuPanel extends withErrorCard(LitElement) {
   private gateShape(kind: "AND" | "OR" | "NOT" | "XOR", x: number, y: number, label: string) {
     if (kind === "AND") {
       return svg`
-        <path d="M ${x} ${y - 26} H ${x + 30} A 26 26 0 0 1 ${x + 30} ${y + 26} H ${x} Z" fill="#1e293b" stroke="#94a3b8" stroke-width="2.2" />
-        <text x=${x + 26} y=${y + 4} fill="#f8fafc" font-size="11.5" font-weight="700" text-anchor="middle">${label}</text>
+        <path d="M ${x} ${y - 26} H ${x + 30} A 26 26 0 0 1 ${x + 30} ${y + 26} H ${x} Z" fill="var(--_edu-surface-alt)" stroke="var(--_edu-muted)" stroke-width="2.2" />
+        <text x=${x + 26} y=${y + 4} fill="var(--_edu-stage-fg)" font-size="11.5" font-weight="700" text-anchor="middle">${label}</text>
       `;
     }
     if (kind === "OR") {
       return svg`
-        <path d="M ${x} ${y - 26} Q ${x + 14} ${y} ${x} ${y + 26} Q ${x + 40} ${y + 26} ${x + 60} ${y} Q ${x + 40} ${y - 26} ${x} ${y - 26} Z" fill="#1e293b" stroke="#94a3b8" stroke-width="2.2" />
-        <text x=${x + 30} y=${y + 4} fill="#f8fafc" font-size="11.5" font-weight="700" text-anchor="middle">${label}</text>
+        <path d="M ${x} ${y - 26} Q ${x + 14} ${y} ${x} ${y + 26} Q ${x + 40} ${y + 26} ${x + 60} ${y} Q ${x + 40} ${y - 26} ${x} ${y - 26} Z" fill="var(--_edu-surface-alt)" stroke="var(--_edu-muted)" stroke-width="2.2" />
+        <text x=${x + 30} y=${y + 4} fill="var(--_edu-stage-fg)" font-size="11.5" font-weight="700" text-anchor="middle">${label}</text>
       `;
     }
     if (kind === "XOR") {
       return svg`
-        <path d="M ${x - 8} ${y - 26} Q ${x + 6} ${y} ${x - 8} ${y + 26}" fill="none" stroke="#94a3b8" stroke-width="2.2" />
-        <path d="M ${x} ${y - 26} Q ${x + 14} ${y} ${x} ${y + 26} Q ${x + 40} ${y + 26} ${x + 60} ${y} Q ${x + 40} ${y - 26} ${x} ${y - 26} Z" fill="#1e293b" stroke="#94a3b8" stroke-width="2.2" />
-        <text x=${x + 30} y=${y + 4} fill="#f8fafc" font-size="11.5" font-weight="700" text-anchor="middle">${label}</text>
+        <path d="M ${x - 8} ${y - 26} Q ${x + 6} ${y} ${x - 8} ${y + 26}" fill="none" stroke="var(--_edu-muted)" stroke-width="2.2" />
+        <path d="M ${x} ${y - 26} Q ${x + 14} ${y} ${x} ${y + 26} Q ${x + 40} ${y + 26} ${x + 60} ${y} Q ${x + 40} ${y - 26} ${x} ${y - 26} Z" fill="var(--_edu-surface-alt)" stroke="var(--_edu-muted)" stroke-width="2.2" />
+        <text x=${x + 30} y=${y + 4} fill="var(--_edu-stage-fg)" font-size="11.5" font-weight="700" text-anchor="middle">${label}</text>
       `;
     }
     return svg`
-      <polygon points="${x},${y - 24} ${x + 48},${y} ${x},${y + 24}" fill="#1e293b" stroke="#94a3b8" stroke-width="2.2" />
-      <circle cx=${x + 54} cy=${y} r="6" fill="#1e293b" stroke="#94a3b8" stroke-width="2.2" />
-      <text x=${x + 18} y=${y + 4} fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">${label}</text>
+      <polygon points="${x},${y - 24} ${x + 48},${y} ${x},${y + 24}" fill="var(--_edu-surface-alt)" stroke="var(--_edu-muted)" stroke-width="2.2" />
+      <circle cx=${x + 54} cy=${y} r="6" fill="var(--_edu-surface-alt)" stroke="var(--_edu-muted)" stroke-width="2.2" />
+      <text x=${x + 18} y=${y + 4} fill="var(--_edu-stage-fg)" font-size="11" font-weight="700" text-anchor="middle">${label}</text>
     `;
   }
 
@@ -367,20 +374,20 @@ export class LogicCpuPanel extends withErrorCard(LitElement) {
           ${this.wire("M 118 56 V 122 H 200", this.a)}
           ${this.wire("M 66 138 H 146 V 76 H 196", this.b)}
           ${this.wire("M 146 138 H 200", this.b)}
-          <circle cx="118" cy="56" r="4" fill=${this.a ? "#34d399" : "#64748b"} />
-          <circle cx="146" cy="138" r="4" fill=${this.b ? "#34d399" : "#64748b"} />
+          <circle cx="118" cy="56" r="4" fill=${this.a ? "var(--_edu-done)" : "var(--_edu-muted)"} />
+          <circle cx="146" cy="138" r="4" fill=${this.b ? "var(--_edu-done)" : "var(--_edu-muted)"} />
           ${this.wire("M 260 66 H 370", out)}
           ${this.wire("M 256 130 H 370", carry)}
           ${this.gateShape("XOR", 200, 66, "XOR")}
           ${this.gateShape("AND", 200, 130, "AND")}
-          <rect x="16" y="40" width="50" height="32" rx="8" fill=${this.a ? "#065f46" : "#1e293b"} stroke=${this.a ? "#34d399" : "#64748b"} stroke-width="2" />
-          <text x="41" y="60" fill="#f8fafc" font-size="12" font-weight="700" text-anchor="middle">A=${this.a}</text>
-          <rect x="16" y="122" width="50" height="32" rx="8" fill=${this.b ? "#065f46" : "#1e293b"} stroke=${this.b ? "#34d399" : "#64748b"} stroke-width="2" />
-          <text x="41" y="142" fill="#f8fafc" font-size="12" font-weight="700" text-anchor="middle">B=${this.b}</text>
-          <rect x="370" y="48" width="74" height="36" rx="10" fill=${out ? "#065f46" : "#1e293b"} stroke=${out ? "#34d399" : "#64748b"} stroke-width="2" />
-          <text x="407" y="70" fill="#f8fafc" font-size="12.5" font-weight="700" text-anchor="middle">和 S=${out}</text>
-          <rect x="370" y="112" width="74" height="36" rx="10" fill=${carry ? "#78350f" : "#1e293b"} stroke=${carry ? "#fbbf24" : "#64748b"} stroke-width="2" />
-          <text x="407" y="134" fill="#f8fafc" font-size="12.5" font-weight="700" text-anchor="middle">进位 C=${carry}</text>
+          <rect x="16" y="40" width="50" height="32" rx="8" fill=${this.a ? "var(--_edu-done-soft)" : "var(--_edu-surface-alt)"} stroke=${this.a ? "var(--_edu-done)" : "var(--_edu-muted)"} stroke-width="2" />
+          <text x="41" y="60" fill="var(--_edu-stage-fg)" font-size="12" font-weight="700" text-anchor="middle">A=${this.a}</text>
+          <rect x="16" y="122" width="50" height="32" rx="8" fill=${this.b ? "var(--_edu-done-soft)" : "var(--_edu-surface-alt)"} stroke=${this.b ? "var(--_edu-done)" : "var(--_edu-muted)"} stroke-width="2" />
+          <text x="41" y="142" fill="var(--_edu-stage-fg)" font-size="12" font-weight="700" text-anchor="middle">B=${this.b}</text>
+          <rect x="370" y="48" width="74" height="36" rx="10" fill=${out ? "var(--_edu-done-soft)" : "var(--_edu-surface-alt)"} stroke=${out ? "var(--_edu-done)" : "var(--_edu-muted)"} stroke-width="2" />
+          <text x="407" y="70" fill="var(--_edu-stage-fg)" font-size="12.5" font-weight="700" text-anchor="middle">和 S=${out}</text>
+          <rect x="370" y="112" width="74" height="36" rx="10" fill=${carry ? "var(--_edu-compare-soft)" : "var(--_edu-surface-alt)"} stroke=${carry ? "var(--_edu-compare)" : "var(--_edu-muted)"} stroke-width="2" />
+          <text x="407" y="134" fill="var(--_edu-stage-fg)" font-size="12.5" font-weight="700" text-anchor="middle">进位 C=${carry}</text>
         </svg>
       `;
     }
@@ -392,14 +399,14 @@ export class LogicCpuPanel extends withErrorCard(LitElement) {
         ${isNot ? "" : this.wire("M 74 98 H 196", this.b)}
         ${this.wire(isNot ? "M 256 78 H 366" : "M 256 78 H 366", out)}
         ${this.gateShape(this.gate, 196, 78, this.gate)}
-        <rect x="18" y=${isNot ? 62 : 42} width="56" height="32" rx="8" fill=${this.a ? "#065f46" : "#1e293b"} stroke=${this.a ? "#34d399" : "#64748b"} stroke-width="2" />
-        <text x="46" y=${isNot ? 82 : 62} fill="#f8fafc" font-size="12" font-weight="700" text-anchor="middle">A=${this.a}</text>
+        <rect x="18" y=${isNot ? 62 : 42} width="56" height="32" rx="8" fill=${this.a ? "var(--_edu-done-soft)" : "var(--_edu-surface-alt)"} stroke=${this.a ? "var(--_edu-done)" : "var(--_edu-muted)"} stroke-width="2" />
+        <text x="46" y=${isNot ? 82 : 62} fill="var(--_edu-stage-fg)" font-size="12" font-weight="700" text-anchor="middle">A=${this.a}</text>
         ${isNot
           ? ""
-          : svg`<rect x="18" y="82" width="56" height="32" rx="8" fill=${this.b ? "#065f46" : "#1e293b"} stroke=${this.b ? "#34d399" : "#64748b"} stroke-width="2" />
-               <text x="46" y="102" fill="#f8fafc" font-size="12" font-weight="700" text-anchor="middle">B=${this.b}</text>`}
-        <rect x="366" y="60" width="76" height="36" rx="10" fill=${out ? "#065f46" : "#1e293b"} stroke=${out ? "#34d399" : "#64748b"} stroke-width="2" />
-        <text x="404" y="82" fill="#f8fafc" font-size="12.5" font-weight="700" text-anchor="middle">OUT=${out}</text>
+          : svg`<rect x="18" y="82" width="56" height="32" rx="8" fill=${this.b ? "var(--_edu-done-soft)" : "var(--_edu-surface-alt)"} stroke=${this.b ? "var(--_edu-done)" : "var(--_edu-muted)"} stroke-width="2" />
+               <text x="46" y="102" fill="var(--_edu-stage-fg)" font-size="12" font-weight="700" text-anchor="middle">B=${this.b}</text>`}
+        <rect x="366" y="60" width="76" height="36" rx="10" fill=${out ? "var(--_edu-done-soft)" : "var(--_edu-surface-alt)"} stroke=${out ? "var(--_edu-done)" : "var(--_edu-muted)"} stroke-width="2" />
+        <text x="404" y="82" fill="var(--_edu-stage-fg)" font-size="12.5" font-weight="700" text-anchor="middle">OUT=${out}</text>
       </svg>
     `;
   }
@@ -408,32 +415,32 @@ export class LogicCpuPanel extends withErrorCard(LitElement) {
     const fetchOn = c.phase === "fetch";
     const decodeOn = c.phase === "decode";
     const execOn = c.phase === "execute";
-    const box = (x: number, y: number, w: number, h: number, title: string, val: string, active: boolean, accent = "#38bdf8") => svg`
-      <rect x=${x} y=${y} width=${w} height=${h} rx="10" fill=${active ? "#1e3a5f" : "#1e293b"} stroke=${active ? accent : "#475569"} stroke-width=${active ? 2.5 : 1.5} />
-      <text x=${x + w / 2} y=${y + 20} fill=${active ? "#e0f2fe" : "#94a3b8"} font-size="11" font-weight="700" text-anchor="middle">${title}</text>
-      <text x=${x + w / 2} y=${y + 40} fill="#f8fafc" font-size="12.5" font-family="monospace" font-weight="700" text-anchor="middle">${val}</text>
+    const box = (x: number, y: number, w: number, h: number, title: string, val: string, active: boolean, accent = "var(--_edu-range)") => svg`
+      <rect x=${x} y=${y} width=${w} height=${h} rx="10" fill=${active ? "var(--_edu-range-soft)" : "var(--_edu-surface-alt)"} stroke=${active ? accent : "var(--_edu-muted)"} stroke-width=${active ? 2.5 : 1.5} />
+      <text x=${x + w / 2} y=${y + 20} fill=${active ? "var(--_edu-stage-fg)" : "var(--_edu-muted)"} font-size="11" font-weight="700" text-anchor="middle">${title}</text>
+      <text x=${x + w / 2} y=${y + 40} fill="var(--_edu-stage-fg)" font-size="12.5" font-family="monospace" font-weight="700" text-anchor="middle">${val}</text>
     `;
-    const bus = (d: string, active: boolean, color = "#38bdf8") => svg`
-      <path d=${d} fill="none" stroke=${active ? color : "#475569"} stroke-width=${active ? 3 : 1.8} stroke-linecap="round" class=${active ? "wire-on" : ""} />
+    const bus = (d: string, active: boolean, color = "var(--_edu-range)") => svg`
+      <path d=${d} fill="none" stroke=${active ? color : "var(--_edu-muted)"} stroke-width=${active ? 3 : 1.8} stroke-linecap="round" class=${active ? "wire-on" : ""} />
     `;
     return svg`
       <svg viewBox="0 0 600 185" role="img" aria-label="冯·诺依曼取指译码执行部件框图">
-        ${bus("M 140 52 H 215", fetchOn, "#38bdf8")}
-        ${bus("M 78 98 V 80", fetchOn, "#38bdf8")}
-        ${bus("M 345 52 H 415", decodeOn, "#fbbf24")}
-        ${bus("M 480 80 V 104", decodeOn || execOn, "#fbbf24")}
-        ${bus("M 345 115 H 415", execOn, "#34d399")}
+        ${bus("M 140 52 H 215", fetchOn, "var(--_edu-range)")}
+        ${bus("M 78 98 V 80", fetchOn, "var(--_edu-range)")}
+        ${bus("M 345 52 H 415", decodeOn, "var(--_edu-compare)")}
+        ${bus("M 480 80 V 104", decodeOn || execOn, "var(--_edu-compare)")}
+        ${bus("M 345 115 H 415", execOn, "var(--_edu-done)")}
         ${execOn ? svg`<g data-writeback>
-          ${bus("M 415 144 H 345",true,"#34d399")}
-          <path d="M 346 144 l 10 -6 v 12 Z M 414 115 l -10 -6 v 12 Z" fill="#34d399"/>
-          <text x="380" y="166" fill="#6ee7b7" text-anchor="middle" font-size="12">写回 R1</text>
+          ${bus("M 415 144 H 345",true,"var(--_edu-done)")}
+          <path d="M 346 144 l 10 -6 v 12 Z M 414 115 l -10 -6 v 12 Z" fill="var(--_edu-done)"/>
+          <text x="380" y="166" fill="var(--_edu-done)" text-anchor="middle" font-size="12">写回 R1</text>
         </g>` : ""}
-        ${box(16, 24, 124, 56, "内存 Memory", "[0] ADD R1,R2", fetchOn, "#38bdf8")}
-        ${box(16, 98, 124, 56, "程序计数器 PC", `PC = ${c.pc}`, fetchOn, "#38bdf8")}
-        ${box(215, 24, 130, 56, "指令寄存器 IR", c.ir, fetchOn || decodeOn, "#fbbf24")}
-        ${box(415, 24, 168, 56, "控制器 CU", decodeOn ? "解析 ADD R1, R2" : "控制时序同步", decodeOn, "#fbbf24")}
-        ${box(215, 98, 130, 56, "通用寄存器", `R1=${c.r1} · R2=${c.r2}`, decodeOn || execOn, "#34d399")}
-        ${box(415, 98, 168, 56, "运算器 ALU", execOn ? "3 + 5 → R1=8" : "等待执行指令", execOn, "#34d399")}
+        ${box(16, 24, 124, 56, "内存 Memory", "[0] ADD R1,R2", fetchOn, "var(--_edu-range)")}
+        ${box(16, 98, 124, 56, "程序计数器 PC", `PC = ${c.pc}`, fetchOn, "var(--_edu-range)")}
+        ${box(215, 24, 130, 56, "指令寄存器 IR", c.ir, fetchOn || decodeOn, "var(--_edu-compare)")}
+        ${box(415, 24, 168, 56, "控制器 CU", decodeOn ? "解析 ADD R1, R2" : "控制时序同步", decodeOn, "var(--_edu-compare)")}
+        ${box(215, 98, 130, 56, "通用寄存器", `R1=${c.r1} · R2=${c.r2}`, decodeOn || execOn, "var(--_edu-done)")}
+        ${box(415, 98, 168, 56, "运算器 ALU", execOn ? "3 + 5 → R1=8" : "等待执行指令", execOn, "var(--_edu-done)")}
       </svg>
     `;
   }
@@ -548,8 +555,8 @@ export class LogicCpuPanel extends withErrorCard(LitElement) {
                 </div>
               </div>
               ${renderLegend([
-                { color: "#34d399", label: "高电平 (1)" },
-                { color: "#64748b", label: "低电平 (0)" },
+                { color: "var(--_edu-done)", label: "高电平 (1)" },
+                { color: "var(--_edu-muted)", label: "低电平 (0)" },
               ])}
             </div>
 
@@ -590,9 +597,9 @@ export class LogicCpuPanel extends withErrorCard(LitElement) {
             </div>`
         : html`<div class="stage">${this.renderCpuDiagram(c)}</div>
             ${renderLegend([
-              { color: "#38bdf8", label: "取指 Fetch" },
-              { color: "#fbbf24", label: "译码 Decode" },
-              { color: "#34d399", label: "执行 Execute" },
+              { color: "var(--_edu-range)", label: "取指 Fetch" },
+              { color: "var(--_edu-compare)", label: "译码 Decode" },
+              { color: "var(--_edu-done)", label: "执行 Execute" },
             ])}
             <div class="status" data-cpu-status>
               <strong>${c.label}</strong>

@@ -1,5 +1,6 @@
+import { PlaybackController } from "@cleverfengliang/core/playback";
 import { withErrorCard } from "@cleverfengliang/core/error-card";
-import { interactionStyles } from "./tokens";
+import { eduThemeVars } from "./tokens";
 import { LitElement, css, html } from "lit";
 import { register, type Mode } from "./base";
 import { validateInput } from "./contracts";
@@ -48,21 +49,21 @@ export class SequencePanel extends withErrorCard(LitElement) {
   declare errorText: string;
 
   interval = 750;
-  private timer?: number;
+  private playback?: PlaybackController;
   private seq = 0;
   private epoch = 0;
   private source?: SequenceInput;
 
-  static styles = css`
+  static styles = [eduThemeVars, css`
     :host {
       display: block;
-      color: var(--edu-text, #191e36);
-      font-family: var(--edu-font, system-ui, sans-serif);
+      color: var(--_edu-text);
+      font-family: var(--_edu-font);
     }
     .panel {
-      background: var(--edu-surface, #ffffff);
-      border: 1px solid #d7dceb;
-      border-radius: var(--edu-radius, 14px);
+      background: var(--_edu-surface);
+      border: 1px solid var(--_edu-border);
+      border-radius: var(--_edu-radius);
       padding: 16px;
       display: grid;
       gap: 12px;
@@ -87,17 +88,17 @@ export class SequencePanel extends withErrorCard(LitElement) {
       min-height: 36px;
       padding: 4px 10px;
       border-radius: 9px;
-      border: 1px solid #cfd6e6;
-      background: var(--edu-surface-alt, #f6f8fc);
+      border: 1px solid var(--_edu-border);
+      background: var(--_edu-surface-alt);
       color: inherit;
     }
     button {
       cursor: pointer;
     }
     button[aria-pressed="true"] {
-      background: var(--edu-accent, #5846d9);
-      color: var(--edu-on-accent, #ffffff);
-      border-color: var(--edu-accent, #5846d9);
+      background: var(--_edu-accent);
+      color: var(--_edu-on-accent);
+      border-color: var(--_edu-accent);
     }
     button:disabled,
     input:disabled {
@@ -119,8 +120,8 @@ export class SequencePanel extends withErrorCard(LitElement) {
       margin: 0;
       padding: 12px;
       border-radius: 12px;
-      background: var(--edu-stage, #101935);
-      color: #e2e8f0;
+      background: var(--_edu-stage);
+      color: var(--_edu-stage-fg);
       font: 13px/1.7 ui-monospace, Consolas, monospace;
     }
     .code-line {
@@ -129,12 +130,12 @@ export class SequencePanel extends withErrorCard(LitElement) {
       border-radius: 6px;
     }
     .code-line.is-active {
-      background: rgba(45, 212, 191, 0.22);
-      color: #ffffff;
+      background: var(--_edu-accent-soft);
+      color: var(--_edu-stage-fg);
     }
     .aside {
-      background: #f8f9fd;
-      border: 1px solid #e2e6f0;
+      background: var(--_edu-surface-alt);
+      border: 1px solid var(--_edu-border);
       border-radius: 12px;
       padding: 12px;
       display: grid;
@@ -144,12 +145,11 @@ export class SequencePanel extends withErrorCard(LitElement) {
     .err {
       padding: 8px 12px;
       border-radius: 8px;
-      background: #fff1f2;
-      color: #be123c;
+      background: var(--_edu-err-soft);
+      color: var(--_edu-danger-fg);
       font-size: 13px;
     }
-    ${interactionStyles}
-  `;
+  `];
 
   constructor() {
     super();
@@ -307,22 +307,25 @@ export class SequencePanel extends withErrorCard(LitElement) {
   }
 
   pause() {
-    window.clearTimeout(this.timer);
-    this.timer = undefined;
+    this.playback?.pause();
     this.playing = false;
   }
 
   private schedule(total: number) {
-    window.clearTimeout(this.timer);
+    this.playback?.pause();
     if (this.frame >= total - 1) {
       this.pause();
       return;
     }
-    const token = this.epoch;
-    this.timer = window.setTimeout(
-      () => this.advance(this.frame + 1, token),
-      this.interval,
-    );
+    this.playback ??= new PlaybackController(this, {
+      tick: () => {
+        const t = this.epoch;
+        this.advance(this.frame + 1, t);
+        return this.playing && !this.controlled && t === this.epoch;
+      },
+      interval: this.interval,
+    });
+    this.playback.play();
   }
 
   private advance(frame: number, token: number) {

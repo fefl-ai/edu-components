@@ -1,5 +1,6 @@
+import { PlaybackController } from "@cleverfengliang/core/playback";
 import { withErrorCard } from "@cleverfengliang/core/error-card";
-import { interactionStyles } from "./tokens";
+import { eduThemeVars } from "./tokens";
 import { LitElement, css, html } from "lit";
 import type { LinkedRecord } from "./analysis";
 import {
@@ -87,21 +88,21 @@ export class Association extends withErrorCard(LitElement) {
   declare errorText: string;
 
   interval = 900;
-  private timer?: number;
+  private playback?: PlaybackController;
   private seq = 0;
   private epoch = 0;
   private source?: AssociationInput;
 
-  static styles = css`
+  static styles = [eduThemeVars, css`
     :host {
       display: block;
-      color: var(--edu-text, #191e36);
-      font-family: var(--edu-font, system-ui, sans-serif);
+      color: var(--_edu-text);
+      font-family: var(--_edu-font);
     }
     .panel {
-      background: var(--edu-surface, #ffffff);
-      border: 1px solid #d7dceb;
-      border-radius: var(--edu-radius, 14px);
+      background: var(--_edu-surface);
+      border: 1px solid var(--_edu-border);
+      border-radius: var(--_edu-radius);
       padding: 16px;
       display: grid;
       gap: 14px;
@@ -126,15 +127,15 @@ export class Association extends withErrorCard(LitElement) {
       min-height: 36px;
       padding: 4px 10px;
       border-radius: 9px;
-      border: 1px solid #cfd6e6;
-      background: var(--edu-surface-alt, #f6f8fc);
+      border: 1px solid var(--_edu-border);
+      background: var(--_edu-surface-alt);
       color: inherit;
       cursor: pointer;
     }
     button[aria-pressed="true"] {
-      background: var(--edu-accent, #5846d9);
-      color: var(--edu-on-accent, #ffffff);
-      border-color: var(--edu-accent, #5846d9);
+      background: var(--_edu-accent);
+      color: var(--_edu-on-accent);
+      border-color: var(--_edu-accent);
     }
     button:disabled,
     select:disabled {
@@ -147,26 +148,26 @@ export class Association extends withErrorCard(LitElement) {
       gap: 10px;
     }
     .metric {
-      background: #f8f9fd;
-      border: 1px solid #e2e6f0;
+      background: var(--_edu-surface-alt);
+      border: 1px solid var(--_edu-border);
       border-radius: 12px;
       padding: 10px 12px;
     }
     .metric small {
       display: block;
-      color: #5e6880;
+      color: var(--_edu-muted);
       font-size: 12px;
     }
     .metric output {
       display: block;
       font-size: 20px;
       font-weight: 700;
-      color: var(--edu-accent, #5846d9);
+      color: var(--_edu-accent-text);
       margin-top: 2px;
     }
     .metric span {
       font-size: 12px;
-      color: #4a556d;
+      color: var(--_edu-muted);
     }
     .grid {
       display: grid;
@@ -183,18 +184,18 @@ export class Association extends withErrorCard(LitElement) {
       border-collapse: collapse;
       width: 100%;
       font-size: 13px;
-      background: #f8f9fd;
+      background: var(--_edu-surface-alt);
       border-radius: 10px;
       overflow: hidden;
     }
     .matrix th,
     .matrix td {
-      border: 1px solid #dde2ee;
+      border: 1px solid var(--_edu-border);
       padding: 8px 10px;
       text-align: center;
     }
     .matrix th {
-      background: #eef1f9;
+      background: var(--_edu-control-bg);
       font-weight: 600;
     }
     .path-bar {
@@ -203,19 +204,18 @@ export class Association extends withErrorCard(LitElement) {
       gap: 8px;
       align-items: center;
       font-size: 13px;
-      background: #f4f6fc;
+      background: var(--_edu-surface-alt);
       padding: 10px 12px;
       border-radius: 10px;
     }
     .err {
       padding: 8px 12px;
       border-radius: 8px;
-      background: #fff1f2;
-      color: #be123c;
+      background: var(--_edu-err-soft);
+      color: var(--_edu-danger-fg);
       font-size: 13px;
     }
-    ${interactionStyles}
-  `;
+  `];
 
   constructor() {
     super();
@@ -411,22 +411,25 @@ export class Association extends withErrorCard(LitElement) {
   }
 
   pause() {
-    window.clearTimeout(this.timer);
-    this.timer = undefined;
+    this.playback?.pause();
     this.playing = false;
   }
 
   private schedule(total: number) {
-    window.clearTimeout(this.timer);
+    this.playback?.pause();
     if (this.frame >= total - 1) {
       this.pause();
       return;
     }
-    const token = this.epoch;
-    this.timer = window.setTimeout(
-      () => this.advance(this.frame + 1, token),
-      this.interval,
-    );
+    this.playback ??= new PlaybackController(this, {
+      tick: () => {
+        const t = this.epoch;
+        this.advance(this.frame + 1, t);
+        return this.playing && !this.controlled && t === this.epoch;
+      },
+      interval: this.interval,
+    });
+    this.playback.play();
   }
 
   private advance(frame: number, token: number) {

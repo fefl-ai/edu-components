@@ -1,7 +1,7 @@
 {
   "manifestVersion": 1,
   "package": "@cleverfengliang/science",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "components": [
     {
       "tag": "edu-sci-heat",

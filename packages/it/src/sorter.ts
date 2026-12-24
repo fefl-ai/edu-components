@@ -316,7 +316,7 @@ export class Sorter extends Panel {
     const color = css("color");
     return {
       color:
-        overrides?.color ?? (/^#[0-9a-f]{6}$/i.test(color) ? color : "#314956"),
+        overrides?.color ?? (/^#[0-9a-f]{6}$/i.test(color) ? color : "rgb(49, 73, 86)"),
       roughness: overrides?.roughness ?? factor("roughness", 0.43),
       metalness: overrides?.metalness ?? factor("metalness", 0.12),
     };

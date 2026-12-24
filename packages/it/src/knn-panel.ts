@@ -1,5 +1,6 @@
+import { PlaybackController } from "@cleverfengliang/core/playback";
 import { withErrorCard } from "@cleverfengliang/core/error-card";
-import { interactionStyles } from "./tokens";
+import { eduThemeVars } from "./tokens";
 import { LitElement, css, html, svg } from "lit";
 import { createAxisScale } from "./analysis";
 import { register, type Mode } from "./base";
@@ -50,8 +51,8 @@ const clamp = (v: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, v));
 
 function colorForLabel(label: string) {
-  if (label === "甲") return "#2dd4bf";
-  if (label === "乙") return "#f59e0b";
+  if (label === "甲") return "var(--_edu-accent-bright)";
+  if (label === "乙") return "var(--_edu-compare)";
   let hash = 0;
   for (const ch of label) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
   return `hsl(${hash} 76% 55%)`;
@@ -137,7 +138,7 @@ export class KnnPanel extends withErrorCard(LitElement) {
   declare draftDrag: { targetId: string; x: number; y: number } | null;
 
   interval = 1000;
-  private timer?: number;
+  private playback?: PlaybackController;
   private seq = 0;
   private epoch = 0;
   private source?: KnnInput;
@@ -152,16 +153,16 @@ export class KnnPanel extends withErrorCard(LitElement) {
     target: SVGSVGElement;
   };
 
-  static styles = css`
+  static styles = [eduThemeVars, css`
     :host {
       display: block;
-      color: var(--edu-text, #191e36);
-      font-family: var(--edu-font, system-ui, sans-serif);
+      color: var(--_edu-text);
+      font-family: var(--_edu-font);
     }
     .panel {
-      background: var(--edu-surface, #ffffff);
-      border: 1px solid #d7dceb;
-      border-radius: var(--edu-radius, 14px);
+      background: var(--_edu-surface);
+      border: 1px solid var(--_edu-border);
+      border-radius: var(--_edu-radius);
       padding: 16px;
       display: grid;
       gap: 12px;
@@ -185,22 +186,22 @@ export class KnnPanel extends withErrorCard(LitElement) {
       min-height: 36px;
       padding: 4px 11px;
       border-radius: 9px;
-      border: 1px solid #cfd6e6;
-      background: var(--edu-surface-alt, #f6f8fc);
+      border: 1px solid var(--_edu-border);
+      background: var(--_edu-surface-alt);
       color: inherit;
       cursor: pointer;
     }
     button[aria-pressed="true"] {
-      background: var(--edu-accent, #5846d9);
-      color: var(--edu-on-accent, #ffffff);
-      border-color: var(--edu-accent, #5846d9);
+      background: var(--_edu-accent);
+      color: var(--_edu-on-accent);
+      border-color: var(--_edu-accent);
     }
     button:disabled {
       opacity: 0.55;
       cursor: not-allowed;
     }
     .stage {
-      background: var(--edu-stage, #101935);
+      background: var(--_edu-stage);
       border-radius: 12px;
       padding: 10px;
     }
@@ -217,7 +218,7 @@ export class KnnPanel extends withErrorCard(LitElement) {
       flex-wrap: wrap;
       gap: 12px;
       font-size: 13px;
-      background: var(--edu-surface-alt, #f5f7fc);
+      background: var(--_edu-surface-alt);
       border-radius: 10px;
       padding: 10px 12px;
     }
@@ -227,8 +228,8 @@ export class KnnPanel extends withErrorCard(LitElement) {
     .neighbor-rank {
       font-size: 10px;
       font-weight: 800;
-      fill: #ffffff;
-      stroke: #0f172a;
+      fill: var(--_edu-stage-fg);
+      stroke: var(--_edu-stage);
       stroke-width: 3px;
       paint-order: stroke fill;
       pointer-events: none;
@@ -245,8 +246,7 @@ export class KnnPanel extends withErrorCard(LitElement) {
       from { stroke-dashoffset: 35; stroke-opacity: 0; }
       to { stroke-dashoffset: 0; stroke-opacity: 0.7; }
     }
-    ${interactionStyles}
-  `;
+  `];
 
   constructor() {
     super();
@@ -432,22 +432,25 @@ export class KnnPanel extends withErrorCard(LitElement) {
   }
 
   pause() {
-    window.clearTimeout(this.timer);
-    this.timer = undefined;
+    this.playback?.pause();
     this.playing = false;
   }
 
   private schedule(total: number) {
-    window.clearTimeout(this.timer);
+    this.playback?.pause();
     if (this.frame >= total - 1) {
       this.pause();
       return;
     }
-    const token = this.epoch;
-    this.timer = window.setTimeout(
-      () => this.advance(this.frame + 1, token),
-      this.interval,
-    );
+    this.playback ??= new PlaybackController(this, {
+      tick: () => {
+        const t = this.epoch;
+        this.advance(this.frame + 1, t);
+        return this.playing && !this.controlled && t === this.epoch;
+      },
+      interval: this.interval,
+    });
+    this.playback.play();
   }
 
   private advance(frame: number, token: number) {
@@ -723,7 +726,7 @@ export class KnnPanel extends withErrorCard(LitElement) {
 
       ${this.mode === "interactive"
         ? html`<div class="group" aria-label="样本标签切换">
-            <span style="font-size:13px;color:#4a556d">
+            <span style="font-size:13px;color:var(--_edu-muted)">
               ${activeSample
                 ? `已选 ${activeSample.id}（当前「${activeSample.label}」）：`
                 : "拖动训练样本或待测点；点击样本可改标签："}
@@ -779,7 +782,7 @@ export class KnnPanel extends withErrorCard(LitElement) {
             width=${PLOT_W}
             height=${PLOT_H}
             fill="none"
-            stroke="#ffffff45"
+            stroke="var(--_edu-border)"
           />
           ${pred.neighbors.map((n) => {
             const qx = PAD_L + xScale.toUnit(shownQuery.x) * PLOT_W;
@@ -792,7 +795,7 @@ export class KnnPanel extends withErrorCard(LitElement) {
               y1=${qy}
               x2=${sx}
               y2=${sy}
-              stroke="#ffffff"
+              stroke="var(--_edu-stage-fg)"
               stroke-opacity="0.7"
               stroke-dasharray="4 3"
               stroke-width="1.5"
@@ -817,7 +820,7 @@ export class KnnPanel extends withErrorCard(LitElement) {
               cy=${sy}
               r=${isActive ? 7.5 : 5.5}
               fill=${color}
-              stroke=${isActive ? "#ffffff" : "#0f172a"}
+              stroke=${isActive ? "var(--_edu-stage-fg)" : "var(--_edu-stage)"}
               stroke-width=${isActive ? 2.5 : 1.2}
               @pointerdown=${(e: PointerEvent) => this.startDrag(e, s.id, s.x, s.y)}
             />`;
@@ -832,8 +835,8 @@ export class KnnPanel extends withErrorCard(LitElement) {
               @pointerdown=${(e: PointerEvent) =>
                 this.startDrag(e, "__query__", shownQuery.x, shownQuery.y)}
             >
-              <circle cx=${qx} cy=${qy} r="10" fill=${qColor} stroke="#ffffff" stroke-width="2.5" />
-              <text x=${qx} y=${qy + 4} fill="#0f172a" font-size="11" font-weight="700" text-anchor="middle">?</text>
+              <circle cx=${qx} cy=${qy} r="10" fill=${qColor} stroke="var(--_edu-stage-fg)" stroke-width="2.5" />
+              <text x=${qx} y=${qy + 4} fill="var(--_edu-on-accent)" font-size="11" font-weight="700" text-anchor="middle">?</text>
             </g>`;
           })()}
         </svg>

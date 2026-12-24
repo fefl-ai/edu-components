@@ -1,6 +1,6 @@
 # EduKit · K-12 3D 互动科学实验室
 
-> **画廊预览**　PC 和大屏可在目录搜索「分数条」「杠杆」「浮力」「热传递」「食物网」「积木」「等高线」「经纬网」。57 个标签对应 55 个画廊入口，散点图和记录表由联动分析组合展示。义务教育 A/B/C 三批与 HF15 扩展已全部发布。[义务教育计划](docs/textbooks/compulsory.md) · [HF15 实拍](docs/hf15/README.md)
+> **画廊预览**　PC 和大屏可在目录搜索「分数条」「杠杆」「浮力」「热传递」「食物网」「积木」「等高线」「经纬网」。64 个标签对应 62 个画廊入口，散点图和记录表由联动分析组合展示。义务教育与学科深度扩展已全部发布。[义务教育计划](docs/textbooks/compulsory.md) · [HF15 实拍](docs/hf15/README.md)
 
 面向中小学的高保真 **2D / 3D 交互教学 Web Components**，覆盖信息科技、数学、物理、通用技术、化学、小学科学与初中地理七学科。为教师、开发者与宿主 AI 提供可独立调用、组合、换肤的专业实验组件。
 
@@ -66,10 +66,10 @@
 | `@cleverfengliang/it` | 信息科技 | 29 | npm `0.3.0` 已发布 | 仅分拣 |
 | `@cleverfengliang/math` | 小学/初中/高中数学 | 6 | npm `0.2.2` 已发布 | 仅积木 |
 | `@cleverfengliang/physics` | 初中/高中物理 | 7 | npm `0.3.0` 已发布 | 3 件 |
-| `@cleverfengliang/tech` | 高中通用技术 | 2 | npm `0.1.2` 已发布 | 仅结构 |
+| `@cleverfengliang/tech` | 高中通用技术 | 4 | npm `0.2.0` 已发布 | 仅结构 |
 | `@cleverfengliang/chemistry` | 初中化学 | 8 | npm `0.1.3` 已发布 | 8 件 |
-| `@cleverfengliang/science` | 小学科学 | 2 | npm `0.1.2` 已发布 | 纯 2D |
-| `@cleverfengliang/geography` | 初中地理 | 3 | npm `0.2.0` 已发布 | 2 件 |
+| `@cleverfengliang/science` | 小学科学 | 4 | npm `0.2.0` 已发布 | 纯 2D |
+| `@cleverfengliang/geography` | 初中地理 | 6 | npm `0.3.0` 已发布 | 2 件 |
 
 ## 快速接入
 

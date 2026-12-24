@@ -95,7 +95,7 @@ export class Loops extends Panel {
               aria-label=${label}
               aria-current=${active ? "step" : "false"}
               ?disabled=${target < 0}
-              style="padding:0;box-shadow:${active ? "0 0 0 2px var(--ink)" : "none"};background:${state === "printed" ? "var(--ink)" : state === "break" || state === "continue" ? "var(--edu-mark,#ffbe71)" : "transparent"};color:${state === "printed" ? "var(--edu-on-accent,white)" : state === "break" || state === "continue" ? "#20190d" : "inherit"}"
+              style="padding:0;box-shadow:${active ? "0 0 0 2px var(--ink)" : "none"};background:${state === "printed" ? "var(--ink)" : state === "break" || state === "continue" ? "var(--_edu-compare)" : "transparent"};color:${state === "printed" ? "var(--_edu-on-accent)" : state === "break" || state === "continue" ? "var(--_edu-on-accent)" : "inherit"}"
               @click=${() => {
                 this.pause();
                 this.seek(target);

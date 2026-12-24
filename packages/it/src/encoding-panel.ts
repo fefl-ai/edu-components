@@ -1,5 +1,6 @@
+import { PlaybackController } from "@cleverfengliang/core/playback";
 import { withErrorCard } from "@cleverfengliang/core/error-card";
-import { interactionStyles } from "./tokens";
+import { eduThemeVars } from "./tokens";
 import { LitElement, css, html } from "lit";
 import { register, type Mode } from "./base";
 import { renderByteCells } from "./bit-grid";
@@ -71,21 +72,21 @@ export class EncodingPanel extends withErrorCard(LitElement) {
   declare errorText: string;
 
   interval = 900;
-  private timer?: number;
+  private playback?: PlaybackController;
   private seq = 0;
   private epoch = 0;
   private source?: EncodingInput;
 
-  static styles = css`
+  static styles = [eduThemeVars, css`
     :host {
       display: block;
-      color: var(--edu-text, #191e36);
-      font-family: var(--edu-font, system-ui, sans-serif);
+      color: var(--_edu-text);
+      font-family: var(--_edu-font);
     }
     .panel {
-      background: var(--edu-surface, #ffffff);
-      border: 1px solid #d7dceb;
-      border-radius: var(--edu-radius, 14px);
+      background: var(--_edu-surface);
+      border: 1px solid var(--_edu-border);
+      border-radius: var(--_edu-radius);
       padding: 16px;
       display: grid;
       gap: 12px;
@@ -110,17 +111,17 @@ export class EncodingPanel extends withErrorCard(LitElement) {
       min-height: 36px;
       padding: 4px 10px;
       border-radius: 9px;
-      border: 1px solid #cfd6e6;
-      background: var(--edu-surface-alt, #f6f8fc);
+      border: 1px solid var(--_edu-border);
+      background: var(--_edu-surface-alt);
       color: inherit;
     }
     button {
       cursor: pointer;
     }
     button[aria-pressed="true"] {
-      background: var(--edu-accent, #5846d9);
-      color: var(--edu-on-accent, #ffffff);
-      border-color: var(--edu-accent, #5846d9);
+      background: var(--_edu-accent);
+      color: var(--_edu-on-accent);
+      border-color: var(--_edu-accent);
     }
     button:disabled,
     input:disabled {
@@ -128,7 +129,7 @@ export class EncodingPanel extends withErrorCard(LitElement) {
       cursor: not-allowed;
     }
     .status {
-      background: var(--edu-surface-alt, #f5f7fc);
+      background: var(--_edu-surface-alt);
       border-radius: 10px;
       padding: 10px 12px;
       font-size: 13px;
@@ -138,8 +139,8 @@ export class EncodingPanel extends withErrorCard(LitElement) {
     .err {
       padding: 8px 12px;
       border-radius: 8px;
-      background: #fff1f2;
-      color: #be123c;
+      background: var(--_edu-err-soft);
+      color: var(--_edu-danger-fg);
       font-size: 13px;
     }
     .dots {
@@ -154,8 +155,7 @@ export class EncodingPanel extends withErrorCard(LitElement) {
       padding: 0;
       border-radius: 6px;
     }
-    ${interactionStyles}
-  `;
+  `];
 
   constructor() {
     super();
@@ -332,19 +332,25 @@ export class EncodingPanel extends withErrorCard(LitElement) {
   }
 
   pause() {
-    window.clearTimeout(this.timer);
-    this.timer = undefined;
+    this.playback?.pause();
     this.playing = false;
   }
 
   private schedule() {
-    window.clearTimeout(this.timer);
+    this.playback?.pause();
     if (this.frame >= 2) {
       this.pause();
       return;
     }
-    const token = this.epoch;
-    this.timer = window.setTimeout(() => this.advance(this.frame + 1, token), this.interval);
+    this.playback ??= new PlaybackController(this, {
+      tick: () => {
+        const t = this.epoch;
+        this.advance(this.frame + 1, t);
+        return this.playing && !this.controlled && t === this.epoch;
+      },
+      interval: this.interval,
+    });
+    this.playback.play();
   }
 
   private advance(frame: number, token: number) {
@@ -506,7 +512,7 @@ export class EncodingPanel extends withErrorCard(LitElement) {
                       class="dot-cell"
                       aria-pressed=${v ? "true" : "false"}
                       ?disabled=${this.mode !== "interactive"}
-                      style="background:${v ? "#0f172a" : "#ffffff"};color:${v ? "#ffffff" : "#0f172a"}"
+                      style="background:${v ? "var(--_edu-stage)" : "var(--_edu-surface)"};color:${v ? "var(--_edu-stage-fg)" : "var(--_edu-text)"}"
                       @click=${() => {
                         const next = this.dots.slice();
                         next[idx] = v ? 0 : 1;

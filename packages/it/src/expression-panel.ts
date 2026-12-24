@@ -135,7 +135,7 @@ export class Expression extends Panel {
         viewBox="0 0 ${width} ${height}"
         aria-label="表达式树"
       >
-        ${edges.map(({ from, to }) => svg`<path d="M${from.x} ${from.y} L${to.x} ${to.y}" stroke="#ffffff60" stroke-width="2"/>`)}
+        ${edges.map(({ from, to }) => svg`<path d="M${from.x} ${from.y} L${to.x} ${to.y}" stroke="var(--_edu-muted)" stroke-opacity="0.45" stroke-width="2"/>`)}
         ${points.map(({ node, x, y }) => {
           const active = current === node.at;
           const index = r.steps.findIndex((s) => s.node.at === node.at);
@@ -163,8 +163,8 @@ export class Expression extends Panel {
             }
           }}>
  <title>${node.token} · ${label}</title>
- <rect x="-53" y="-29" width="106" height="58" rx="12" fill=${active ? "var(--edu-mark,#ffbe71)" : "#203e50"} stroke=${active ? "white" : label === "待求值" ? "#ffffff55" : "currentColor"} stroke-width="2"/>
- <g text-anchor="middle" font-family="Consolas,monospace" fill=${active ? "#182335" : "white"}>
+ <rect x="-53" y="-29" width="106" height="58" rx="12" fill=${active ? "var(--_edu-compare)" : "var(--_edu-surface-alt)"} stroke=${active ? "var(--_edu-stage-fg)" : label === "待求值" ? "var(--_edu-border)" : "currentColor"} stroke-width="2"/>
+ <g text-anchor="middle" font-family="Consolas,monospace" fill=${active ? "var(--_edu-on-accent)" : "var(--_edu-text)"}>
  <text y="-5" font-size="15" font-weight="bold">${active ? "▸ " : ""}${short(node.token)}</text>
  <text y="16" font-size="13">${active && index < 0 ? "错误" : short(label)}</text>
  </g></g>`;
@@ -184,7 +184,7 @@ export class Expression extends Panel {
     const before = this.formula.slice(0, at);
     const after = this.formula.slice(at + token.length);
     const highlighted = html`${before}<mark
-        style="background:var(--edu-mark,#ffbe71)"
+        style="background:var(--_edu-compare);color:var(--_edu-on-accent)"
         >${token}</mark
       >${after}`;
     return html`<form

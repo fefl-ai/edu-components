@@ -64,7 +64,7 @@ try {
     await page.locator("edu-" + name).waitFor();
   };
   await page.locator("#jump-catalog").click();
-  assert.equal(await page.locator("#cards a").count(), 55);
+  assert.equal(await page.locator("#cards a").count(), 62);
   await page.locator(".subject-filters").getByRole("button", { name: "化学" }).click();
   assert.equal(await page.locator("#cards a").count(),8);
   await page.locator(".subject-filters").getByRole("button", { name: "数学" }).click();
@@ -78,7 +78,7 @@ try {
   await page.locator(".subject-filters").getByRole("button", { name: "地理" }).click();
   assert.equal(await page.locator("#cards a").count(), 3);
   await page.locator(".subject-filters").getByRole("button", { name: "全学科" }).click();
-  assert.equal(await page.locator("#cards a").count(), 55);
+  assert.equal(await page.locator("#cards a").count(), 62);
   await page.getByRole("searchbox").fill("波形观察");
   assert.equal(await page.locator("#cards a").count(), 1);
   await page.locator("#cards a").click();
@@ -777,7 +777,7 @@ try {
   console.log("O03 linked-analysis OK");
 
   const labs = await page.locator("#cards a").evaluateAll(links => links.map(link => link.hash.slice(1)));
-  assert.equal(new Set(labs).size, 55);
+  assert.equal(new Set(labs).size, 62);
   const setRange = (loc, value) => loc.evaluate((el, v) => {
     el.value = String(v);
     el.dispatchEvent(new Event("input", { bubbles: true }));

@@ -1,5 +1,6 @@
+import { PlaybackController } from "@cleverfengliang/core/playback";
 import { withErrorCard } from "@cleverfengliang/core/error-card";
-import { interactionStyles } from "./tokens";
+import { eduThemeVars } from "./tokens";
 import { LitElement, css, html, svg } from "lit";
 import { createAxisScale } from "./analysis";
 import { register, type Mode } from "./base";
@@ -47,7 +48,13 @@ const PAD_T = 18;
 const PAD_B = 36;
 const PLOT_W = W - PAD_L - PAD_R;
 const PLOT_H = H - PAD_T - PAD_B;
-const COLORS = ["#2dd4bf", "#f59e0b", "#a78bfa", "#f472b6", "#60a5fa"];
+const COLORS = [
+  "var(--_edu-accent-bright)",
+  "var(--_edu-compare)",
+  "var(--_edu-range)",
+  "var(--_edu-swap)",
+  "var(--_edu-done)",
+];
 
 const clamp = (v: number, lo: number, hi: number) =>
   Math.max(lo, Math.min(hi, v));
@@ -76,7 +83,7 @@ export class Clustering extends withErrorCard(LitElement) {
   declare draftCenter: { idx: number; x: number; y: number } | null;
 
   interval = 850;
-  private timer?: number;
+  private playback?: PlaybackController;
   private seq = 0;
   private epoch = 0;
   private source?: ClusteringInput;
@@ -89,16 +96,16 @@ export class Clustering extends withErrorCard(LitElement) {
     target: SVGSVGElement;
   };
 
-  static styles = css`
+  static styles = [eduThemeVars, css`
     :host {
       display: block;
-      color: var(--edu-text, #191e36);
-      font-family: var(--edu-font, system-ui, sans-serif);
+      color: var(--_edu-text);
+      font-family: var(--_edu-font);
     }
     .panel {
-      background: var(--edu-surface, #ffffff);
-      border: 1px solid #d7dceb;
-      border-radius: var(--edu-radius, 14px);
+      background: var(--_edu-surface);
+      border: 1px solid var(--_edu-border);
+      border-radius: var(--_edu-radius);
       padding: 16px;
       display: grid;
       gap: 12px;
@@ -122,22 +129,22 @@ export class Clustering extends withErrorCard(LitElement) {
       min-height: 36px;
       padding: 4px 11px;
       border-radius: 9px;
-      border: 1px solid #cfd6e6;
-      background: var(--edu-surface-alt, #f6f8fc);
+      border: 1px solid var(--_edu-border);
+      background: var(--_edu-surface-alt);
       color: inherit;
       cursor: pointer;
     }
     button[aria-pressed="true"] {
-      background: var(--edu-accent, #5846d9);
-      color: var(--edu-on-accent, #ffffff);
-      border-color: var(--edu-accent, #5846d9);
+      background: var(--_edu-accent);
+      color: var(--_edu-on-accent);
+      border-color: var(--_edu-accent);
     }
     button:disabled {
       opacity: 0.55;
       cursor: not-allowed;
     }
     .stage {
-      background: var(--edu-stage, #101935);
+      background: var(--_edu-stage);
       border-radius: 12px;
       padding: 10px;
     }
@@ -154,7 +161,7 @@ export class Clustering extends withErrorCard(LitElement) {
       flex-wrap: wrap;
       gap: 12px;
       font-size: 13px;
-      color: #4a556d;
+      color: var(--_edu-muted);
     }
     .center-dot {
       cursor: grab;
@@ -162,8 +169,7 @@ export class Clustering extends withErrorCard(LitElement) {
     .pt {
       cursor: pointer;
     }
-    ${interactionStyles}
-  `;
+  `];
 
   constructor() {
     super();
@@ -398,22 +404,25 @@ export class Clustering extends withErrorCard(LitElement) {
   }
 
   pause() {
-    window.clearTimeout(this.timer);
-    this.timer = undefined;
+    this.playback?.pause();
     this.playing = false;
   }
 
   private schedule(total: number) {
-    window.clearTimeout(this.timer);
+    this.playback?.pause();
     if (this.frame >= total - 1) {
       this.pause();
       return;
     }
-    const token = this.epoch;
-    this.timer = window.setTimeout(
-      () => this.advance(this.frame + 1, token),
-      this.interval,
-    );
+    this.playback ??= new PlaybackController(this, {
+      tick: () => {
+        const t = this.epoch;
+        this.advance(this.frame + 1, t);
+        return this.playing && !this.controlled && t === this.epoch;
+      },
+      interval: this.interval,
+    });
+    this.playback.play();
   }
 
   private advance(frame: number, token: number) {
@@ -616,7 +625,7 @@ export class Clustering extends withErrorCard(LitElement) {
 
       ${this.mode === "interactive"
         ? html`<div class="group" aria-label="样本标签编辑">
-            <span style="font-size:13px;color:#4a556d">
+            <span style="font-size:13px;color:var(--_edu-muted)">
               ${activePt ? `已选 ${activePt.id}（当前簇 ${activePt.cluster + 1}）：` : "点击散点可改所属簇："}
             </span>
             ${this.centers.map(
@@ -650,7 +659,7 @@ export class Clustering extends withErrorCard(LitElement) {
             width=${PLOT_W}
             height=${PLOT_H}
             fill="none"
-            stroke="#ffffff45"
+            stroke="var(--_edu-border)"
           />
           ${this.points.map((p) => {
             const px = PAD_L + xScale.toUnit(p.x) * PLOT_W;
@@ -677,7 +686,7 @@ export class Clustering extends withErrorCard(LitElement) {
                 cy=${py}
                 r=${isActive ? 7 : 5}
                 fill=${color}
-                stroke=${isActive ? "#ffffff" : "#0f172a"}
+                stroke=${isActive ? "var(--_edu-stage-fg)" : "var(--_edu-stage)"}
                 stroke-width=${isActive ? 2.5 : 1}
                 @click=${() => this.selectPoint(p.id)}
               />
@@ -692,11 +701,11 @@ export class Clustering extends withErrorCard(LitElement) {
               data-center-id=${c.id}
               @pointerdown=${(e: PointerEvent) => this.startCenterDrag(e, idx)}
             >
-              <circle cx=${cx} cy=${cy} r="9" fill=${color} stroke="#ffffff" stroke-width="2.5" />
+              <circle cx=${cx} cy=${cy} r="9" fill=${color} stroke="var(--_edu-stage-fg)" stroke-width="2.5" />
               <text
                 x=${cx}
                 y=${cy - 13}
-                fill="#ffffff"
+                fill="var(--_edu-stage-fg)"
                 font-size="11"
                 text-anchor="middle"
               >

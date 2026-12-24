@@ -1,6 +1,7 @@
 import { eduThemeVars } from "@cleverfengliang/core/theme";
 import { withErrorCard } from "@cleverfengliang/core/error-card";
 import { rangeError } from "@cleverfengliang/core/errors";
+import { PlaybackController } from "@cleverfengliang/core/playback";
 import { validateInput, type BeltMaterial } from "./contracts";
 import { parameters, playback } from "./control-views";
 import { LitElement, css, html } from "lit";
@@ -44,7 +45,7 @@ export abstract class Panel<D = Record<string, number>> extends withErrorCard(Li
   abstract view(): unknown;
   roam = false;
   interval = 750;
-  private timer?: number;
+  private playback?: PlaybackController;
   private seq = 0;
   private source?: Input;
   protected get controlled() {
@@ -205,30 +206,46 @@ export abstract class Panel<D = Record<string, number>> extends withErrorCard(Li
         frame: Math.max(0, Math.min(Math.round(n), this.count - 1)),
       });
   }
+  private getPlayback() {
+    return (this.playback ??= new PlaybackController(this, {
+      tick: () => this.tickDemo(),
+      interval: this.interval,
+    }));
+  }
   play() {
     if (this.mode !== "demo" || this.playing || !this.isConnected) return;
     this.playing = true;
-    if (this.frame === this.count - 1) this.advance(0);
-    else this.schedule(this.count);
+    if (this.frame === this.count - 1) {
+      this.seek(0);
+      if (this.source?.state) return;
+    }
+    this.schedule(this.count);
   }
   private schedule(count: number) {
-    window.clearTimeout(this.timer);
+    this.getPlayback().pause();
     if (this.frame >= count - 1) {
       this.pause();
       return;
     }
-    this.timer = window.setTimeout(
-      () => this.advance(this.frame + 1),
-      this.interval,
-    );
+    this.getPlayback().play();
   }
-  private advance(frame: number) {
-    this.seek(frame);
-    // Controlled playback resumes only when acceptInput commits the next frame.
-    if (this.playing && !this.source?.state) this.schedule(this.count);
+  private tickDemo(): boolean {
+    if (!this.playing || !this.isConnected) return false;
+    const next = this.frame + 1;
+    if (next >= this.count) {
+      this.playing = false;
+      return false;
+    }
+    this.seek(next);
+    if (!this.playing || this.source?.state) return false;
+    if (this.frame >= this.count - 1) {
+      this.playing = false;
+      return false;
+    }
+    return true;
   }
   pause() {
-    window.clearTimeout(this.timer);
+    this.playback?.pause();
     this.playing = false;
   }
   reset() {

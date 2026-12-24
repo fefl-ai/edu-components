@@ -1,5 +1,6 @@
+import { PlaybackController } from "@cleverfengliang/core/playback";
 import { withErrorCard } from "@cleverfengliang/core/error-card";
-import { interactionStyles } from "./tokens";
+import { eduThemeVars } from "./tokens";
 import { LitElement, css, html } from "lit";
 import {
   DEFAULT_LINKED_RECORDS,
@@ -104,21 +105,21 @@ export class LinkedAnalysis extends withErrorCard(LitElement) {
   declare errorText: string;
 
   interval = 900;
-  private timer?: number;
+  private playback?: PlaybackController;
   private seq = 0;
   private epoch = 0;
   private source?: LinkedAnalysisInput;
 
-  static styles = css`
+  static styles = [eduThemeVars, css`
     :host {
       display: block;
-      color: var(--edu-text, #191e36);
-      font-family: var(--edu-font, system-ui, sans-serif);
+      color: var(--_edu-text);
+      font-family: var(--_edu-font);
     }
     .panel {
-      background: var(--edu-surface, #ffffff);
-      border: 1px solid #d7dceb;
-      border-radius: var(--edu-radius, 14px);
+      background: var(--_edu-surface);
+      border: 1px solid var(--_edu-border);
+      border-radius: var(--_edu-radius);
       padding: 16px;
       display: grid;
       gap: 14px;
@@ -142,15 +143,15 @@ export class LinkedAnalysis extends withErrorCard(LitElement) {
       min-height: 36px;
       padding: 4px 11px;
       border-radius: 9px;
-      border: 1px solid #cfd6e6;
-      background: var(--edu-surface-alt, #f6f8fc);
+      border: 1px solid var(--_edu-border);
+      background: var(--_edu-surface-alt);
       color: inherit;
       cursor: pointer;
     }
     button[aria-pressed="true"] {
-      background: var(--edu-accent, #5846d9);
-      color: var(--edu-on-accent, #ffffff);
-      border-color: var(--edu-accent, #5846d9);
+      background: var(--_edu-accent);
+      color: var(--_edu-on-accent);
+      border-color: var(--_edu-accent);
     }
     button:disabled {
       opacity: 0.55;
@@ -158,7 +159,7 @@ export class LinkedAnalysis extends withErrorCard(LitElement) {
     }
     .stat {
       font-size: 13px;
-      color: #4f5b75;
+      color: var(--_edu-muted);
       font-weight: 600;
     }
     .grid {
@@ -175,8 +176,8 @@ export class LinkedAnalysis extends withErrorCard(LitElement) {
     .bins {
       display: grid;
       gap: 8px;
-      background: #f8f9fd;
-      border: 1px solid #e2e6f0;
+      background: var(--_edu-surface-alt);
+      border: 1px solid var(--_edu-border);
       border-radius: 12px;
       padding: 12px;
     }
@@ -189,20 +190,20 @@ export class LinkedAnalysis extends withErrorCard(LitElement) {
     }
     .bin-track {
       height: 10px;
-      background: #e4e8f3;
+      background: var(--_edu-border);
       border-radius: 999px;
       overflow: hidden;
     }
     .bin-fill {
       height: 100%;
-      background: var(--edu-accent, #5846d9);
+      background: var(--_edu-accent);
       transition: width 120ms ease;
     }
     .err {
       padding: 8px 12px;
       border-radius: 8px;
-      background: #fff1f2;
-      color: #be123c;
+      background: var(--_edu-err-soft);
+      color: var(--_edu-danger-fg);
       font-size: 13px;
     }
     .demo-bar {
@@ -211,11 +212,10 @@ export class LinkedAnalysis extends withErrorCard(LitElement) {
       gap: 8px;
       align-items: center;
       padding-top: 6px;
-      border-top: 1px solid #e6eaf2;
+      border-top: 1px solid var(--_edu-border);
       font-size: 13px;
     }
-    ${interactionStyles}
-  `;
+  `];
 
   constructor() {
     super();
@@ -398,22 +398,25 @@ export class LinkedAnalysis extends withErrorCard(LitElement) {
   }
 
   pause() {
-    window.clearTimeout(this.timer);
-    this.timer = undefined;
+    this.playback?.pause();
     this.playing = false;
   }
 
   private schedule(total: number) {
-    window.clearTimeout(this.timer);
+    this.playback?.pause();
     if (this.frame >= total - 1) {
       this.pause();
       return;
     }
-    const token = this.epoch;
-    this.timer = window.setTimeout(
-      () => this.advance(this.frame + 1, token),
-      this.interval,
-    );
+    this.playback ??= new PlaybackController(this, {
+      tick: () => {
+        const t = this.epoch;
+        this.advance(this.frame + 1, t);
+        return this.playing && !this.controlled && t === this.epoch;
+      },
+      interval: this.interval,
+    });
+    this.playback.play();
   }
 
   private advance(frame: number, token: number) {

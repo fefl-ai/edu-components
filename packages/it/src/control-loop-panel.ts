@@ -1,5 +1,6 @@
+import { PlaybackController } from "@cleverfengliang/core/playback";
 import { withErrorCard } from "@cleverfengliang/core/error-card";
-import { interactionStyles } from "./tokens";
+import { eduThemeVars } from "./tokens";
 import { LitElement, css, html, svg } from "lit";
 import { register, type Mode } from "./base";
 import { validateInput } from "./contracts";
@@ -46,21 +47,21 @@ export class ControlLoopPanel extends withErrorCard(LitElement) {
   declare hysteresis: number;
 
   interval = 450;
-  private timer?: number;
+  private playback?: PlaybackController;
   private seq = 0;
   private epoch = 0;
   private source?: ControlLoopInput;
 
-  static styles = css`
+  static styles = [eduThemeVars, css`
     :host {
       display: block;
-      color: var(--edu-text, #191e36);
-      font-family: var(--edu-font, system-ui, sans-serif);
+      color: var(--_edu-text);
+      font-family: var(--_edu-font);
     }
     .panel {
-      background: var(--edu-surface, #ffffff);
-      border: 1px solid #d7dceb;
-      border-radius: var(--edu-radius, 14px);
+      background: var(--_edu-surface);
+      border: 1px solid var(--_edu-border);
+      border-radius: var(--_edu-radius);
       padding: 16px;
       display: grid;
       gap: 12px;
@@ -84,22 +85,22 @@ export class ControlLoopPanel extends withErrorCard(LitElement) {
       min-height: 36px;
       padding: 4px 10px;
       border-radius: 9px;
-      border: 1px solid #cfd6e6;
-      background: var(--edu-surface-alt, #f6f8fc);
+      border: 1px solid var(--_edu-border);
+      background: var(--_edu-surface-alt);
       color: inherit;
       cursor: pointer;
     }
     button[aria-pressed="true"] {
-      background: var(--edu-accent, #5846d9);
-      color: var(--edu-on-accent, #ffffff);
-      border-color: var(--edu-accent, #5846d9);
+      background: var(--_edu-accent);
+      color: var(--_edu-on-accent);
+      border-color: var(--_edu-accent);
     }
     button:disabled {
       opacity: 0.55;
       cursor: not-allowed;
     }
     .stage {
-      background: var(--edu-stage, #101935);
+      background: var(--_edu-stage);
       border-radius: 12px;
       padding: 10px;
     }
@@ -110,7 +111,7 @@ export class ControlLoopPanel extends withErrorCard(LitElement) {
       height: auto;
     }
     .status {
-      background: var(--edu-surface-alt, #f5f7fc);
+      background: var(--_edu-surface-alt);
       border-radius: 10px;
       padding: 10px 12px;
       font-size: 13px;
@@ -118,8 +119,7 @@ export class ControlLoopPanel extends withErrorCard(LitElement) {
       flex-wrap: wrap;
       gap: 12px;
     }
-    ${interactionStyles}
-  `;
+  `];
 
   constructor() {
     super();
@@ -247,19 +247,25 @@ export class ControlLoopPanel extends withErrorCard(LitElement) {
   }
 
   pause() {
-    window.clearTimeout(this.timer);
-    this.timer = undefined;
+    this.playback?.pause();
     this.playing = false;
   }
 
   private schedule() {
-    window.clearTimeout(this.timer);
+    this.playback?.pause();
     if (this.frame >= 19) {
       this.pause();
       return;
     }
-    const token = this.epoch;
-    this.timer = window.setTimeout(() => this.advance(this.frame + 1, token), this.interval);
+    this.playback ??= new PlaybackController(this, {
+      tick: () => {
+        const t = this.epoch;
+        this.advance(this.frame + 1, t);
+        return this.playing && !this.controlled && t === this.epoch;
+      },
+      interval: this.interval,
+    });
+    this.playback.play();
   }
 
   private advance(frame: number, token: number) {
@@ -358,7 +364,7 @@ export class ControlLoopPanel extends withErrorCard(LitElement) {
 
       <div class="stage">
         <svg viewBox="0 0 560 240" role="application" aria-label="过程与控制曲线">
-          <line x1="40" y1=${y(this.target)} x2="520" y2=${y(this.target)} stroke="#fbbf24" stroke-dasharray="5 4" />
+          <line x1="40" y1=${y(this.target)} x2="520" y2=${y(this.target)} stroke="var(--_edu-compare)" stroke-dasharray="5 4" />
           ${this.hysteresis > 0
             ? svg`<rect
                 x="40"
@@ -368,13 +374,13 @@ export class ControlLoopPanel extends withErrorCard(LitElement) {
                 fill="rgba(251, 191, 36, 0.14)"
               />`
             : ""}
-          <polyline points=${poly} fill="none" stroke="#2dd4bf" stroke-width="2.5" />
+          <polyline points=${poly} fill="none" stroke="var(--_edu-accent-bright)" stroke-width="2.5" />
           ${shown.map(
             (p) => svg`<circle
               cx=${40 + p.step * 25}
               cy=${y(p.temp)}
               r="4"
-              fill=${p.heaterOn ? "#f59e0b" : "#38bdf8"}
+              fill=${p.heaterOn ? "var(--_edu-compare)" : "var(--_edu-range)"}
             />`,
           )}
         </svg>

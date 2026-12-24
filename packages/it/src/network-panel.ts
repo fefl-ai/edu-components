@@ -1,3 +1,4 @@
+import { PlaybackController } from "@cleverfengliang/core/playback";
 import { withErrorCard } from "@cleverfengliang/core/error-card";
 import { LitElement, css, html, svg } from "lit";
 import { register, type Mode } from "./base";
@@ -57,7 +58,7 @@ export class NetworkPanel extends withErrorCard(LitElement) {
   declare linkBroken: boolean;
 
   interval = 800;
-  private timer?: number;
+  private playback?: PlaybackController;
   private seq = 0;
   private epoch = 0;
   private source?: NetworkInput;
@@ -77,7 +78,7 @@ export class NetworkPanel extends withErrorCard(LitElement) {
         justify-content: space-between;
         gap: 8px;
         font-size: 12px;
-        color: #cbd5e1;
+        color: var(--_edu-muted);
       }
 
       .frag-strip {
@@ -93,21 +94,21 @@ export class NetworkPanel extends withErrorCard(LitElement) {
         font-weight: 700;
         padding: 2px 8px;
         border-radius: 6px;
-        background: rgba(56, 189, 248, 0.16);
-        border: 1px solid rgba(56, 189, 248, 0.55);
-        color: #e0f2fe;
+        background: var(--_edu-range-soft);
+        border: 1px solid var(--_edu-range);
+        color: var(--_edu-stage-fg);
       }
 
       .frag-chip.is-dropped {
-        background: rgba(239, 68, 68, 0.22);
-        border-color: rgba(248, 113, 113, 0.7);
-        color: #fecaca;
+        background: var(--_edu-swap-soft);
+        border-color: var(--_edu-swap);
+        color: var(--_edu-danger-fg);
       }
 
       .frag-chip.is-delivered {
-        background: rgba(16, 185, 129, 0.2);
-        border-color: rgba(52, 211, 153, 0.7);
-        color: #d1fae5;
+        background: var(--_edu-done-soft);
+        border-color: var(--_edu-done);
+        color: var(--_edu-stage-fg);
       }
 
       svg {
@@ -312,19 +313,25 @@ export class NetworkPanel extends withErrorCard(LitElement) {
   }
 
   pause() {
-    window.clearTimeout(this.timer);
-    this.timer = undefined;
+    this.playback?.pause();
     this.playing = false;
   }
 
   private schedule(total: number) {
-    window.clearTimeout(this.timer);
+    this.playback?.pause();
     if (this.frame >= total - 1) {
       this.pause();
       return;
     }
-    const token = this.epoch;
-    this.timer = window.setTimeout(() => this.advance(this.frame + 1, token), this.interval);
+    this.playback ??= new PlaybackController(this, {
+      tick: () => {
+        const t = this.epoch;
+        this.advance(this.frame + 1, t);
+        return this.playing && !this.controlled && t === this.epoch;
+      },
+      interval: this.interval,
+    });
+    this.playback.play();
   }
 
   private advance(frame: number, token: number) {
@@ -464,10 +471,10 @@ export class NetworkPanel extends withErrorCard(LitElement) {
         <svg viewBox="0 0 640 165" role="application" aria-label="网络路由拓扑图">
           <defs>
             <marker id="u-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--_edu-muted)" />
             </marker>
             <marker id="u-arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--_edu-range)" />
             </marker>
           </defs>
 
@@ -480,12 +487,12 @@ export class NetworkPanel extends withErrorCard(LitElement) {
             const broken = this.linkBroken && e.id === "NE2";
             const active = f.edgeId === e.id;
             const stroke = broken
-              ? "#ef4444"
+              ? "var(--_edu-swap)"
               : active && f.status === "dropped"
-                ? "#ef4444"
+                ? "var(--_edu-swap)"
                 : active
-                  ? "#38bdf8"
-                  : "#64748b";
+                  ? "var(--_edu-range)"
+                  : "var(--_edu-muted)";
             return svg`
               <g data-edge-id=${e.id}>
                 <line
@@ -505,14 +512,14 @@ export class NetworkPanel extends withErrorCard(LitElement) {
                   width="48"
                   height="20"
                   rx="6"
-                  fill=${broken ? "#450a0a" : "#0f172a"}
+                  fill=${broken ? "var(--_edu-swap-soft)" : "var(--_edu-stage)"}
                   stroke=${stroke}
                   stroke-width="1"
                 />
                 <text
                   x=${mx}
                   y=${a.y - 20}
-                  fill=${broken ? "#fecaca" : "#e2e8f0"}
+                  fill=${broken ? "var(--_edu-danger-fg)" : "var(--_edu-stage-fg)"}
                   font-size="10.5"
                   font-weight="600"
                   text-anchor="middle"
@@ -521,13 +528,13 @@ export class NetworkPanel extends withErrorCard(LitElement) {
                 </text>
                 ${active && !broken && f.status !== "dropped"
                   ? svg`<g class="packet-mover">
-                      <rect x=${mx - 15} y=${a.y - 9} width="30" height="18" rx="5" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.5" />
-                      <text x=${mx} y=${a.y + 3.5} fill="#082f49" font-size="9.5" font-weight="800" text-anchor="middle">${res.packetCount}P</text>
+                      <rect x=${mx - 15} y=${a.y - 9} width="30" height="18" rx="5" fill="var(--_edu-range)" stroke="var(--_edu-stage-fg)" stroke-width="1.5" />
+                      <text x=${mx} y=${a.y + 3.5} fill="var(--_edu-on-accent)" font-size="9.5" font-weight="800" text-anchor="middle">${res.packetCount}P</text>
                     </g>`
                   : active && f.status === "dropped"
                     ? svg`<g class="drop-burst" style="transform-origin:${mx}px ${a.y}px">
-                        <circle cx=${mx} cy=${a.y} r="12" fill="#dc2626" stroke="#fecaca" stroke-width="1.5" />
-                        <text x=${mx} y=${a.y + 4} fill="#ffffff" font-size="12" font-weight="800" text-anchor="middle">✕</text>
+                        <circle cx=${mx} cy=${a.y} r="12" fill="var(--_edu-swap)" stroke="var(--_edu-danger-fg)" stroke-width="1.5" />
+                        <text x=${mx} y=${a.y + 4} fill="var(--_edu-stage-fg)" font-size="12" font-weight="800" text-anchor="middle">✕</text>
                       </g>`
                     : ""}
               </g>
@@ -540,29 +547,29 @@ export class NetworkPanel extends withErrorCard(LitElement) {
             const isDelivered = isActive && f.status === "delivered";
             const isVisited = idx < reachedIndex;
             const fill = isDropped
-              ? "#7f1d1d"
+              ? "var(--_edu-swap-soft)"
               : isDelivered
-                ? "#065f46"
+                ? "var(--_edu-done-soft)"
                 : isActive
-                  ? "#f59e0b"
+                  ? "var(--_edu-compare)"
                   : isVisited
-                    ? "#1e3a5f"
-                    : "#1e293b";
+                    ? "var(--_edu-range-soft)"
+                    : "var(--_edu-surface-alt)";
             const stroke = isDropped
-              ? "#fca5a5"
+              ? "var(--_edu-swap)"
               : isDelivered
-                ? "#34d399"
+                ? "var(--_edu-done)"
                 : isActive
-                  ? "#fef3c7"
+                  ? "var(--_edu-compare)"
                   : isVisited
-                    ? "#38bdf8"
-                    : "#64748b";
-            const titleColor = isActive && !isDropped && !isDelivered ? "#0f172a" : "#f8fafc";
-            const subColor = isActive && !isDropped && !isDelivered ? "#451a03" : "#94a3b8";
+                    ? "var(--_edu-range)"
+                    : "var(--_edu-muted)";
+            const titleColor = isActive && !isDropped && !isDelivered ? "var(--_edu-on-accent)" : "var(--_edu-stage-fg)";
+            const subColor = isActive && !isDropped && !isDelivered ? "var(--_edu-on-accent)" : "var(--_edu-muted)";
             return svg`
               <g data-node-id=${n.id}>
                 ${idx > 0 && idx < 3 && res.steps.slice(0,this.frame+1).some(s=>s.nodeId===n.id && s.status==="forwarding")
-                  ? svg`<text data-hop-ttl x=${n.x} y="42" text-anchor="middle" fill="#7dd3fc" font-size="13" font-weight="700">TTL ${res.steps.find(s=>s.nodeId===n.id)?.ttlLeft}</text>`
+                  ? svg`<text data-hop-ttl x=${n.x} y="42" text-anchor="middle" fill="var(--_edu-range)" font-size="13" font-weight="700">TTL ${res.steps.find(s=>s.nodeId===n.id)?.ttlLeft}</text>`
                   : ""}
                 <rect
                   x=${n.x - 58}
@@ -601,10 +608,10 @@ export class NetworkPanel extends withErrorCard(LitElement) {
       </div>
 
       ${renderLegend([
-        { color: "#f59e0b", label: "当前处理节点" },
-        { color: "#38bdf8", label: "激活链路与分片流" },
-        { color: "#ef4444", label: "断路 / TTL 超时丢包" },
-        { color: "#10b981", label: "重组送达" },
+        { color: "var(--_edu-compare)", label: "当前处理节点" },
+        { color: "var(--_edu-range)", label: "激活链路与分片流" },
+        { color: "var(--_edu-swap)", label: "断路 / TTL 超时丢包" },
+        { color: "var(--_edu-done)", label: "重组送达" },
       ])}
 
       <div class=${f.status === "dropped" ? "err" : "status"} data-net-status>

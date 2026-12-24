@@ -3,6 +3,7 @@ import {experiments,registerChemistry} from "./packages/chemistry/src/index";
 import { register2D } from "./packages/it/src/index";
 import itExamples from "./packages/it/examples.json";
 import mathExamples from "./packages/math/examples.json";
+import techExamples from "./packages/tech/examples.json";
 import physicsExamples from "./packages/physics/examples.json";
 import scienceExamples from "./packages/science/examples.json";
 import geographyExamples from "./packages/geography/examples.json";
@@ -410,6 +411,62 @@ const entries = [
     "#fff4e6",
     "#d9480f",
   ],
+  [
+    "sci-circuit",
+    "简单电路与导体检测",
+    "切换串联、并联与短接，接入导体或绝缘体观察灯泡亮暗。",
+    "接入橡皮观察断路熄灭，切到并联断开支路2验证互不影响，再试短接告警。",
+    "#fff4e6",
+    "#d9480f",
+  ],
+  [
+    "sci-shadow",
+    "太阳高度与影长变化",
+    "改变光源高度角与方位，实时观测地面影长与影向。",
+    "将高度角调至 80° 对比 25° 影长，观察正午影子最短且朝向始终与光源相反。",
+    "#fff4e6",
+    "#d9480f",
+  ],
+  [
+    "tech-system",
+    "系统分析与子系统协调",
+    "调节供水增益、串联阀门与冗余泵，验证系统整体性与局部过载反例。",
+    "把前端供水拉到 120% 触发下游过载，观察整体评分反而下降。",
+    "#f3f0ff",
+    "#5f3dc4",
+  ],
+  [
+    "tech-control",
+    "控制系统干扰与反馈",
+    "对比开环、闭环负反馈与正反馈在外部干扰下的稳态偏差。",
+    "在 +20 干扰下切换开环与闭环负反馈，再试正反馈观察失控发散。",
+    "#f3f0ff",
+    "#5f3dc4",
+  ],
+  [
+    "geo-climate",
+    "气温曲线与降水柱状图",
+    "依据 1/7 月气温判读南北半球，按以温定带、以水定型识别气候。",
+    "对比南半球与北半球地中海气候，验证 7 月低温多雨的反例。",
+    "#e8f4ee",
+    "#1f7a4d",
+  ],
+  [
+    "geo-wind",
+    "海陆热力季风与地形雨",
+    "比较冬夏海陆气压差、地转偏向力与迎风坡/背风坡降水差异。",
+    "切换冬夏季观察风向反转，并对比山脉迎风坡与背风坡雨影区降水量。",
+    "#e8f4ee",
+    "#1f7a4d",
+  ],
+  [
+    "geo-plate",
+    "板块运动与地震火山带",
+    "对照挤压造山、张裂成海与板块内部地壳稳定性，推算地质位移。",
+    "对比挤压碰撞与张裂拉伸形成的典型地貌，再切换板块内部观察风险变化。",
+    "#e8f4ee",
+    "#1f7a4d",
+  ],
   ...Object.entries(experiments).map(([name,e])=>[name,e.title,e.question,"拖动器材调节参数，拖动背景旋转视角。"+e.question,"#dff7f5","#0c807c"]),
 ].map(([name, title, desc, hint, bg, color], i) => ({
   name,
@@ -647,6 +704,13 @@ const GRADE_MAP: Record<string, string[]> = {
   "phy-forces": ["junior", "senior"],
   "recursion": ["junior", "senior"],
   "sci-foodweb": ["primary", "junior"],
+  "sci-circuit": ["primary"],
+  "sci-shadow": ["primary"],
+  "tech-system": ["senior"],
+  "tech-control": ["senior"],
+  "geo-climate": ["junior"],
+  "geo-wind": ["junior", "senior"],
+  "geo-plate": ["junior"],
   "math-sampling": ["junior", "senior"],
   "math-simpson": ["senior"],
   "math-function": ["junior", "senior"],
@@ -823,7 +887,21 @@ async function route() {
                   ? { path: "/graticule", register: "registerGeographyGraticule", example: geographyExamples["edu-geo-graticule"] }
                   : it.name === "sci-foodweb"
                     ? { path: "/foodweb", register: "registerScienceFoodweb", example: scienceExamples["edu-sci-foodweb"] }
-                    : undefined;
+                    : it.name === "sci-circuit"
+                      ? { path: "/circuit", register: "registerScienceCircuit", example: scienceExamples["edu-sci-circuit"] }
+                      : it.name === "sci-shadow"
+                        ? { path: "/shadow", register: "registerScienceShadow", example: scienceExamples["edu-sci-shadow"] }
+                        : it.name === "tech-system"
+                          ? { path: "/system", register: "registerTechSystem", example: techExamples["edu-tech-system"] }
+                          : it.name === "tech-control"
+                            ? { path: "/control", register: "registerTechControl", example: techExamples["edu-tech-control"] }
+                            : it.name === "geo-climate"
+                              ? { path: "/climate", register: "registerGeographyClimate", example: geographyExamples["edu-geo-climate"] }
+                              : it.name === "geo-wind"
+                                ? { path: "/wind", register: "registerGeographyWind", example: geographyExamples["edu-geo-wind"] }
+                                : it.name === "geo-plate"
+                                  ? { path: "/plate", register: "registerGeographyPlate", example: geographyExamples["edu-geo-plate"] }
+                                  : undefined;
   const [path, register] = local ? [local.path, local.register] : it.subject==="chemistry"?["","registerChemistry"]:isSorter3D
     ? ["/sorter", "register3D"]
     : it.name === "parameter"

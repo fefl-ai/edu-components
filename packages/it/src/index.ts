@@ -96,7 +96,7 @@ export class Branch extends Panel {
       if (f.skipped.length && line === 1) {
         const start = Math.min(...f.skipped);
         return html`${text.slice(0, start)}<s
-            style="color:var(--edu-mark,#ffbe71)"
+            style="color:var(--_edu-compare)"
             >${text.slice(start)}</s
           >`;
       }
@@ -104,7 +104,7 @@ export class Branch extends Panel {
       const at = f.at;
       const token = text.slice(at).match(/^[a-z0-9]+|^[!<>=]=|^./i)?.[0] ?? "";
       return html`${text.slice(0, at)}<mark
-          style="background:var(--edu-mark,#ffbe71)"
+          style="background:var(--_edu-compare);color:var(--_edu-on-accent)"
           >${token}</mark
         >${text.slice(at + token.length)}`;
     };

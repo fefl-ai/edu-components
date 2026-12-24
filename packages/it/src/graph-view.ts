@@ -36,7 +36,7 @@ export function renderGraphSvg(opts: GraphRenderOptions) {
   return svg`
     <defs>
       <marker id=${markerId} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-        <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--_edu-muted)" />
       </marker>
     </defs>
     ${opts.edges.map((e) => {
@@ -58,14 +58,14 @@ export function renderGraphSvg(opts: GraphRenderOptions) {
       const isActive = opts.activeEdgeId === e.id;
       const isSelected = opts.selectedEdgeId === e.id;
       const stroke = e.broken
-        ? "#64748b"
+        ? "var(--_edu-muted)"
         : isPath
-          ? "#2dd4bf"
+          ? "var(--_edu-accent-bright)"
           : isActive
-            ? "#fbbf24"
+            ? "var(--_edu-compare)"
             : isSelected
-              ? "#a78bfa"
-              : "#94a3b8";
+              ? "var(--_edu-range)"
+              : "var(--_edu-muted)";
       return svg`
         <g
           class="graph-edge"
@@ -83,7 +83,7 @@ export function renderGraphSvg(opts: GraphRenderOptions) {
             stroke-dasharray=${e.broken ? "5 5" : "none"}
             marker-end="url(#${markerId})"
           />
-          ${isActive && !e.broken ? svg`<circle class="edge-pulse" r="5" fill="#fef08a"
+          ${isActive && !e.broken ? svg`<circle class="edge-pulse" r="5" fill="var(--_edu-compare)"
             cx=${x2} cy=${y2} pointer-events="none"
             style="--dx:${x1-x2}px;--dy:${y1-y2}px" />` : ""}
           <rect
@@ -92,14 +92,14 @@ export function renderGraphSvg(opts: GraphRenderOptions) {
             width="36"
             height="20"
             rx="6"
-            fill=${isSelected ? "#4c1d95" : "#0f172a"}
+            fill=${isSelected ? "var(--_edu-accent)" : "var(--_edu-stage)"}
             stroke=${stroke}
             stroke-width="1"
           />
           <text
             x=${mx}
             y=${my + 4}
-            fill="#f8fafc"
+            fill="var(--_edu-stage-fg)"
             font-size="11"
             text-anchor="middle"
             pointer-events="none"
@@ -112,9 +112,9 @@ export function renderGraphSvg(opts: GraphRenderOptions) {
     ${opts.nodes.map((n) => {
       const isActive = opts.activeNodeId === n.id;
       const isVisited = opts.visitedNodeIds?.has(n.id);
-      const fill = isActive ? "#fbbf24" : isVisited ? "#2dd4bf" : "#1e293b";
-      const stroke = isActive || isVisited ? "#ffffff" : "#94a3b8";
-      const textFill = isActive || isVisited ? "#0f172a" : "#f8fafc";
+      const fill = isActive ? "var(--_edu-compare)" : isVisited ? "var(--_edu-accent-bright)" : "var(--_edu-surface-alt)";
+      const stroke = isActive || isVisited ? "var(--_edu-stage-fg)" : "var(--_edu-muted)";
+      const textFill = isActive || isVisited ? "var(--_edu-on-accent)" : "var(--_edu-stage-fg)";
       const shape = n.shape ?? "circle";
       return svg`
         <g

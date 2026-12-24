@@ -1,5 +1,6 @@
+import { PlaybackController } from "@cleverfengliang/core/playback";
 import { withErrorCard } from "@cleverfengliang/core/error-card";
-import { interactionStyles } from "./tokens";
+import { eduThemeVars } from "./tokens";
 import { LitElement, css, html } from "lit";
 import { DEFAULT_LINKED_RECORDS, type LinkedRecord } from "./analysis";
 import { register, type Mode } from "./base";
@@ -52,20 +53,20 @@ export class RecordTable extends withErrorCard(LitElement) {
   declare categoryLabel: string;
 
   interval = 650;
-  private timer?: number;
+  private playback?: PlaybackController;
   private seq = 0;
   private source?: RecordTableInput;
 
-  static styles = css`
+  static styles = [eduThemeVars, css`
     :host {
       display: block;
-      color: var(--edu-text, #191e36);
-      font-family: var(--edu-font, system-ui, sans-serif);
+      color: var(--_edu-text);
+      font-family: var(--_edu-font);
     }
     .wrap {
-      background: var(--edu-surface, #ffffff);
-      border: 1px solid #d5dbe8;
-      border-radius: var(--edu-radius, 12px);
+      background: var(--_edu-surface);
+      border: 1px solid var(--_edu-border);
+      border-radius: var(--_edu-radius);
       overflow: auto;
       max-height: 280px;
     }
@@ -78,34 +79,33 @@ export class RecordTable extends withErrorCard(LitElement) {
     td {
       text-align: left;
       padding: 8px 10px;
-      border-bottom: 1px solid #e6eaf2;
+      border-bottom: 1px solid var(--_edu-border);
     }
     th {
       position: sticky;
       top: 0;
-      background: #f4f6fb;
+      background: var(--_edu-surface-alt);
       font-weight: 600;
     }
     tbody tr {
       cursor: pointer;
     }
     tbody tr:hover {
-      background: #f1f4fc;
+      background: var(--_edu-surface-alt);
     }
     tbody tr[aria-selected="true"] {
-      background: color-mix(in srgb, var(--edu-accent, #5846d9) 14%, white);
-      outline: 2px solid var(--edu-accent, #5846d9);
+      background: var(--_edu-accent-soft);
+      outline: 2px solid var(--_edu-accent);
       outline-offset: -2px;
       font-weight: 600;
     }
     .empty {
       padding: 20px;
       text-align: center;
-      color: #5e6880;
+      color: var(--_edu-muted);
       font-size: 13px;
     }
-    ${interactionStyles}
-  `;
+  `];
 
   constructor() {
     super();
@@ -258,18 +258,24 @@ export class RecordTable extends withErrorCard(LitElement) {
   }
 
   pause() {
-    window.clearTimeout(this.timer);
-    this.timer = undefined;
+    this.playback?.pause();
     this.playing = false;
   }
 
   private schedule() {
-    window.clearTimeout(this.timer);
+    this.playback?.pause();
     if (this.frame >= this.records.length - 1) {
       this.pause();
       return;
     }
-    this.timer = window.setTimeout(() => this.advance(this.frame + 1), this.interval);
+    this.playback ??= new PlaybackController(this, {
+      tick: () => {
+        this.advance(this.frame + 1);
+        return this.playing && !this.controlled;
+      },
+      interval: this.interval,
+    });
+    this.playback.play();
   }
 
   private advance(frame: number) {

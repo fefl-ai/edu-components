@@ -1,3 +1,4 @@
+import { PlaybackController } from "@cleverfengliang/core/playback";
 import { withErrorCard } from "@cleverfengliang/core/error-card";
 import { LitElement, css, html } from "lit";
 import { register, type Mode } from "./base";
@@ -59,7 +60,7 @@ export class SortSearchPanel extends withErrorCard(LitElement) {
   declare target: number;
 
   interval = 450;
-  private timer?: number;
+  private playback?: PlaybackController;
   private seq = 0;
   private epoch = 0;
   private source?: SortSearchInput;
@@ -82,7 +83,7 @@ export class SortSearchPanel extends withErrorCard(LitElement) {
         justify-content: space-between;
         gap: 8px;
         font-size: 12px;
-        color: #cbd5e1;
+        color: var(--_edu-muted);
       }
 
       .stage-pill {
@@ -124,7 +125,7 @@ export class SortSearchPanel extends withErrorCard(LitElement) {
         font-family: var(--_edu-mono);
         font-size: 14px;
         font-weight: 700;
-        color: #f8fafc;
+        color: var(--_edu-stage-fg);
         line-height: 1;
       }
 
@@ -134,9 +135,9 @@ export class SortSearchPanel extends withErrorCard(LitElement) {
         max-width: 56px;
         height: var(--bar-h, 48px);
         border-radius: 10px 10px 6px 6px;
-        background: linear-gradient(180deg, #2dd4bf 0%, #0284c7 100%);
-        border: 2px solid rgba(153, 246, 228, 0.45);
-        box-shadow: 0 6px 16px rgba(13, 148, 136, 0.35);
+        background: var(--_edu-accent-gradient);
+        border: 2px solid var(--_edu-accent-bright);
+        box-shadow: 0 6px 16px var(--_edu-accent-soft);
         transition:
           background 180ms ease,
           border-color 180ms ease,
@@ -144,41 +145,41 @@ export class SortSearchPanel extends withErrorCard(LitElement) {
       }
 
       .bar-slot[data-role="compare"] .bar-col {
-        background: linear-gradient(180deg, #fcd34d 0%, #d97706 100%);
-        border-color: #fef3c7;
-        box-shadow: 0 0 18px rgba(245, 158, 11, 0.55);
+        background: var(--_edu-compare);
+        border-color: var(--_edu-compare-soft);
+        box-shadow: 0 0 18px var(--_edu-compare-soft);
       }
 
       .bar-slot[data-role="swap"] .bar-col {
-        background: linear-gradient(180deg, #fca5a5 0%, #dc2626 100%);
-        border-color: #fee2e2;
-        box-shadow: 0 0 20px rgba(239, 68, 68, 0.65);
+        background: var(--_edu-swap);
+        border-color: var(--_edu-swap-soft);
+        box-shadow: 0 0 20px var(--_edu-swap-soft);
       }
 
       .bar-slot[data-role="range"] .bar-col {
-        background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
-        border-color: #bae6fd;
+        background: var(--_edu-range);
+        border-color: var(--_edu-range-soft);
       }
 
       .bar-slot[data-role="done"] .bar-col {
-        background: linear-gradient(180deg, #34d399 0%, #059669 100%);
-        border-color: #d1fae5;
-        box-shadow: 0 0 20px rgba(16, 185, 129, 0.55);
+        background: var(--_edu-done);
+        border-color: var(--_edu-done-soft);
+        box-shadow: 0 0 20px var(--_edu-done-soft);
       }
 
       .bar-idx {
         font-family: var(--_edu-mono);
         font-size: 11px;
-        color: #94a3b8;
+        color: var(--_edu-muted);
         padding: 2px 6px;
         border-radius: 6px;
-        background: rgba(15, 23, 42, 0.55);
+        background: var(--_edu-control-bg);
       }
 
       .bar-slot[data-role="compare"] .bar-idx,
       .bar-slot[data-role="swap"] .bar-idx,
       .bar-slot[data-role="done"] .bar-idx {
-        color: #f8fafc;
+        color: var(--_edu-stage-fg);
         background: rgba(255, 255, 255, 0.14);
       }
 
@@ -358,19 +359,25 @@ export class SortSearchPanel extends withErrorCard(LitElement) {
   }
 
   pause() {
-    window.clearTimeout(this.timer);
-    this.timer = undefined;
+    this.playback?.pause();
     this.playing = false;
   }
 
   private schedule(total: number) {
-    window.clearTimeout(this.timer);
+    this.playback?.pause();
     if (this.frame >= total - 1) {
       this.pause();
       return;
     }
-    const token = this.epoch;
-    this.timer = window.setTimeout(() => this.advance(this.frame + 1, token), this.interval);
+    this.playback ??= new PlaybackController(this, {
+      tick: () => {
+        const t = this.epoch;
+        this.advance(this.frame + 1, t);
+        return this.playing && !this.controlled && t === this.epoch;
+      },
+      interval: this.interval,
+    });
+    this.playback.play();
   }
 
   private advance(frame: number, token: number) {
@@ -584,10 +591,10 @@ export class SortSearchPanel extends withErrorCard(LitElement) {
       </div>
 
       ${renderLegend([
-        { color: "#f59e0b", label: "比较中" },
-        { color: "#ef4444", label: "交换中" },
-        { color: "#38bdf8", label: "搜索区间" },
-        { color: "#10b981", label: "已命中 / 完成" },
+        { color: "var(--_edu-compare)", label: "比较中" },
+        { color: "var(--_edu-swap)", label: "交换中" },
+        { color: "var(--_edu-range)", label: "搜索区间" },
+        { color: "var(--_edu-done)", label: "已命中 / 完成" },
       ])}
 
       <div class="status">

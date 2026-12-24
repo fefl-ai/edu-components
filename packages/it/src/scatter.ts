@@ -1,5 +1,6 @@
+import { PlaybackController } from "@cleverfengliang/core/playback";
 import { withErrorCard } from "@cleverfengliang/core/error-card";
-import { interactionStyles } from "./tokens";
+import { eduThemeVars } from "./tokens";
 import { LitElement, css, html, svg } from "lit";
 import {
   DEFAULT_LINKED_RECORDS,
@@ -103,7 +104,7 @@ export class Scatter extends withErrorCard(LitElement) {
   declare highlightedIds: Set<string> | null;
 
   interval = 800;
-  private timer?: number;
+  private playback?: PlaybackController;
   private seq = 0;
   private source?: ScatterInput;
   private drag?: {
@@ -115,17 +116,17 @@ export class Scatter extends withErrorCard(LitElement) {
     target: SVGSVGElement;
   };
 
-  static styles = css`
+  static styles = [eduThemeVars, css`
     :host {
       display: block;
-      color: var(--edu-text, #191e36);
-      font-family: var(--edu-font, system-ui, sans-serif);
+      color: var(--_edu-text);
+      font-family: var(--_edu-font);
     }
     .box {
-      background: var(--edu-stage, #101935);
-      border-radius: var(--edu-radius, 12px);
+      background: var(--_edu-stage);
+      border-radius: var(--_edu-radius);
       padding: 10px;
-      border: 1px solid #ffffff1a;
+      border: 1px solid var(--_edu-border);
     }
     svg {
       display: block;
@@ -137,15 +138,15 @@ export class Scatter extends withErrorCard(LitElement) {
       outline-offset: 2px;
     }
     svg:focus-visible {
-      outline: 2px solid var(--edu-accent, #5846d9);
+      outline: 2px solid var(--_edu-focus);
       border-radius: 8px;
     }
     .axis-label {
-      fill: #b9c4e0;
+      fill: var(--_edu-stage-fg);
       font-size: 11px;
     }
     .tick {
-      fill: #8c98b8;
+      fill: var(--_edu-muted);
       font-size: 10px;
       font-family: ui-monospace, Consolas, monospace;
     }
@@ -153,8 +154,7 @@ export class Scatter extends withErrorCard(LitElement) {
       cursor: pointer;
       transition: r 120ms ease;
     }
-    ${interactionStyles}
-  `;
+  `];
 
   constructor() {
     super();
@@ -340,18 +340,24 @@ export class Scatter extends withErrorCard(LitElement) {
   }
 
   pause() {
-    window.clearTimeout(this.timer);
-    this.timer = undefined;
+    this.playback?.pause();
     this.playing = false;
   }
 
   private schedule(total: number) {
-    window.clearTimeout(this.timer);
+    this.playback?.pause();
     if (this.frame >= total - 1) {
       this.pause();
       return;
     }
-    this.timer = window.setTimeout(() => this.advance(this.frame + 1), this.interval);
+    this.playback ??= new PlaybackController(this, {
+      tick: () => {
+        this.advance(this.frame + 1);
+        return this.playing && !this.controlled;
+      },
+      interval: this.interval,
+    });
+    this.playback.play();
   }
 
   private advance(frame: number) {
@@ -617,8 +623,8 @@ export class Scatter extends withErrorCard(LitElement) {
           const gx = PAD_L + u * PLOT_W;
           const gy = PAD_T + (1 - u) * PLOT_H;
           return svg`
-            <line x1=${gx} y1=${PAD_T} x2=${gx} y2=${PAD_T + PLOT_H} stroke="#ffffff1c" />
-            <line x1=${PAD_L} y1=${gy} x2=${PAD_L + PLOT_W} y2=${gy} stroke="#ffffff1c" />
+            <line x1=${gx} y1=${PAD_T} x2=${gx} y2=${PAD_T + PLOT_H} stroke="var(--_edu-stage-grid)" />
+            <line x1=${PAD_L} y1=${gy} x2=${PAD_L + PLOT_W} y2=${gy} stroke="var(--_edu-stage-grid)" />
             <text class="tick" x=${gx} y=${PAD_T + PLOT_H + 14} text-anchor="middle">
               ${fmt(xScale.fromUnit(u))}
             </text>
@@ -633,7 +639,7 @@ export class Scatter extends withErrorCard(LitElement) {
           width=${PLOT_W}
           height=${PLOT_H}
           fill="none"
-          stroke="#ffffff45"
+          stroke="var(--_edu-border)"
         />
         <text class="axis-label" x=${PAD_L + PLOT_W / 2} y=${H - 6} text-anchor="middle">
           ${this.xLabel}（${this.scale === "log" ? "对数" : "线性"}）
@@ -654,8 +660,8 @@ export class Scatter extends withErrorCard(LitElement) {
               y=${activeRect.y}
               width=${activeRect.w}
               height=${activeRect.h}
-              fill="rgba(52, 211, 153, 0.16)"
-              stroke="#34d399"
+              fill="var(--_edu-done-soft)"
+              stroke="var(--_edu-done)"
               stroke-width="1.5"
               stroke-dasharray=${this.draftRect ? "4 3" : "none"}
             />`
@@ -673,9 +679,9 @@ export class Scatter extends withErrorCard(LitElement) {
             cx=${cx}
             cy=${cy}
             r=${isActive ? 7 : inSet ? 4.8 : 3.5}
-            fill=${isActive ? "#fbbf24" : inSet ? "#2dd4bf" : "#64748b"}
+            fill=${isActive ? "var(--_edu-compare)" : inSet ? "var(--_edu-accent-bright)" : "var(--_edu-muted)"}
             fill-opacity=${inSet || isActive ? 0.95 : 0.35}
-            stroke=${isActive ? "#ffffff" : "#0f172a"}
+            stroke=${isActive ? "var(--_edu-stage-fg)" : "var(--_edu-stage)"}
             stroke-width=${isActive ? 2 : 1}
           />`;
         })}

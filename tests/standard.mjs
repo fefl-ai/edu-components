@@ -8,7 +8,7 @@ import { driftedCopies } from "../scripts/sync-core.mjs";
 import { buildManifest } from "../scripts/build-manifest.mjs";
 
 const PACKAGES = [
-  { name: "it", validator: "validateInput", maxHex: 458, maxTimers: 21 },
+  { name: "it", validator: "validateInput", maxHex: 0, maxTimers: 0 },
   { name: "math", validator: "validateMathInput", maxHex: 0, maxTimers: 0 },
   { name: "physics", validator: "validatePhysicsInput", maxHex: 0, maxTimers: 0 },
   { name: "tech", validator: "validateTechInput", maxHex: 0, maxTimers: 0 },

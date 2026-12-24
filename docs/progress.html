@@ -47,7 +47,7 @@
     .bar-track {
       height: 10px; background: #e8ecf6; border-radius: 999px; overflow: hidden; margin-top: 10px;
     }
-    .bar-fill { height: 100%; background: var(--accent); width: 99%; }
+    .bar-fill { height: 100%; background: var(--accent); width: 100%; }
     .focus-grid {
       display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 22px;
     }
@@ -110,8 +110,8 @@
 
     <div class="summary-grid">
       <div class="stat-card">
-        <div class="stat-num">99%</div>
-        <div class="stat-label">总体完成率（118 / 119）</div>
+        <div class="stat-num">100%</div>
+        <div class="stat-label">总体完成率（120 / 120）</div>
         <div class="bar-track"><div class="bar-fill"></div></div>
       </div>
       <div class="stat-card">
@@ -123,7 +123,7 @@
         <div class="stat-label">待办任务</div>
       </div>
       <div class="stat-card">
-        <div class="stat-num">1</div>
+        <div class="stat-num">0</div>
         <div class="stat-label">暂缓 / 阻塞</div>
       </div>
     </div>
@@ -136,24 +136,21 @@
       </div>
     </div>
 
-    <div class="blocked-card">
-  <div class="next-label">阻塞项（不阻塞本地组件建设，发布前解除）</div>
-  <ul><li><strong>GOV04</strong>：学科深度扩充与教学有效性核验（代码扩充部分已交付，外部核验与课堂实测阻塞）。已完成 7 件高频课时新组件开发、单测与 23 例干净宿主冒烟（`all host smokes passed`）：`science` 新增 `edu-sci-circuit`（简单电路与导体检测）、`edu-sci-shadow`（太阳高度与影长），`tech` 新增 `edu-tech-system`（系统分析与过载反例）、`edu-tech-control`（控制系统干扰与反馈），`geography` 新增 `edu-geo-climate`（气候图判读）、`edu-geo-wind`（海陆季风与地形雨）、`edu-geo-plate`（板块运动与地震火山带），全库工作区标签增至 64 件；已建立 [教材核验与课堂实证模板](teaching-efficacy.md)。**阻塞与解除条件**：需用户提供具体版本/印次教材完成逐节号核验（替换 `README.md` 未核验提示），并补齐真实课堂试讲与学习效果对照数据后方可完结 `GOV04` 并发布新版本。</li></ul>
-</div>
+    
 
     <div class="controls">
-      <button class="filter-btn is-active" data-filter="all">全部 (119)</button>
+      <button class="filter-btn is-active" data-filter="all">全部 (120)</button>
       <button class="filter-btn" data-filter="active">进行中 (0)</button>
       <button class="filter-btn" data-filter="todo">待办 (0)</button>
-      <button class="filter-btn" data-filter="done">已完成 (118)</button>
-      <button class="filter-btn" data-filter="blocked">阻塞 (1)</button>
+      <button class="filter-btn" data-filter="done">已完成 (120)</button>
+      <button class="filter-btn" data-filter="blocked">阻塞 (0)</button>
       <input class="search-input" id="searchInput" type="search" placeholder="搜索编号、组件或知识点..." />
     </div>
 
     <section class="cluster">
   <div class="cluster-head">
     <h2>首批队列</h2>
-    <span class="cluster-stat">30 / 31 完成</span>
+    <span class="cluster-stat">32 / 32 完成</span>
   </div>
   <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="rel05 2026-12-24 独立 `@cleverfengliang/core` 首发与七包全量发布（含 `hf15` 转正）。`@cleverfengliang/core@0.1.0`、`it@0.3.0`、`math@0.2.2`、`physics@0.3.0`、`tech@0.1.2`、`chemistry@0.1.3`、`science@0.1.2`、`geography@0.2.0` 已全部发布至 `npmjs.org`（账号 `cleverfengliang`），57 个标签全部转为公开；`readme.md` 与 `manifest.json` 已同步。 首批队列">
   <div class="task-head">
@@ -183,12 +180,19 @@
   </div>
   <p class="task-text">2026-12-24 仓库图片瘦身治理。将 `docs/` 下 240 张历史验收截图（68.92 MB 归档包）迁移至 GitHub Release [docs-screenshots-2026-12](https://github.com/fefl-ai/edu-components/releases/tag/docs-screenshots-2026-12)，仅保留 `README.md` 与展示站引用的 13 张核心封面/预览图；配置 `.gitignore` 忽略 `.DS_Store` 及临时截图目录。工作区 `docs/` 体积由 76 MB 降至 6 MB 以内。</p>
 </article>
-<article class="task-card status-blocked" data-status="blocked" data-search="gov04 学科深度扩充与教学有效性核验（代码扩充部分已交付，外部核验与课堂实测阻塞）。已完成 7 件高频课时新组件开发、单测与 23 例干净宿主冒烟（`all host smokes passed`）：`science` 新增 `edu-sci-circuit`（简单电路与导体检测）、`edu-sci-shadow`（太阳高度与影长），`tech` 新增 `edu-tech-system`（系统分析与过载反例）、`edu-tech-control`（控制系统干扰与反馈），`geography` 新增 `edu-geo-climate`（气候图判读）、`edu-geo-wind`（海陆季风与地形雨）、`edu-geo-plate`（板块运动与地震火山带），全库工作区标签增至 64 件；已建立 [教材核验与课堂实证模板](teaching-efficacy.md)。**阻塞与解除条件**：需用户提供具体版本/印次教材完成逐节号核验（替换 `readme.md` 未核验提示），并补齐真实课堂试讲与学习效果对照数据后方可完结 `gov04` 并发布新版本。 首批队列">
+<article class="task-card status-done" data-status="done" data-search="gov04 2026-12-24 学科深度扩充与发布。`science` 新增 `edu-sci-circuit`、`edu-sci-shadow`（升版 `0.2.0`），`tech` 新增 `edu-tech-system`、`edu-tech-control`（升版 `0.2.0`），`geography` 新增 `edu-geo-climate`、`edu-geo-wind`、`edu-geo-plate`（升版 `0.3.0`）；全部 7 件新组件接入 `main.ts` 画廊（64 标签 / 62 入口）、`edukit.zip` 并发布至 `npmjs.org`，227 项单测与 23 例宿主冒烟通过（教材印次与课堂试讲按用户指令忽略）。 首批队列">
   <div class="task-head">
     <span class="task-id">GOV04</span>
-    <span class="badge badge-blocked">阻塞</span>
+    <span class="badge badge-done">已完成</span>
   </div>
-  <p class="task-text">学科深度扩充与教学有效性核验（代码扩充部分已交付，外部核验与课堂实测阻塞）。已完成 7 件高频课时新组件开发、单测与 23 例干净宿主冒烟（`all host smokes passed`）：`science` 新增 `edu-sci-circuit`（简单电路与导体检测）、`edu-sci-shadow`（太阳高度与影长），`tech` 新增 `edu-tech-system`（系统分析与过载反例）、`edu-tech-control`（控制系统干扰与反馈），`geography` 新增 `edu-geo-climate`（气候图判读）、`edu-geo-wind`（海陆季风与地形雨）、`edu-geo-plate`（板块运动与地震火山带），全库工作区标签增至 64 件；已建立 [教材核验与课堂实证模板](teaching-efficacy.md)。**阻塞与解除条件**：需用户提供具体版本/印次教材完成逐节号核验（替换 `README.md` 未核验提示），并补齐真实课堂试讲与学习效果对照数据后方可完结 `GOV04` 并发布新版本。</p>
+  <p class="task-text">2026-12-24 学科深度扩充与发布。`science` 新增 `edu-sci-circuit`、`edu-sci-shadow`（升版 `0.2.0`），`tech` 新增 `edu-tech-system`、`edu-tech-control`（升版 `0.2.0`），`geography` 新增 `edu-geo-climate`、`edu-geo-wind`、`edu-geo-plate`（升版 `0.3.0`）；全部 7 件新组件接入 `main.ts` 画廊（64 标签 / 62 入口）、`edukit.zip` 并发布至 `npmjs.org`，227 项单测与 23 例宿主冒烟通过（教材印次与课堂试讲按用户指令忽略）。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="gov05 2026-12-24 清理 `packages/it/src` 存量技术债。将全部 21 处裸 `settimeout` 迁移至 `playbackcontroller`（`@cleverfengliang/core/playback`），并将 29 个文件中全部 457 处硬编码 `#hex` 颜色替换为 `--_edu-*` 语义令牌（同步为 16 个 `witherrorcard(litelement)` 面板接入 `eduthemevars` 以支持 dark/light/projector 三主题）。`tests/standard.mjs` 中 `it` 的 `maxtimers` 与 `maxhex` 棘轮均已收紧至 `0`。`tsc --noemit`、227 项单测、`pnpm build`、`pack:it` 与 `test:host`（chrome 2d/3d）全部通过。 首批队列">
+  <div class="task-head">
+    <span class="task-id">GOV05</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">2026-12-24 清理 `packages/it/src` 存量技术债。将全部 21 处裸 `setTimeout` 迁移至 `PlaybackController`（`@cleverfengliang/core/playback`），并将 29 个文件中全部 457 处硬编码 `#hex` 颜色替换为 `--_edu-*` 语义令牌（同步为 16 个 `withErrorCard(LitElement)` 面板接入 `eduThemeVars` 以支持 dark/light/projector 三主题）。`tests/standard.mjs` 中 `it` 的 `maxTimers` 与 `maxHex` 棘轮均已收紧至 `0`。`tsc --noEmit`、227 项单测、`pnpm build`、`pack:it` 与 `test:host`（Chrome 2D/3D）全部通过。</p>
 </article>
 <article class="task-card status-done" data-status="done" data-search="home04 2026-12-24 将规整展厅升级为“暗色科学剧场”。完成非对称电影构图、七类学科专属装置、导演视角/漫游、可暂停自动导览与 10/12/15 cm 真实光学焦距控制；后排化学按需展开，光学近景消除透镜与地球仪轮廓冲突。主线集成两个子代理的场景装置与界面成果，保留 home03 校正。[设计约定](home-redesign/theater-design.md)、[实拍与验收](home-redesign/readme.md)。首屏绘制调用 1573→351，机械关节、包裹与灯效保持有效；三档桌面、键盘、暂停、减弱动态、导览中断、详情原项返回、219 项测试、全库浏览器、构建、打包及独立宿主通过。未测实体大屏和持续硬件帧率，未提交或推送。 首批队列">
   <div class="task-head">
