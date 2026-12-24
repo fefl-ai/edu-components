@@ -1,0 +1,515 @@
+{
+  "manifestVersion": 1,
+  "package": "@cleverfengliang/geography",
+  "version": "0.1.0",
+  "components": [
+    {
+      "tag": "edu-geo-contour",
+      "example": {
+        "version": 1,
+        "id": "edu-geo-contour-example",
+        "kind": "edu-geo-contour",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "hills": [
+            {
+              "centerX": 7.5,
+              "centerY": 11.5,
+              "peakHeightM": 880,
+              "width": 4.3
+            },
+            {
+              "centerX": 16.5,
+              "centerY": 9.5,
+              "peakHeightM": 540,
+              "width": 3.4
+            }
+          ],
+          "contourIntervalM": 100,
+          "profileStart": [
+            3,
+            14
+          ],
+          "profileEnd": [
+            20,
+            7
+          ]
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-geo-contour"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "hills": {
+                "minItems": 1,
+                "maxItems": 3,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "centerX": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 23
+                    },
+                    "centerY": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 23
+                    },
+                    "peakHeightM": {
+                      "type": "number",
+                      "minimum": 1,
+                      "maximum": 1000
+                    },
+                    "width": {
+                      "type": "number",
+                      "minimum": 0.75,
+                      "maximum": 8
+                    }
+                  },
+                  "required": [
+                    "centerX",
+                    "centerY",
+                    "peakHeightM",
+                    "width"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "contourIntervalM": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "const": 50
+                  },
+                  {
+                    "type": "number",
+                    "const": 100
+                  },
+                  {
+                    "type": "number",
+                    "const": 200
+                  }
+                ]
+              },
+              "profileStart": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 23
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 23
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "profileEnd": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 23
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 23
+                  }
+                ],
+                "items": false,
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "required": [
+              "hills",
+              "contourIntervalM",
+              "profileStart",
+              "profileEnd"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "hills": {
+                    "minItems": 1,
+                    "maxItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "centerX": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 23
+                        },
+                        "centerY": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 23
+                        },
+                        "peakHeightM": {
+                          "type": "number",
+                          "minimum": 1,
+                          "maximum": 1000
+                        },
+                        "width": {
+                          "type": "number",
+                          "minimum": 0.75,
+                          "maximum": 8
+                        }
+                      },
+                      "required": [
+                        "centerX",
+                        "centerY",
+                        "peakHeightM",
+                        "width"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "contourIntervalM": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "const": 50
+                      },
+                      {
+                        "type": "number",
+                        "const": 100
+                      },
+                      {
+                        "type": "number",
+                        "const": 200
+                      }
+                    ]
+                  },
+                  "profileStart": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 23
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 23
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "profileEnd": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 23
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 23
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                },
+                "required": [
+                  "hills",
+                  "contourIntervalM",
+                  "profileStart",
+                  "profileEnd"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "tag": "edu-geo-graticule",
+      "example": {
+        "version": 1,
+        "id": "edu-geo-graticule-example",
+        "kind": "edu-geo-graticule",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "marker": {
+            "latitude": 22,
+            "longitude": 179
+          },
+          "reference": {
+            "latitude": -18,
+            "longitude": -179
+          },
+          "gridStepDeg": 15
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-geo-graticule"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "marker": {
+                "type": "object",
+                "properties": {
+                  "latitude": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  }
+                },
+                "required": [
+                  "latitude",
+                  "longitude"
+                ],
+                "additionalProperties": false
+              },
+              "reference": {
+                "type": "object",
+                "properties": {
+                  "latitude": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  }
+                },
+                "required": [
+                  "latitude",
+                  "longitude"
+                ],
+                "additionalProperties": false
+              },
+              "gridStepDeg": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "const": 15
+                  },
+                  {
+                    "type": "number",
+                    "const": 30
+                  }
+                ]
+              }
+            },
+            "required": [
+              "marker",
+              "reference"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "marker": {
+                    "type": "object",
+                    "properties": {
+                      "latitude": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "longitude": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      }
+                    },
+                    "required": [
+                      "latitude",
+                      "longitude"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "reference": {
+                    "type": "object",
+                    "properties": {
+                      "latitude": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "longitude": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      }
+                    },
+                    "required": [
+                      "latitude",
+                      "longitude"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "gridStepDeg": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "const": 15
+                      },
+                      {
+                        "type": "number",
+                        "const": 30
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "marker",
+                  "reference"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

@@ -10,6 +10,7 @@ const PACKAGES = [
   { name: "physics", validator: "validatePhysicsInput" },
   { name: "tech", validator: "validateTechInput" },
   { name: "science", validator: "validateScienceInput" },
+  { name: "geography", validator: "validateGeographyInput" },
 ];
 
 export async function buildManifest(pkgName, validatorName) {

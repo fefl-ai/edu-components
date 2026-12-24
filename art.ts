@@ -250,6 +250,32 @@ export function art(id: string) {
       `<path d="M36 108Q120 60 244 46" fill="none" stroke="currentColor" stroke-width="2.4" opacity=".62"/>` +
       `<path d="M36 108Q160 78 244 52" fill="none" stroke="currentColor" stroke-width="2" opacity=".38"/>` +
       dot(244, 42, 4);
+  if (id === "math-blocks")
+    drawing =
+      `<path d="M70 70l40-20 40 20-40 20Z" fill="currentColor" opacity=".9"/>` +
+      `<path d="M70 70v30l40 20V90Z" fill="currentColor" opacity=".55"/>` +
+      `<path d="M150 70v30l-40 20V90Z" fill="currentColor" opacity=".3"/>` +
+      `<path d="M110 50l40-20 40 20-40 20Z" fill="currentColor" opacity=".7"/>` +
+      `<path d="M150 50v30l40-20V30Z" fill="currentColor" opacity=".4"/>` +
+      rect(180, 92, 48, 26, "正视");
+  if (id === "geo-contour")
+    drawing =
+      `<ellipse cx="120" cy="74" rx="86" ry="44" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".35"/>` +
+      `<ellipse cx="120" cy="72" rx="62" ry="30" fill="none" stroke="currentColor" stroke-width="1.8" opacity=".55"/>` +
+      `<ellipse cx="120" cy="70" rx="38" ry="18" fill="none" stroke="currentColor" stroke-width="2"/>` +
+      `<ellipse cx="120" cy="68" rx="16" ry="7" fill="currentColor" opacity=".8"/>` +
+      line("M40 108L210 40").replace("currentColor", "#f59e0b");
+  if (id === "geo-graticule")
+    drawing =
+      `<circle cx="140" cy="72" r="50" fill="none" stroke="currentColor" stroke-width="2"/>` +
+      `<ellipse cx="140" cy="72" rx="50" ry="18" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".5"/>` +
+      `<ellipse cx="140" cy="72" rx="20" ry="50" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".5"/>` +
+      line("M90 72H190").replace('stroke-width="2.3"', 'stroke-width="1.3" opacity=".5"') +
+      dot(176, 50, 5).replace("currentColor", "#f59e0b");
+  if (id === "sci-foodweb")
+    drawing =
+      dot(60, 100, 7) + dot(60, 44, 7) + dot(140, 72, 7) + dot(216, 50, 7) + dot(216, 96, 7) +
+      line("M60 100L140 72M60 44L140 72M140 72L216 50M140 72L216 96M60 100L216 96").replace('stroke-width="2.3"', 'stroke-width="1.8" opacity=".7"');
   if (id === "math-sampling")
     drawing =
       line("M32 68H248").replace('stroke-width="2.3"', 'stroke-width="1.5" stroke-dasharray="5 4"') +

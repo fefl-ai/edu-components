@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./heat": "./src/heat-panel.ts",
+    "./foodweb": "./src/foodweb-panel.ts",
     "./kernels": "./src/kernels.ts",
     "./contracts": "./src/contracts.ts"
   },

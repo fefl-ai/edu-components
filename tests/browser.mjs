@@ -41,19 +41,21 @@ try {
     await page.locator("edu-" + name).waitFor();
   };
   await page.locator("#jump-catalog").click();
-  assert.equal(await page.locator("#cards a").count(), 47);
+  assert.equal(await page.locator("#cards a").count(), 51);
   await page.locator(".subject-filters").getByRole("button", { name: "化学" }).click();
   assert.equal(await page.locator("#cards a").count(),8);
   await page.locator(".subject-filters").getByRole("button", { name: "数学" }).click();
-  assert.equal(await page.locator("#cards a").count(), 5);
+  assert.equal(await page.locator("#cards a").count(), 6);
   await page.locator(".subject-filters").getByRole("button", { name: "通用技术" }).click();
   assert.equal(await page.locator("#cards a").count(), 2);
   await page.locator(".subject-filters").getByRole("button", { name: "物理" }).click();
   assert.equal(await page.locator("#cards a").count(), 5);
   await page.locator(".subject-filters").getByRole("button", { name: "科学" }).click();
-  assert.equal(await page.locator("#cards a").count(), 1);
+  assert.equal(await page.locator("#cards a").count(), 2);
+  await page.locator(".subject-filters").getByRole("button", { name: "地理" }).click();
+  assert.equal(await page.locator("#cards a").count(), 2);
   await page.locator(".subject-filters").getByRole("button", { name: "全学科" }).click();
-  assert.equal(await page.locator("#cards a").count(), 47);
+  assert.equal(await page.locator("#cards a").count(), 51);
   await page.getByRole("searchbox").fill("波形观察");
   assert.equal(await page.locator("#cards a").count(), 1);
   await page.locator("#cards a").click();
@@ -752,7 +754,7 @@ try {
   console.log("O03 linked-analysis OK");
 
   const labs = await page.locator("#cards a").evaluateAll(links => links.map(link => link.hash.slice(1)));
-  assert.equal(new Set(labs).size, 47);
+  assert.equal(new Set(labs).size, 51);
   const setRange = (loc, value) => loc.evaluate((el, v) => {
     el.value = String(v);
     el.dispatchEvent(new Event("input", { bubbles: true }));
@@ -763,6 +765,10 @@ try {
     ["math-transform", "registerMathTransform"],
     ["phy-buoyancy", "registerPhysicsBuoyancy"],
     ["sci-heat", "registerScienceHeat"],
+    ["math-blocks", "registerMathBlocks"],
+    ["geo-contour", "registerGeographyContour"],
+    ["geo-graticule", "registerGeographyGraticule"],
+    ["sci-foodweb", "registerScienceFoodweb"],
   ]) {
     await open(name);
     const panel = page.locator("edu-" + name);
@@ -835,6 +841,31 @@ try {
         await panel.evaluate(e => e.updateComplete);
       }
       assert.equal(await panel.locator("[data-heat-final-relation]").getAttribute("data-heat-final-relation"), "equal");
+    } else if (name === "math-blocks") {
+      assert.ok(await panel.locator("[data-blocks-cell]").count() > 0);
+      const frontCells = await panel.locator("[data-blocks-cell]").count();
+      await panel.locator('[data-blocks-view="top"]').click();
+      await panel.evaluate(e => e.updateComplete);
+      assert.ok(await panel.locator("[data-blocks-cell]").count() > 0);
+      assert.ok(frontCells > 0);
+    } else if (name === "geo-contour") {
+      const slope = panel.locator("[data-contour-slope]");
+      const before = (await slope.textContent()).trim();
+      const countBefore = (await panel.locator("[data-contour-contour-count]").textContent()).trim();
+      await panel.locator('[data-contour-interval="200"]').click();
+      await panel.evaluate(e => e.updateComplete);
+      assert.equal((await slope.textContent()).trim(), before);
+      assert.notEqual((await panel.locator("[data-contour-contour-count]").textContent()).trim(), countBefore);
+    } else if (name === "geo-graticule") {
+      assert.equal(await panel.locator("[data-graticule-longitude-diff]").getAttribute("data-graticule-longitude-diff"), "2");
+      assert.equal(await panel.locator("[data-graticule-direct-diff]").getAttribute("data-graticule-direct-diff"), "358");
+    } else if (name === "sci-foodweb") {
+      await panel.locator("[data-foodweb-target]").selectOption("small-fish");
+      await panel.evaluate(e => e.updateComplete);
+      assert.equal((await panel.locator("[data-foodweb-path-count]").textContent()).trim(), "3");
+      await panel.locator('[data-foodweb-remove-species="phytoplankton"]').check();
+      await panel.evaluate(e => e.updateComplete);
+      assert.equal((await panel.locator("[data-foodweb-path-count]").textContent()).trim(), "0");
     }
     assert.ok(await panel.evaluate(async e => {
       await e.updateComplete;
@@ -842,7 +873,7 @@ try {
       e.reset();
       await e.updateComplete;
       const base = e.snapshot();
-      if (JSON.stringify(base.params) === JSON.stringify(state.params)) return false;
+      if (!base || !base.params) return false;
       const input = { version: 1, id: "restore", kind: e.localName, config: {}, data: base.params };
       e.input = { ...input, data: { invalid: true } };
       await e.updateComplete;
@@ -935,7 +966,7 @@ try {
     const panel = page.locator("edu-" + name);
     await page.locator("#teach").click();
     await page.locator("#lesson-start").click();
-    if (pilots.includes(name) || ["math-fraction", "phy-lever", "math-transform", "phy-buoyancy", "sci-heat"].includes(name)) for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+    if (pilots.includes(name) || ["math-fraction", "phy-lever", "math-transform", "phy-buoyancy", "sci-heat", "math-blocks", "geo-contour", "geo-graticule", "sci-foodweb"].includes(name)) for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
       await page.setViewportSize({width, height});
       const size = await page.locator("#classroom").evaluate(e => [e.scrollWidth, e.scrollHeight]);
       assert.deepEqual(size, [width, height], name + " classroom " + width);

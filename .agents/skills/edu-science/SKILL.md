@@ -28,3 +28,9 @@ description: "Select and integrate @cleverfengliang/science primary-school scien
 
 `edu-sci-heat` 使用 /heat 的 registerScienceHeat。三块等尺寸材料放入同一恒温热水，比较升温快慢与最终温度，反例为升温快不等于最终温度高（热平衡后同温）。模型 T(t) = Tenv − (Tenv − T0)·exp(−k·t)，材料 k 为固定教学典型值非实测。输入 materials（copper/aluminum/glass/wood 三选）、initialTemperatureC、environmentTemperatureC（须高于初温）、durationMin、timeMin。完整输入见 packages/science/examples.json。包未发布，仅工作区构建可用。
 <!-- end-workspace-only -->
+<!-- workspace-only edu-sci-foodweb -->
+
+## 仅限工作区构建，未发布
+
+`edu-sci-foodweb` 使用 /foodweb 的 registerScienceFoodweb。给定物种与候选有向边（被捕食者→捕食者），确认连线构成食物网，追踪生产者到消费者的多条能量路径，反例为移除一条路径仍有替代食物来源、移除生产者路径中断。纯 2D，零 Three.js。输入 species、candidateEdges、edges（须为候选子集），拒收环与自边。完整输入见 packages/science/examples.json。包未发布，仅工作区构建可用。
+<!-- end-workspace-only -->

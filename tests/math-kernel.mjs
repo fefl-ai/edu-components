@@ -652,3 +652,253 @@ test("HF13 方格变换多边形：重复顶点、自交与退化图形被内核
     RangeError,
   );
 });
+
+test("HF14 积木三视图反例：移除被遮挡后排方块正视图不变、俯视图改变且同正视图可异深度", async () => {
+  const { evaluateBlocks, compareBlocks } = await import(
+    "../packages/math/src/kernels.ts"
+  );
+  const withRear = [
+    { x: 1, y: 0, z: 0 },
+    { x: 1, y: 1, z: 0 },
+    { x: 2, y: 0, z: 1 },
+    { x: 2, y: 2, z: 1 },
+  ];
+  const withoutRear = withRear.filter((cube) => !(cube.x === 1 && cube.y === 1 && cube.z === 0));
+  const before = evaluateBlocks({ cubes: withRear });
+  const after = evaluateBlocks({ cubes: withoutRear });
+
+  assert.deepEqual(after.front, before.front);
+  assert.notDeepEqual(after.top, before.top);
+  assert.equal(before.front.length, 2);
+  assert.equal(after.top.length, before.top.length - 1);
+  assert.equal(before.counts.front <= before.counts.cubes, true);
+  assert.equal(before.counts.side <= before.counts.cubes, true);
+  assert.equal(before.counts.top <= before.counts.cubes, true);
+  assert.equal(before.projectionsWithinCubeCount, true);
+
+  const shallow = [
+    { x: 0, y: 0, z: 0 },
+    { x: 1, y: 0, z: 0 },
+    { x: 0, y: 1, z: 0 },
+  ];
+  const deep = [
+    { x: 0, y: 0, z: 0 },
+    { x: 1, y: 0, z: 0 },
+    { x: 1, y: 1, z: 0 },
+  ];
+  const comparison = compareBlocks(shallow, deep);
+  assert.equal(comparison.sameFront, true);
+  assert.equal(comparison.sameTop, false);
+  assert.equal(comparison.frontSameButTopDifferent, true);
+});
+
+test("HF14 积木三视图投影：正/侧/俯按轴向去重、稳定排序并保留投影格集合", async () => {
+  const { evaluateBlocks, projectBlocks } = await import(
+    "../packages/math/src/kernels.ts"
+  );
+  const cubes = [
+    { x: 0, y: 1, z: 2 },
+    { x: 0, y: 2, z: 2 },
+    { x: 1, y: 1, z: 2 },
+    { x: 0, y: 1, z: 3 },
+  ];
+  const res = evaluateBlocks({ cubes });
+
+  assert.deepEqual(res.front, [
+    { x: 0, z: 2 },
+    { x: 0, z: 3 },
+    { x: 1, z: 2 },
+  ]);
+  assert.deepEqual(res.side, [
+    { y: 1, z: 2 },
+    { y: 1, z: 3 },
+    { y: 2, z: 2 },
+  ]);
+  assert.deepEqual(res.top, [
+    { x: 0, y: 1 },
+    { x: 0, y: 2 },
+    { x: 1, y: 1 },
+  ]);
+  assert.deepEqual(projectBlocks([
+    { x: 0, y: 1, z: 2 },
+    { x: 0, y: 2, z: 2 },
+    { x: 1, y: 1, z: 2 },
+    { x: 0, y: 1, z: 3 },
+  ]), {
+    front: [
+      { x: 0, z: 2 },
+      { x: 0, z: 3 },
+      { x: 1, z: 2 },
+    ],
+    side: [
+      { y: 1, z: 2 },
+      { y: 1, z: 3 },
+      { y: 2, z: 2 },
+    ],
+    top: [
+      { x: 0, y: 1 },
+      { x: 0, y: 2 },
+      { x: 1, y: 1 },
+    ],
+  });
+  assert.equal(res.cubes.length, 4);
+  assert.deepEqual(res.counts, { cubes: 4, front: 3, side: 3, top: 3 });
+});
+
+test("HF14 积木三视图拒收：空集、重复、越界与超过 24 块均返回结构化诊断", async () => {
+  const { evaluateBlocks, validateBlockCubes } = await import(
+    "../packages/math/src/kernels.ts"
+  );
+
+  const empty = validateBlockCubes([]);
+  assert.equal(empty?.code, "RANGE");
+  assert.equal(empty?.path, "cubes");
+  assert.deepEqual(empty?.expected, { minLength: 1 });
+  assert.ok(empty?.hint);
+
+  const duplicate = validateBlockCubes([
+    { x: 0, y: 0, z: 0 },
+    { x: 1, y: 0, z: 0 },
+    { x: 0, y: 0, z: 0 },
+  ]);
+  assert.equal(duplicate?.code, "RANGE");
+  assert.equal(duplicate?.path, "cubes[2]");
+  assert.match(duplicate?.message ?? "", /重复/);
+
+  const outside = validateBlockCubes([
+    { x: 0, y: 0, z: 0 },
+    { x: 1, y: 0, z: 4 },
+  ]);
+  assert.equal(outside?.code, "RANGE");
+  assert.equal(outside?.path, "cubes[1].z");
+  assert.deepEqual(outside?.expected, { min: 0, max: 3 });
+
+  const fractional = validateBlockCubes([{ x: 0.5, y: 0, z: 0 }]);
+  assert.equal(fractional?.code, "RANGE");
+  assert.equal(fractional?.path, "cubes[0].x");
+
+  const tooMany = Array.from({ length: 25 }, (_, index) => ({
+    x: index % 4,
+    y: Math.floor(index / 4) % 4,
+    z: Math.floor(index / 16),
+  }));
+  const overflow = validateBlockCubes(tooMany);
+  assert.equal(overflow?.code, "RANGE");
+  assert.equal(overflow?.path, "cubes");
+  assert.deepEqual(overflow?.expected, { maxLength: 24 });
+
+  assert.throws(() => evaluateBlocks({ cubes: [] }), RangeError);
+  assert.throws(
+    () => evaluateBlocks({ cubes: [{ x: 4, y: 0, z: 0 }] }),
+    RangeError,
+  );
+});
+
+test("HF14 积木编辑边界：预览添加移除不改原数组，重复/越界/删空均拒绝", async () => {
+  const { applyBlockEdit } = await import(
+    "../packages/math/src/kernels.ts"
+  );
+  const base = [
+    { x: 0, y: 0, z: 0 },
+    { x: 1, y: 0, z: 0 },
+  ];
+
+  const added = applyBlockEdit(base, "add", { x: 0, y: 0, z: 1 });
+  assert.equal(added.ok, true);
+  assert.equal(added.cubes.length, 3);
+  assert.equal(base.length, 2);
+
+  const duplicate = applyBlockEdit(base, "add", { x: 0, y: 0, z: 0 });
+  assert.equal(duplicate.ok, false);
+  assert.equal(duplicate.error?.code, "RANGE");
+  assert.equal(duplicate.error?.path, "cubes");
+
+  const outside = applyBlockEdit(base, "add", { x: 0, y: 4, z: 0 });
+  assert.equal(outside.ok, false);
+  assert.equal(outside.error?.path, "cubes[2].y");
+
+  const missing = applyBlockEdit(base, "remove", { x: 3, y: 3, z: 3 });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.error?.code, "RANGE");
+
+  const removed = applyBlockEdit(base, "remove", { x: 1, y: 0, z: 0 });
+  assert.equal(removed.ok, true);
+  assert.deepEqual(removed.cubes, [{ x: 0, y: 0, z: 0 }]);
+
+  const emptied = applyBlockEdit([{ x: 0, y: 0, z: 0 }], "remove", {
+    x: 0,
+    y: 0,
+    z: 0,
+  });
+  assert.equal(emptied.ok, false);
+  assert.equal(emptied.error?.code, "RANGE");
+});
+
+test("HF14 积木严格契约：最小示例通过，未知字段、重复坐标与演示帧越界拒收", async () => {
+  const cubes = [
+    { x: 0, y: 1, z: 0 },
+    { x: 1, y: 1, z: 0 },
+    { x: 2, y: 1, z: 0 },
+    { x: 0, y: 1, z: 1 },
+    { x: 0, y: 1, z: 2 },
+  ];
+  const valid = {
+    version: 1,
+    id: "blocks-1",
+    kind: "edu-math-blocks",
+    config: { mode: "interactive" },
+    data: { cubes },
+  };
+
+  assert.equal(validateMathInput(valid, "edu-math-blocks"), null);
+  assert.equal(
+    validateMathInput(
+      {
+        ...valid,
+        state: { mode: "demo", frame: 3, params: { cubes } },
+      },
+      "edu-math-blocks",
+    ),
+    null,
+  );
+
+  const badExtra = validateMathInput(
+    {
+      ...valid,
+      data: {
+        cubes: cubes.map((cube, index) =>
+          index === 0 ? { ...cube, extra: true } : cube,
+        ),
+      },
+    },
+    "edu-math-blocks",
+  );
+  assert.equal(badExtra?.code, "SCHEMA");
+  assert.equal(badExtra?.path, "data.cubes.0.extra");
+
+  const badDuplicate = validateMathInput(
+    {
+      ...valid,
+      data: {
+        cubes: [
+          { x: 0, y: 0, z: 0 },
+          { x: 0, y: 0, z: 0 },
+        ],
+      },
+    },
+    "edu-math-blocks",
+  );
+  assert.equal(badDuplicate?.code, "SCHEMA");
+  assert.equal(badDuplicate?.path, "data.cubes.1");
+
+  const badFrame = validateMathInput(
+    {
+      ...valid,
+      state: { mode: "demo", frame: 4, params: { cubes } },
+    },
+    "edu-math-blocks",
+  );
+  assert.equal(badFrame?.code, "SCHEMA");
+  assert.equal(badFrame?.path, "state.frame");
+  assert.deepEqual(badFrame?.expected, { max: 3, inclusive: true });
+});

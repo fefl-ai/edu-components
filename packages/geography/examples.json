@@ -1,0 +1,38 @@
+{
+  "edu-geo-contour": {
+    "version": 1,
+    "id": "edu-geo-contour-example",
+    "kind": "edu-geo-contour",
+    "config": { "mode": "interactive" },
+    "data": {
+      "hills": [
+        {
+          "centerX": 7.5,
+          "centerY": 11.5,
+          "peakHeightM": 880,
+          "width": 4.3
+        },
+        {
+          "centerX": 16.5,
+          "centerY": 9.5,
+          "peakHeightM": 540,
+          "width": 3.4
+        }
+      ],
+      "contourIntervalM": 100,
+      "profileStart": [3, 14],
+      "profileEnd": [20, 7]
+    }
+  },
+  "edu-geo-graticule": {
+    "version": 1,
+    "id": "edu-geo-graticule-example",
+    "kind": "edu-geo-graticule",
+    "config": { "mode": "interactive" },
+    "data": {
+      "marker": { "latitude": 22, "longitude": 179 },
+      "reference": { "latitude": -18, "longitude": -179 },
+      "gridStepDeg": 15
+    }
+  }
+}

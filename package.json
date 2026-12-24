@@ -17,12 +17,13 @@
     "build:physics-demos": "node scripts/build-offline.mjs --html examples/physics-lessons.html --entry examples/physics-lessons.ts --out dist/demos/physics-lessons.html --name EduPhysicsLessons --allow-three",
     "build:offline": "node scripts/build-offline.mjs",
     "build:pages": "pnpm progress && tsc --noEmit && vite build --base=/edu-components/ && node preview.mjs && node scripts/build-demos.mjs && node scripts/build-offline.mjs && node scripts/build-offline.mjs --html examples/math-lessons.html --entry examples/math-lessons.ts --out dist/demos/math-lessons.html --name EduMathLessons --allow-three && node scripts/build-offline.mjs --html examples/tech-lessons.html --entry examples/tech-lessons.ts --out dist/demos/tech-lessons.html --name EduTechLessons --allow-three && node scripts/build-offline.mjs --html examples/physics-lessons.html --entry examples/physics-lessons.ts --out dist/demos/physics-lessons.html --name EduPhysicsLessons --allow-three && node scripts/pages.mjs",
-    "test": "node --experimental-strip-types --test tests/kernel.mjs tests/contracts.mjs tests/standard.mjs tests/skill-eval.mjs tests/math-kernel.mjs tests/tech-kernel.mjs tests/chem-controls.mjs tests/chem-c01.mjs tests/chem-c02.mjs tests/chem-c03.mjs tests/chem-c04.mjs tests/chem-c05.mjs tests/chem-c06.mjs tests/chem-c07.mjs tests/chem-c08.mjs tests/physics-kernel.mjs tests/science-kernel.mjs && node tests/browser.mjs",
+    "test": "node --experimental-strip-types --test tests/kernel.mjs tests/contracts.mjs tests/standard.mjs tests/skill-eval.mjs tests/math-kernel.mjs tests/tech-kernel.mjs tests/chem-controls.mjs tests/chem-c01.mjs tests/chem-c02.mjs tests/chem-c03.mjs tests/chem-c04.mjs tests/chem-c05.mjs tests/chem-c06.mjs tests/chem-c07.mjs tests/chem-c08.mjs tests/physics-kernel.mjs tests/science-kernel.mjs tests/geography-kernel.mjs && node tests/browser.mjs",
     "test:eval": "node --experimental-strip-types --test tests/skill-eval.mjs",
     "test:math": "node --experimental-strip-types --test tests/math-kernel.mjs",
     "test:tech": "node --experimental-strip-types --test tests/tech-kernel.mjs",
     "test:physics": "node --experimental-strip-types --test tests/physics-kernel.mjs",
-    "test:science": "node --experimental-strip-types --test tests/science-kernel.mjs"
+    "test:science": "node --experimental-strip-types --test tests/science-kernel.mjs",
+    "test:geography": "node --experimental-strip-types --test tests/geography-kernel.mjs"
   },
   "devDependencies": {
     "@types/three": "0.180.0",

@@ -13,6 +13,7 @@ const PACKAGES = [
   { name: "physics", validator: "validatePhysicsInput", maxHex: 0, maxTimers: 0 },
   { name: "tech", validator: "validateTechInput", maxHex: 0, maxTimers: 0 },
   { name: "science", validator: "validateScienceInput", maxHex: 0, maxTimers: 0 },
+  { name: "geography", validator: "validateGeographyInput", maxHex: 0, maxTimers: 0 },
 ];
 
 const hexRe = /#[0-9a-fA-F]{3,8}\b/g;
