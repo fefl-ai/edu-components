@@ -6,6 +6,11 @@
 
 ## 首批队列
 
+- [x] GOV01 2026-12-24 工程化与合规基线治理（阶段一）。补齐根目录 MIT `LICENSE` 与根包及 7 个子包 `package.json` 的 `license` 字段，打包脚本 `pack.mjs` / `pack-it.mjs` 自动打入 `LICENSE`；新增 `pnpm test:unit` 与 `.github/workflows/ci.yml`，并在 `deploy-pages.yml` 部署前强制执行 `tsc --noEmit`、`sync-core.mjs --check` 与 `pnpm test:unit`；`tests/browser.mjs` 支持 `EDU_BROWSER_CHANNEL` / `CI` 回退 Playwright Chromium；同步修正 `README.md` 组件计数、测试命令与七包补丁版本（`it`/`math`/`physics` `0.2.1`、`chemistry` `0.1.2`、`tech`/`science`/`geography` `0.1.1`），并打包验证。
+- [ ] GOV02 超大面板文件拆分与公共模块收口评估。优先拆分超过 1,500 行的面板（`foodweb-panel.ts` 1995 行、`seasons-panel.ts` 1805 行、`transform-panel.ts` 1662 行、`c04-scene.ts` 1659 行、`heat-panel.ts` 1595 行、`contour-panel.ts` 1532 行）为视图/状态/渲染子模块；评估 `packages/core` 从 `sync-core.mjs` 副本同步升级为独立共享包或保持构建期内联的取舍。
+- [ ] GOV03 仓库图片瘦身治理。将 `docs/` 下约 75 MB 历史验收截图（214 张 PNG + 39 张 JPG）迁移至 GitHub Releases 或外部资产存储，并对后续截图目录配置忽略规则；如需彻底缩减 `.git` 历史体积，须在团队确认后执行历史重写与强推。
+- [ ] GOV04 学科深度扩充与教学有效性核验。按高频课时优先扩充 `science`（2 件）、`tech`（2 件）与 `geography`（3 件）；逐节核验教材印次与节号并替换 `README.md` 中的未核验提示；收集真实课堂试讲与学习效果对照证据。
+
 - [x] HOME04 2026-12-24 将规整展厅升级为“暗色科学剧场”。完成非对称电影构图、七类学科专属装置、导演视角/漫游、可暂停自动导览与 10/12/15 cm 真实光学焦距控制；后排化学按需展开，光学近景消除透镜与地球仪轮廓冲突。主线集成两个子代理的场景装置与界面成果，保留 HOME03 校正。[设计约定](home-redesign/theater-design.md)、[实拍与验收](home-redesign/README.md)。首屏绘制调用 1573→351，机械关节、包裹与灯效保持有效；三档桌面、键盘、暂停、减弱动态、导览中断、详情原项返回、219 项测试、全库浏览器、构建、打包及独立宿主通过。未测实体大屏和持续硬件帧率，未提交或推送。
 
 - [x] HOME03 2026-12-24 校正暗色首页正向构图。移除中央光具座及展台额外偏转 0.28 rad，主展台朝向与相机滚转均为 0，保留两侧展品朝向中央的空间层次。[校正前后实拍与验收](home-redesign/README.md)。构图断言、14 件展品与筛选/缩放/全屏/详情返回、三档桌面视口通过；画布非暗像素 72.41%，连续帧有真实动态变化。定向 ESLint、构建、219 项测试、全库浏览器、打包及独立宿主通过。未测实体大屏与持续硬件帧率，未提交或推送。

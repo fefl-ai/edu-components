@@ -47,7 +47,7 @@
     .bar-track {
       height: 10px; background: #e8ecf6; border-radius: 999px; overflow: hidden; margin-top: 10px;
     }
-    .bar-fill { height: 100%; background: var(--accent); width: 100%; }
+    .bar-fill { height: 100%; background: var(--accent); width: 97%; }
     .focus-grid {
       display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 22px;
     }
@@ -105,13 +105,13 @@
         <h1>EduKit · 信息学科组件研发进度看板</h1>
         <div class="sub">自动由 docs/progress.md 与 docs/verification.md 生成 · 门禁程序保障文档与页面同步</div>
       </div>
-      <div class="sub">最近验证：<strong>通过</strong>（HOME04 · 2026-12-24T10:15:38.788Z）</div>
+      <div class="sub">最近验证：<strong>通过</strong>（GOV02 · 2026-12-24T10:59:59.303Z）</div>
     </header>
 
     <div class="summary-grid">
       <div class="stat-card">
-        <div class="stat-num">100%</div>
-        <div class="stat-label">总体完成率（114 / 114）</div>
+        <div class="stat-num">97%</div>
+        <div class="stat-label">总体完成率（115 / 118）</div>
         <div class="bar-track"><div class="bar-fill"></div></div>
       </div>
       <div class="stat-card">
@@ -119,7 +119,7 @@
         <div class="stat-label">进行中</div>
       </div>
       <div class="stat-card">
-        <div class="stat-num">0</div>
+        <div class="stat-num">3</div>
         <div class="stat-label">待办任务</div>
       </div>
       <div class="stat-card">
@@ -129,20 +129,24 @@
     </div>
 
     <div class="focus-grid">
-      <div class="next-card"><div class="next-label">队列状态</div><p>所有可执行任务已完成。</p></div>
+      <div class="next-card">
+  <div class="next-label">下一阶段 / 队首待办</div>
+  <div class="next-title"><span class="task-id">GOV02</span> · 首批队列</div>
+  <p>超大面板文件拆分与公共模块收口评估。优先拆分超过 1,500 行的面板（`foodweb-panel.ts` 1995 行、`seasons-panel.ts` 1805 行、`transform-panel.ts` 1662 行、`c04-scene.ts` 1659 行、`heat-panel.ts` 1595 行、`contour-panel.ts` 1532 行）为视图/状态/渲染子模块；评估 `packages/core` 从 `sync-core.mjs` 副本同步升级为独立共享包或保持构建期内联的取舍。</p>
+</div>
       <div class="verify-card">
         <div class="next-label">最近本地验证记录</div>
-        <ul><li>pnpm exec eslint -- museum-3d.ts museum-stage.ts main.ts scripts/home04-shots.mjs scripts/home02-shots.mjs tests/browser.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
+        <ul><li>pnpm exec eslint -- scripts/pack.mjs scripts/pack-it.mjs tests/browser.mjs → 成功</li><li>pnpm build → 成功</li><li>pnpm test → 成功</li><li>pnpm pack:it → 成功</li><li>pnpm test:host → 成功</li></ul>
       </div>
     </div>
 
     
 
     <div class="controls">
-      <button class="filter-btn is-active" data-filter="all">全部 (114)</button>
+      <button class="filter-btn is-active" data-filter="all">全部 (118)</button>
       <button class="filter-btn" data-filter="active">进行中 (0)</button>
-      <button class="filter-btn" data-filter="todo">待办 (0)</button>
-      <button class="filter-btn" data-filter="done">已完成 (114)</button>
+      <button class="filter-btn" data-filter="todo">待办 (3)</button>
+      <button class="filter-btn" data-filter="done">已完成 (115)</button>
       <button class="filter-btn" data-filter="blocked">阻塞 (0)</button>
       <input class="search-input" id="searchInput" type="search" placeholder="搜索编号、组件或知识点..." />
     </div>
@@ -150,9 +154,37 @@
     <section class="cluster">
   <div class="cluster-head">
     <h2>首批队列</h2>
-    <span class="cluster-stat">26 / 26 完成</span>
+    <span class="cluster-stat">27 / 30 完成</span>
   </div>
-  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="home04 2026-12-24 将规整展厅升级为“暗色科学剧场”。完成非对称电影构图、七类学科专属装置、导演视角/漫游、可暂停自动导览与 10/12/15 cm 真实光学焦距控制；后排化学按需展开，光学近景消除透镜与地球仪轮廓冲突。主线集成两个子代理的场景装置与界面成果，保留 home03 校正。[设计约定](home-redesign/theater-design.md)、[实拍与验收](home-redesign/readme.md)。首屏绘制调用 1573→351，机械关节、包裹与灯效保持有效；三档桌面、键盘、暂停、减弱动态、导览中断、详情原项返回、219 项测试、全库浏览器、构建、打包及独立宿主通过。未测实体大屏和持续硬件帧率，未提交或推送。 首批队列">
+  <div class="task-grid"><article class="task-card status-done" data-status="done" data-search="gov01 2026-12-24 工程化与合规基线治理（阶段一）。补齐根目录 mit `license` 与根包及 7 个子包 `package.json` 的 `license` 字段，打包脚本 `pack.mjs` / `pack-it.mjs` 自动打入 `license`；新增 `pnpm test:unit` 与 `.github/workflows/ci.yml`，并在 `deploy-pages.yml` 部署前强制执行 `tsc --noemit`、`sync-core.mjs --check` 与 `pnpm test:unit`；`tests/browser.mjs` 支持 `edu_browser_channel` / `ci` 回退 playwright chromium；同步修正 `readme.md` 组件计数、测试命令与七包补丁版本（`it`/`math`/`physics` `0.2.1`、`chemistry` `0.1.2`、`tech`/`science`/`geography` `0.1.1`），并打包验证。 首批队列">
+  <div class="task-head">
+    <span class="task-id">GOV01</span>
+    <span class="badge badge-done">已完成</span>
+  </div>
+  <p class="task-text">2026-12-24 工程化与合规基线治理（阶段一）。补齐根目录 MIT `LICENSE` 与根包及 7 个子包 `package.json` 的 `license` 字段，打包脚本 `pack.mjs` / `pack-it.mjs` 自动打入 `LICENSE`；新增 `pnpm test:unit` 与 `.github/workflows/ci.yml`，并在 `deploy-pages.yml` 部署前强制执行 `tsc --noEmit`、`sync-core.mjs --check` 与 `pnpm test:unit`；`tests/browser.mjs` 支持 `EDU_BROWSER_CHANNEL` / `CI` 回退 Playwright Chromium；同步修正 `README.md` 组件计数、测试命令与七包补丁版本（`it`/`math`/`physics` `0.2.1`、`chemistry` `0.1.2`、`tech`/`science`/`geography` `0.1.1`），并打包验证。</p>
+</article>
+<article class="task-card status-todo" data-status="todo" data-search="gov02 超大面板文件拆分与公共模块收口评估。优先拆分超过 1,500 行的面板（`foodweb-panel.ts` 1995 行、`seasons-panel.ts` 1805 行、`transform-panel.ts` 1662 行、`c04-scene.ts` 1659 行、`heat-panel.ts` 1595 行、`contour-panel.ts` 1532 行）为视图/状态/渲染子模块；评估 `packages/core` 从 `sync-core.mjs` 副本同步升级为独立共享包或保持构建期内联的取舍。 首批队列">
+  <div class="task-head">
+    <span class="task-id">GOV02</span>
+    <span class="badge badge-todo">待办</span>
+  </div>
+  <p class="task-text">超大面板文件拆分与公共模块收口评估。优先拆分超过 1,500 行的面板（`foodweb-panel.ts` 1995 行、`seasons-panel.ts` 1805 行、`transform-panel.ts` 1662 行、`c04-scene.ts` 1659 行、`heat-panel.ts` 1595 行、`contour-panel.ts` 1532 行）为视图/状态/渲染子模块；评估 `packages/core` 从 `sync-core.mjs` 副本同步升级为独立共享包或保持构建期内联的取舍。</p>
+</article>
+<article class="task-card status-todo" data-status="todo" data-search="gov03 仓库图片瘦身治理。将 `docs/` 下约 75 mb 历史验收截图（214 张 png + 39 张 jpg）迁移至 github releases 或外部资产存储，并对后续截图目录配置忽略规则；如需彻底缩减 `.git` 历史体积，须在团队确认后执行历史重写与强推。 首批队列">
+  <div class="task-head">
+    <span class="task-id">GOV03</span>
+    <span class="badge badge-todo">待办</span>
+  </div>
+  <p class="task-text">仓库图片瘦身治理。将 `docs/` 下约 75 MB 历史验收截图（214 张 PNG + 39 张 JPG）迁移至 GitHub Releases 或外部资产存储，并对后续截图目录配置忽略规则；如需彻底缩减 `.git` 历史体积，须在团队确认后执行历史重写与强推。</p>
+</article>
+<article class="task-card status-todo" data-status="todo" data-search="gov04 学科深度扩充与教学有效性核验。按高频课时优先扩充 `science`（2 件）、`tech`（2 件）与 `geography`（3 件）；逐节核验教材印次与节号并替换 `readme.md` 中的未核验提示；收集真实课堂试讲与学习效果对照证据。 首批队列">
+  <div class="task-head">
+    <span class="task-id">GOV04</span>
+    <span class="badge badge-todo">待办</span>
+  </div>
+  <p class="task-text">学科深度扩充与教学有效性核验。按高频课时优先扩充 `science`（2 件）、`tech`（2 件）与 `geography`（3 件）；逐节核验教材印次与节号并替换 `README.md` 中的未核验提示；收集真实课堂试讲与学习效果对照证据。</p>
+</article>
+<article class="task-card status-done" data-status="done" data-search="home04 2026-12-24 将规整展厅升级为“暗色科学剧场”。完成非对称电影构图、七类学科专属装置、导演视角/漫游、可暂停自动导览与 10/12/15 cm 真实光学焦距控制；后排化学按需展开，光学近景消除透镜与地球仪轮廓冲突。主线集成两个子代理的场景装置与界面成果，保留 home03 校正。[设计约定](home-redesign/theater-design.md)、[实拍与验收](home-redesign/readme.md)。首屏绘制调用 1573→351，机械关节、包裹与灯效保持有效；三档桌面、键盘、暂停、减弱动态、导览中断、详情原项返回、219 项测试、全库浏览器、构建、打包及独立宿主通过。未测实体大屏和持续硬件帧率，未提交或推送。 首批队列">
   <div class="task-head">
     <span class="task-id">HOME04</span>
     <span class="badge badge-done">已完成</span>

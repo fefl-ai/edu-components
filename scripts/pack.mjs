@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readdirSync,
   copyFileSync,
+  existsSync,
 } from "node:fs";
 import { resolve } from "node:path";
 import { tmpdir } from "node:os";
@@ -95,6 +96,7 @@ if (validators[name]) {
 }
 
 writeFileSync(resolve(dir, "package.json"), JSON.stringify(pkg, null, 2));
+if (existsSync("LICENSE")) copyFileSync("LICENSE", resolve(dir, "LICENSE"));
 runNpm(["pack", "--pack-destination", dist], dir);
 const tgzName = pkg.name.replace(/^@/, "").replace("/", "-") + "-" + pkg.version + ".tgz";
 const file = resolve(dist, tgzName);
