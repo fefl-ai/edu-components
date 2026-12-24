@@ -9,8 +9,12 @@ import assert from "node:assert/strict";
 const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
 let browser;
 try {
+  const channel =
+    process.env.EDU_BROWSER_CHANNEL === "chromium"
+      ? undefined
+      : (process.env.EDU_BROWSER_CHANNEL ?? (process.env.CI ? undefined : "msedge"));
   browser = await chromium.launch({
-    channel: "msedge",
+    ...(channel ? { channel } : {}),
     args: ["--enable-unsafe-swiftshader"],
   });
   const page = await browser.newPage({

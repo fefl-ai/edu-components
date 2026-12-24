@@ -62,21 +62,21 @@
 
 | 包 | 学科 | 组件数 | 状态 | 3D |
 |---|---|---|---|---|
-| `@cleverfengliang/it` | 信息科技 | 28 | npm `0.2.0` 已发布 | 仅分拣 |
-| `@cleverfengliang/math` | 小学/初中/高中数学 | 6 | npm `0.2.0` 已发布 | 仅积木 |
-| `@cleverfengliang/physics` | 初中/高中物理 | 5 | npm `0.2.0` 已发布 | 3 件 |
-| `@cleverfengliang/tech` | 高中通用技术 | 2 | npm `0.1.0` 已发布 | 仅结构 |
-| `@cleverfengliang/chemistry` | 初中化学 | 8 | npm `0.1.1` 已发布 | 8 件 |
-| `@cleverfengliang/science` | 小学科学 | 2 | npm `0.1.0` 已发布 | 纯 2D |
-| `@cleverfengliang/geography` | 初中地理 | 2 | npm `0.1.0` 已发布 | 2 件 |
+| `@cleverfengliang/it` | 信息科技 | 29 | npm `0.2.1` 已发布 | 仅分拣 |
+| `@cleverfengliang/math` | 小学/初中/高中数学 | 6 | npm `0.2.1` 已发布 | 仅积木 |
+| `@cleverfengliang/physics` | 初中/高中物理 | 7 | npm `0.2.1` 已发布 | 3 件 |
+| `@cleverfengliang/tech` | 高中通用技术 | 2 | npm `0.1.1` 已发布 | 仅结构 |
+| `@cleverfengliang/chemistry` | 初中化学 | 8 | npm `0.1.2` 已发布 | 8 件 |
+| `@cleverfengliang/science` | 小学科学 | 2 | npm `0.1.1` 已发布 | 纯 2D |
+| `@cleverfengliang/geography` | 初中地理 | 3 | npm `0.1.1` 已发布 | 2 件 |
 
 ## 快速接入
 
 ```sh
 # 2D 组件（不安装 Three.js）
-pnpm add @cleverfengliang/it@0.2.0
+pnpm add @cleverfengliang/it@0.2.1
 # 需要 3D 组件时
-pnpm add @cleverfengliang/it@0.2.0 three@0.180.0
+pnpm add @cleverfengliang/it@0.2.1 three@0.180.0
 ```
 
 ```ts
@@ -112,7 +112,8 @@ Lit Web Components 可直接用于原生页面、Vue、React 等任意 Web 宿�
 pnpm install
 pnpm dev        # 启动 3D 美术馆展示站
 pnpm build      # TypeScript 检查 + Vite 构建 + 离线预览
-pnpm test       # 内核/契约/标准/评测 + Edge 浏览器回归
+pnpm test:unit  # 内核/契约/标准/评测（CI 无浏览器模式）
+pnpm test       # 内核/契约/标准/评测 + 浏览器回归（本机默认 Edge，CI 可切 Chromium）
 pnpm verify -- path/to/changed.ts   # 定向 ESLint + 构建 + 测试 + 打包 + 宿主
 ```
 

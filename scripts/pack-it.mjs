@@ -5,6 +5,8 @@ import {
   mkdirSync,
   mkdtempSync,
   readdirSync,
+  copyFileSync,
+  existsSync,
 } from "node:fs";
 import { resolve } from "node:path";
 import { tmpdir } from "node:os";
@@ -53,6 +55,7 @@ for (const [name, file] of Object.entries(pkg.exports)) {
 pkg.exports["./schemas/*"] = "./schemas/*";
 pkg.exports["./manifest.json"] = "./manifest.json";
 writeFileSync(resolve(dir, "package.json"), JSON.stringify(pkg, null, 2));
+if (existsSync("LICENSE")) copyFileSync("LICENSE", resolve(dir, "LICENSE"));
 mkdirSync(resolve(dir, "schemas"));
 // Export schemas and manifest in the stage directory without shipping test tooling.
 const { schemas } = await import("../packages/it/src/contracts.ts");
