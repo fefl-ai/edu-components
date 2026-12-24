@@ -134,7 +134,7 @@ export const build: Build = (root, bind) => {
   const clearGlass = glassMaterial(0.18);
   const glassRim = glassMaterial(0.42, 0xdfe8e8);
   const clearLiquid = new T.MeshPhysicalMaterial({
-    color: 0xdbe9ed,
+    color: 0xbad6df,
     roughness: 0.4,
     metalness: 0,
     clearcoat: 0.02,
@@ -226,13 +226,29 @@ export const build: Build = (root, bind) => {
   torus(dome, 0.92, 0.032, glassRim, 0, 2.48, 0).renderOrder = 4;
   const domeCap = cylinder(dome, 0.35, 0.42, 0.09, glassRim, 0, 2.62, 0, 32);
 
-  function makeBeaker(liquidMaterial: T.Material) {
+  function makeBeaker(liquidMaterial: T.Material, side: number) {
     const group = new T.Group();
     const wall = new T.Mesh(
-      new T.CylinderGeometry(0.55, 0.52, 1.22, 36, 1, true),
+      new T.LatheGeometry([
+        [0.5, 0.02], [0.518, 0.035], [0.52, 0.065], [0.52, 1.08],
+        [0.525, 1.16], [0.55, 1.215], [0.55, 1.235], [0.524, 1.235],
+        [0.498, 1.16], [0.49, 1.08], [0.49, 0.075], [0.47, 0.055],
+      ].map(([r,y]) => new T.Vector2(r,y)), 64),
       clearGlass,
     );
-    wall.position.y = 0.61;
+    // Pull the lip and both wall surfaces together, away from the other cup.
+    function formSpout(geometry: T.BufferGeometry, rim = false) {
+      const pos = geometry.getAttribute("position");
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), z = pos.getZ(i);
+        const lift = rim ? 1 : T.MathUtils.smoothstep(pos.getY(i), 1.08, 1.22);
+        const tip = Math.pow(Math.max(0, side * x / Math.hypot(x, rim ? pos.getY(i) : z)), 36) * lift;
+        pos.setXY(i, x + side * tip * 0.115, pos.getY(i) + (rim ? 0 : tip * 0.025));
+        if (rim) pos.setZ(i, z - tip * 0.025);
+      }
+      geometry.computeVertexNormals();
+    }
+    formSpout(wall.geometry);
     wall.renderOrder = 2;
     group.add(wall);
     const bottom = new T.Mesh(
@@ -241,12 +257,17 @@ export const build: Build = (root, bind) => {
     );
     bottom.position.y = 0.025;
     group.add(bottom);
-    const rim = torus(group, 0.55, 0.042, glassRim, 0, 1.22, 0);
+    const rim = torus(group, 0.537, 0.019, glassRim, 0, 1.23, 0);
+    formSpout(rim.geometry, true);
     rim.renderOrder = 4;
     const liquid = new T.Mesh(
-      new T.CylinderGeometry(0.48, 0.465, 1, 32),
+      new T.LatheGeometry([
+        [0, -0.5], [0.47, -0.5], [0.488, -0.47], [0.488, 0.53],
+        [0.476, 0.51], [0.45, 0.5], [0, 0.5],
+      ].map(([r,y]) => new T.Vector2(r,y)), 48),
       liquidMaterial,
     );
+    liquid.name = side < 0 ? "ammonia-fill" : "indicator-fill";
     liquid.renderOrder = 1;
     group.add(liquid);
     const bottomRing = torus(group, 0.455, 0.02, glassRim, 0, 0.062, 0);
@@ -255,8 +276,8 @@ export const build: Build = (root, bind) => {
     return { group, liquid };
   }
 
-  const leftBeaker = makeBeaker(clearLiquid);
-  const rightBeaker = makeBeaker(roseLiquid);
+  const leftBeaker = makeBeaker(clearLiquid, -1);
+  const rightBeaker = makeBeaker(roseLiquid, 1);
   leftBeaker.group.position.set(-0.68, 0.43, 0.18);
   rightBeaker.group.position.set(0.68, 0.43, 0.18);
 
@@ -302,7 +323,7 @@ export const build: Build = (root, bind) => {
   bind(rightBeaker.group, "distance");
   bind(tempKnob, "temp");
 
-  const pale = new T.Color(0xf4dbe4);
+  const pale = new T.Color(0xc6dce2);
   const rose = new T.Color(0xcb3d72);
 
   return (p, t, values) => {
@@ -327,10 +348,11 @@ export const build: Build = (root, bind) => {
     domeFoot.scale.setScalar(covered ? 1 : 0.94);
     domeCap.position.y = covered ? 2.62 : 2.58;
 
-    const leftHeight = 0.18 + volume * 0.3;
+    const leftHeight = volume * 0.42;
+    leftBeaker.liquid.visible = volume > 0;
     leftBeaker.liquid.scale.y = leftHeight;
     leftBeaker.liquid.position.y = 0.06 + leftHeight / 2;
-    const rightHeight = 0.44 + progress * 0.09;
+    const rightHeight = 0.44;
     rightBeaker.liquid.scale.y = rightHeight;
     rightBeaker.liquid.position.y = 0.06 + rightHeight / 2;
     roseLiquid.color.copy(pale).lerp(rose, pink);
@@ -346,7 +368,7 @@ export const build: Build = (root, bind) => {
     const phaseBase = t * (2.1 + tempFactor * 1.2);
     particles.forEach((particle, i) => {
       const seed = particleSeeds[i];
-      particle.visible = (i + 0.5) / particleSeeds.length <= insideRatio;
+      particle.visible = volume > 0 && (i + 0.5) / particleSeeds.length <= insideRatio;
       if (!particle.visible) return;
       const drift = phaseBase * seed.speed * (0.45 + progress * 0.75);
       const angle = seed.angle + drift * 0.12;

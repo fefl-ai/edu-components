@@ -751,6 +751,15 @@ try {
 
   const labs = await page.locator("#cards a").evaluateAll(links => links.map(link => link.hash.slice(1)));
   assert.equal(new Set(labs).size, 42);
+  await open("tech-structure");
+  const cards = page.locator("edu-tech-structure .e3d-card:visible");
+  await cards.nth(2).waitFor({ timeout: 15000 });
+  assert.ok((await page.locator("edu-tech-structure .e3d-hint svg").boundingBox()).width <= 16);
+  assert.ok(await cards.evaluateAll(nodes => {
+    const boxes = nodes.map(node => node.getBoundingClientRect());
+    return boxes.every((a,i) => boxes.slice(i+1).every(b =>
+      a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top));
+  }), "Structure labels must remain separate at the upper edge");
   for(const name of labs.filter(n=>n.startsWith("chem-"))){
     await open(name);
     const lab=page.locator("edu-"+name);

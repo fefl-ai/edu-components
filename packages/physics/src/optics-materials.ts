@@ -18,7 +18,7 @@ export interface OpticsMaterials {
   screenPanel: T.MeshPhysicalMaterial;
   screenFrame: T.MeshPhysicalMaterial;
   shutter: T.MeshPhysicalMaterial;
-  ruler: T.MeshStandardMaterial;
+  ruler: T.MeshBasicMaterial;
   backdrop: T.MeshBasicMaterial;
   floor: T.MeshPhysicalMaterial;
   marker: T.MeshBasicMaterial;
@@ -185,9 +185,9 @@ function makeRulerTexture(theme: Edu3DTheme) {
     g.fillStyle = ink;
     g.textAlign = "center";
     g.textBaseline = "middle";
-    g.font = "700 22px ui-monospace, Consolas, monospace";
+    g.font = "700 38px ui-monospace, Consolas, monospace";
     for (const tick of makeRulerTicks(-OPTICS_BENCH.rulerHalfCm, OPTICS_BENCH.rulerHalfCm, 1, width)) {
-      g.lineWidth = tick.major ? 2.8 : tick.mid ? 1.9 : 1.15;
+      g.lineWidth = tick.major ? 5 : tick.mid ? 3.5 : 2.1;
       g.globalAlpha = tick.major ? 0.96 : tick.mid ? 0.82 : 0.68;
       g.beginPath();
       g.moveTo(tick.x, height - 4);
@@ -449,11 +449,9 @@ export function createOpticsMaterials(theme: Edu3DTheme): OpticsMaterials {
     transparent: true,
     opacity: 0.92,
   });
-  const ruler = new T.MeshStandardMaterial({
+  const ruler = new T.MeshBasicMaterial({
     map: makeRulerTexture(theme),
-    roughness: 0.46,
-    metalness: 0.3,
-    envMapIntensity: 0.35,
+    toneMapped: false,
   });
   const backdrop = new T.MeshBasicMaterial({
     map: makeBackdropTexture(theme),

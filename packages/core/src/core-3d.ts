@@ -266,6 +266,7 @@ const STYLE = `
 .e3d-btn[aria-pressed=true]{background:color-mix(in srgb,var(--e3d-acc) 18%,transparent);color:var(--e3d-acc)}
 .e3d-solo{padding:3px}
 .e3d-hint{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;font-size:12px;color:var(--e3d-cfg);background:var(--e3d-cbg);border:1px solid var(--e3d-lb);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);pointer-events:none!important;transition:opacity .35s,transform .35s}
+.e3d-hint > svg{width:14px;height:14px;flex:none}
 .e3d-hint[data-hidden]{opacity:0;transform:translateY(6px)}
 @container (max-width:420px){.e3d-btn span{display:none}.e3d-hint{display:none}}
 @media (prefers-reduced-motion:reduce){.e3d-l,.e3d-hint,.e3d-btn{transition:none}}
@@ -977,22 +978,27 @@ export class Edu3DStage {
       const ch = Number(el.dataset.h) || 30;
       let stem = lb.level === "hint" ? 10 : 18;
       let cx = Math.max(6, Math.min(w - cw - 6, sx - cw / 2));
-      let top = sy - stem - ch;
+      let top = Math.max(6, sy - stem - ch);
       for (let k = 0; k < 6; k++) {
         const hit = placed.find((r) => cx < r.x + r.w + 4 && cx + cw + 4 > r.x && top < r.y + r.h + 4 && top + ch + 4 > r.y);
         if (!hit) break;
-        stem += top + ch + 4 - hit.y + 2;
-        top = sy - stem - ch;
+        // At the upper edge, use the free side instead of stacking both cards at y=6.
+        if (hit.y >= ch + 12) top = hit.y - ch - 6;
+        else if (hit.x >= cw + 12) cx = hit.x - cw - 6;
+        else if (hit.x + hit.w + cw + 12 <= w) cx = hit.x + hit.w + 6;
+        else top = hit.y + hit.h + 6;
       }
-      if (top < 6) {
-        top = 6;
-        stem = Math.max(4, sy - top - ch);
-      }
+      stem = sy - top - ch;
       cx = Math.max(6, Math.min(w - cw - 6, cx));
       placed.push({ x: cx, y: top, w: cw, h: ch });
       el.style.transform = `translate(${sx}px, ${sy}px)`;
       card.style.transform = `translate(${cx - sx}px, ${-stem}px)`;
-      (el.firstElementChild as HTMLElement).style.height = `${stem}px`;
+      const line = el.firstElementChild as HTMLElement;
+      const dx = Math.max(cx, Math.min(sx, cx + cw)) - sx;
+      const dy = Math.max(top, Math.min(sy, top + ch)) - sy;
+      line.style.height = `${Math.hypot(dx, dy)}px`;
+      line.style.transformOrigin = "bottom";
+      line.style.transform = `rotate(${Math.atan2(dx, -dy)}rad)`;
     }
   }
 

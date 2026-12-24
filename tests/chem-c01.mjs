@@ -74,3 +74,21 @@ test("C01 加量边界：无氨水不变色，超量触发溢出保护", () => {
   assert.match(overflow.observation, /溢出|上限/);
   assert.throws(() => c01.evaluate(baseParams(), 1.2), RangeError);
 });
+
+test("C01 liquid levels follow volume, not diffusion time", async () => {
+  const { Group } = await import("three");
+  const { build } = await import("../packages/chemistry/src/c01-scene.ts");
+  const root = new Group();
+  const update = build(root, () => {});
+  update({volume:0}, 0, {progress:0});
+  const left = root.getObjectByName("ammonia-fill");
+  const right = root.getObjectByName("indicator-fill");
+  assert.equal(left.visible, false);
+  const level = right.scale.y;
+  update({volume:1}, 1, {progress:1});
+  assert.equal(left.visible, true);
+  assert.equal(right.scale.y, level);
+  const half = left.scale.y;
+  update({volume:3}, 1, {effectiveVolume:2});
+  assert.equal(left.scale.y, 2 * half);
+});
