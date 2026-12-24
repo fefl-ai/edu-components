@@ -8,6 +8,12 @@
 4. **门禁与验证**：运行 `pnpm verify -- 文件1 文件2`（只列本轮改动的 JS/TS 文件）。脚本会**前置执行文档同步门禁**（无文档同步直接拦截），随后对传入文件执行 ESLint、构建、内核与浏览器测试、本地包打包及宿主验证，并更新 `docs/verification.md` 与 `docs/progress.html`。不得运行全量 lint。
 5. **收尾与提交门禁**：验证通过后将切片改为 `[x]`，在 `docs/progress.md` 追加日期、变更、验收证据与限制，运行 `pnpm resume` 与 `pnpm gate` 确认看板与文档全部同步。仓库已配置 `.githooks/pre-commit`（执行 `pnpm gate --staged`），未同步文档或进度页面将拦截提交。未经要求不推送远程。
 
+## 3D 组件开发技能
+
+新增、精修或视觉验收 3D 组件时，读取 [3dviz-pro-max](.agents/skills/3dviz-pro-max/SKILL.md)，按需检索建模、材质、科学表达与多视角检查资料。脚本在技能目录内运行。沿用项目教学契约、反例、交互与演示模式及性能要求。纯 2D 和宿主选件任务无需加载。该技能仅用于开发，不打入 npm 包或 edukit.zip。
+
+上游固定为 [viettranx/3dviz-pro-max](https://github.com/viettranx/3dviz-pro-max/tree/d077e0e68915c25be8e71d74684d3144fd1c2aca/skills/3dviz-pro-max)，更新时保留上游 MIT 许可并重新验证。
+
 ## 发布与本机环境备注
 
 - 本机 `~/.npmrc` 默认 `registry` 指向 `https://registry.npmmirror.com/`，而发布 token 仅绑定在 `https://registry.npmjs.org/`（切勿打印或读取 token 内容）。
