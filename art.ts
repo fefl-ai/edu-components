@@ -218,6 +218,14 @@ export function art(id: string) {
     drawing =
       `<path d="M32 82l146-51 69 32-146 54Z" fill="#516782"/><path d="M32 82v14l69 35v-14Z" fill="#6d89a4"/><path d="M101 117l146-54v14l-146 54Z" fill="#253f62"/>${seq(10, (i) => line(`M${42 + 14 * i} ${79 - 4.9 * i}l59 30`).replace("currentColor", "#a9c3d1"))}<path d="M86 65l26-10 25 12-26 10Z" fill="#ffd483"/><path d="M86 65v25l25 12V77Z" fill="#faac45"/><path d="M111 77v25l26-10V67Z" fill="#df7726"/><path d="M145 46V17l58 28v59" fill="none" stroke="#187f85" stroke-width="12"/><path d="M140 13l64 31" stroke="#53c9bc" stroke-width="8"/>` +
       line("M170 31v18m-10 10V49h20v10");
+  if (id === "math-fraction")
+    drawing = [2, 4].map((n, row) => seq(n, i =>
+      `<rect x="${32 + i * 216 / n}" y="${28 + row * 46}" width="${216 / n - 3}" height="34" rx="5" fill="currentColor" opacity="${i < n / 2 ? 1 : .17}"/>`
+    )).join("") + line("M139 20v95").replace("currentColor", "white");
+  if (id === "phy-lever")
+    drawing = line("M28 58H252M140 58l-20 44h40Z") +
+      seq(11, i => dot(40 + 20 * i, 58, 3)) +
+      line("M60 58v16M180 58v16") + rect(42, 74, 36, 26, "1N") + rect(162, 74, 36, 42, "2N");
   if (id === "math-sampling")
     drawing =
       line("M32 68H248").replace('stroke-width="2.3"', 'stroke-width="1.5" stroke-dasharray="5 4"') +

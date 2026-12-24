@@ -226,12 +226,28 @@ export const build: Build = (root, bind) => {
     metalness: 0.1,
     envMapIntensity: 0.28,
   });
+  const dialFace = new T.MeshStandardMaterial({
+    color: 0xe9e4d8,
+    roughness: 0.7,
+    metalness: 0.04,
+    emissive: 0x33413e,
+    emissiveIntensity: 0.12,
+    envMapIntensity: 0.24,
+  });
+  const safetyIndicator = new T.MeshStandardMaterial({
+    color: 0x45d6a8,
+    emissive: 0x1d8065,
+    emissiveIntensity: 0.42,
+    roughness: 0.32,
+    metalness: 0.12,
+    envMapIntensity: 0.24,
+  });
   const guardGlass = new T.MeshPhysicalMaterial({
     color: 0xd4f0ea,
     roughness: 0.28,
     metalness: 0,
     transparent: true,
-    opacity: 0.04,
+    opacity: 0.085,
     envMapIntensity: 0.13,
     specularIntensity: 0.08,
     depthWrite: false,
@@ -242,7 +258,7 @@ export const build: Build = (root, bind) => {
     roughness: 0.3,
     metalness: 0,
     transparent: true,
-    opacity: 0.02,
+    opacity: 0.035,
     envMapIntensity: 0.1,
     specularIntensity: 0.06,
     depthWrite: false,
@@ -253,7 +269,7 @@ export const build: Build = (root, bind) => {
     roughness: 0.3,
     metalness: 0,
     transparent: true,
-    opacity: 0.025,
+    opacity: 0.06,
     envMapIntensity: 0.1,
     specularIntensity: 0.06,
     depthWrite: false,
@@ -264,18 +280,18 @@ export const build: Build = (root, bind) => {
     roughness: 0.28,
     metalness: 0,
     transparent: true,
-    opacity: 0.085,
+    opacity: 0.16,
     envMapIntensity: 0.13,
     specularIntensity: 0.08,
     depthWrite: false,
     side: T.DoubleSide,
   });
   const glassEdge = new T.MeshPhysicalMaterial({
-    color: 0x78cbbb,
+    color: 0x6dcaba,
     roughness: 0.32,
     metalness: 0,
     transparent: true,
-    opacity: 0.16,
+    opacity: 0.42,
     envMapIntensity: 0.12,
     specularIntensity: 0.1,
     depthWrite: false,
@@ -285,7 +301,7 @@ export const build: Build = (root, bind) => {
     roughness: 0.36,
     metalness: 0,
     transparent: true,
-    opacity: 0.42,
+    opacity: 0.5,
     envMapIntensity: 0.16,
     specularIntensity: 0.15,
     depthWrite: false,
@@ -450,6 +466,41 @@ export const build: Build = (root, bind) => {
     0,
   );
   addBox(guard, "mass-glass-top", 7.66, 0.018, 3.04, guardGlass, 0, 4.168, 0);
+  addBox(
+    guard,
+    "mass-glass-rim-front-top",
+    7.64,
+    0.034,
+    0.034,
+    glassEdge,
+    0,
+    4.16,
+    1.515,
+  );
+  addBox(
+    guard,
+    "mass-glass-rim-front-bottom",
+    7.64,
+    0.034,
+    0.034,
+    glassEdge,
+    0,
+    0.46,
+    1.515,
+  );
+  for (const x of [-3.82, 3.82]) {
+    addBox(
+      guard,
+      `mass-glass-rim-front-side-${x}`,
+      0.034,
+      3.7,
+      0.034,
+      glassEdge,
+      x,
+      GLASS_SHIELD_Y,
+      1.515,
+    );
+  }
 
   for (const x of [-3.83, 3.83]) {
     for (const z of [-1.5, 1.5]) {
@@ -651,7 +702,7 @@ export const build: Build = (root, bind) => {
   // —— 黄铜横梁与中央指针窗口 ——
   const beamGroup = new T.Group();
   beamGroup.name = "mass-beam";
-  beamGroup.position.set(0, 1.185, 0);
+  beamGroup.position.set(0, 1.185, 0.33);
   balance.add(beamGroup);
   addBox(
     beamGroup,
@@ -763,18 +814,65 @@ export const build: Build = (root, bind) => {
     1.93,
     0.305,
   );
+  addBox(
+    balance,
+    "mass-window-dial",
+    0.53,
+    1.46,
+    0.018,
+    dialFace,
+    0,
+    1.93,
+    0.326,
+  );
+  addBox(
+    balance,
+    "mass-window-bezel-top",
+    0.76,
+    0.085,
+    0.16,
+    brass,
+    0,
+    2.805,
+    0.33,
+  );
+  addBox(
+    balance,
+    "mass-window-bezel-bottom",
+    0.76,
+    0.085,
+    0.16,
+    brass,
+    0,
+    1.055,
+    0.33,
+  );
+  for (const x of [-0.335, 0.335]) {
+    addBox(
+      balance,
+      `mass-window-bezel-side-${x}`,
+      0.085,
+      1.68,
+      0.16,
+      brassSoft,
+      x,
+      1.93,
+      0.33,
+    );
+  }
   for (let i = -5; i <= 5; i++) {
     const angle = i * 0.04;
+    const major = i % 5 === 0;
     const tick = addBox(
       balance,
       "mass-scale-tick-" + i,
-      0.012,
-      i === 0 ? 0.105 : 0.058,
-      0.012,
+      major ? 0.026 : 0.014,
+      i === 0 ? 0.115 : major ? 0.095 : 0.065,
+      0.016,
       i === 0 ? orangeNeedle : brassSoft,
       -1.38 * Math.sin(angle),
       1.27 + 1.38 * Math.cos(angle),
-      0.33,
+      0.347,
     );
     tick.rotation.z = angle;
   }
@@ -828,10 +926,31 @@ export const build: Build = (root, bind) => {
     "z",
     20,
   );
+  addCylinder(
+    balance,
+    "mass-safety-indicator-seat",
+    0.062,
+    0.072,
+    0.05,
+    brass,
+    0,
+    2.915,
+    0.33,
+    "y",
+    22,
+  );
+  const safetyLamp = new T.Mesh(
+    new T.SphereGeometry(0.058, 20, 12),
+    safetyIndicator,
+  );
+  safetyLamp.name = "mass-safety-indicator";
+  safetyLamp.position.set(0, 2.97, 0.33);
+  safetyLamp.scale.y = 0.82;
+  balance.add(safetyLamp);
 
   const needleGroup = new T.Group();
   needleGroup.name = "mass-balance-pointer";
-  needleGroup.position.set(0, 1.27, 0.355);
+  needleGroup.position.set(0, 1.27, 0.37);
   balance.add(needleGroup);
   addBox(
     needleGroup,
@@ -856,6 +975,17 @@ export const build: Build = (root, bind) => {
     0.02,
     "z",
     18,
+  );
+  addBox(
+    needleGroup,
+    "mass-needle-tail",
+    0.034,
+    0.2,
+    0.024,
+    orangeNeedle,
+    0,
+    -0.1,
+    -0.004,
   );
 
   // —— 左右黄铜托盘 ——
@@ -887,6 +1017,29 @@ export const build: Build = (root, bind) => {
     0,
     "y",
     20,
+  );
+  addBox(
+    leftPanGroup,
+    "mass-pan-left-hanger",
+    0.075,
+    0.26,
+    0.075,
+    brassSoft,
+    0,
+    -0.1,
+    0.29,
+  );
+  addTorus(
+    leftPanGroup,
+    "mass-pan-left-hanger-eye",
+    0.075,
+    0.018,
+    brass,
+    0,
+    -0.2,
+    0.29,
+    8,
+    24,
   );
   addCylinder(
     leftPanGroup,
@@ -931,6 +1084,29 @@ export const build: Build = (root, bind) => {
     0,
     "y",
     20,
+  );
+  addBox(
+    rightPanGroup,
+    "mass-pan-right-hanger",
+    0.075,
+    0.26,
+    0.075,
+    brassSoft,
+    0,
+    -0.1,
+    0.29,
+  );
+  addTorus(
+    rightPanGroup,
+    "mass-pan-right-hanger-eye",
+    0.075,
+    0.018,
+    brass,
+    0,
+    -0.2,
+    0.29,
+    8,
+    24,
   );
   addCylinder(
     rightPanGroup,
@@ -1188,6 +1364,42 @@ export const build: Build = (root, bind) => {
     8,
     28,
   );
+  addTorus(
+    flaskRoot,
+    "mass-flask-shoulder-ring",
+    0.315,
+    0.018,
+    glassEdge,
+    0,
+    0.94,
+    0,
+    8,
+    32,
+  );
+  addTorus(
+    flaskRoot,
+    "mass-flask-foot-ring",
+    0.47,
+    0.02,
+    glassEdge,
+    0,
+    0.04,
+    0,
+    8,
+    32,
+  );
+  addTorus(
+    flaskRoot,
+    "mass-liquid-surface-ring",
+    0.395,
+    0.014,
+    liquidMat,
+    0,
+    0.54,
+    0,
+    8,
+    32,
+  );
 
   const bubbleGroup = new T.Group();
   bubbleGroup.name = "mass-bubbles";
@@ -1424,6 +1636,32 @@ export const build: Build = (root, bind) => {
     trimWeight.visible = tare > 0.05;
     trimWeight.scale.y = 0.65 + 0.35 * (tare / 4);
     orangeNeedle.emissiveIntensity = overload || pressureLimited ? 0.58 : 0.25;
+
+    const reactionActive = bubbleLevel > 0.02;
+    const fault = overload || pressureLimited;
+    const statusColor = fault
+      ? 0xff4d3d
+      : seal === 1 && reactionActive
+        ? 0xff623d
+        : seal === 2 && reactionActive
+          ? 0xf2a33a
+          : 0x45d6a8;
+    const statusIntensity = fault
+      ? 1.2
+      : seal === 0
+        ? 0.42 + (reactionActive ? 0.18 : 0)
+        : reactionActive
+          ? 1.02
+          : 0.68;
+    safetyIndicator.color.setHex(statusColor);
+    safetyIndicator.emissive.setHex(statusColor);
+    safetyIndicator.emissiveIntensity = statusIntensity;
+    const statusPulse = fault
+      ? 1 + Math.sin(time * Math.PI * 8) * 0.07
+      : reactionActive && seal !== 0
+        ? 1 + Math.sin(time * Math.PI * 5) * 0.035
+        : 1;
+    safetyLamp.scale.set(statusPulse, statusPulse * 0.82, statusPulse);
   };
 
   update({ seal: 0, reactantMass: 15, tare: 0, onPan: 0 }, 0, {

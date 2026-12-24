@@ -10,6 +10,7 @@
     "./sampling": "./src/sampling-panel.ts",
     "./simpson": "./src/simpson-panel.ts",
     "./function": "./src/function-panel.ts",
+    "./fraction": "./src/fraction-panel.ts",
     "./kernels": "./src/kernels.ts",
     "./contracts": "./src/contracts.ts"
   },

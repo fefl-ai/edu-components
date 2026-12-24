@@ -49,3 +49,9 @@ pnpm add @cleverfengliang/physics@0.1.0 three@0.180.0
 
 - 本包 3 件组件（`edu-phy-kinematics` / `edu-phy-circuit` / `edu-phy-optics`）均内置 Three.js 3D 交互舞台与 `3D 视图 / 2D 视图` 一键切换（拖拽旋转、滚轮缩放、复位视角、三主题同步）。物理器材与生活化空间关系承载知识，故保留 3D（判据见项目 `docs/3d-necessity.md`）。
 - 3D 舞台需宿主安装可选依赖 `three@0.180.0` 并支持 WebGL2；若浏览器无 WebGL 环境，组件自动优雅回退至 2D 视图。
+<!-- workspace-only edu-phy-lever -->
+
+## 仅限工作区构建，未发布
+
+`edu-phy-lever` 使用 /lever 的 registerPhysicsLever。用左右竖直力和力臂比较力矩，讲解同力不同臂的反例。只适用于理想水平杠杆。 完整输入见 packages/physics/examples.json。不要用 npm 0.1.0 调用。
+<!-- end-workspace-only -->

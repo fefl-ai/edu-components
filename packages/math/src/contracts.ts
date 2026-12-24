@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { describeIssue, kindError, type EduError } from "./core-errors.ts";
+import {
+  FRACTION_DENOMINATOR_MAX,
+  FRACTION_DENOMINATOR_MIN,
+} from "./fraction.ts";
 
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();
@@ -27,6 +31,29 @@ const simpsonGroup = z.strictObject({
   aTotal: z.int().min(1),
   bSuccess: z.int().nonnegative(),
   bTotal: z.int().min(1),
+});
+
+const fractionPart = z
+  .strictObject({
+    numerator: z.int().min(0).max(FRACTION_DENOMINATOR_MAX),
+    denominator: z
+      .int()
+      .min(FRACTION_DENOMINATOR_MIN)
+      .max(FRACTION_DENOMINATOR_MAX),
+  })
+  .superRefine((part, ctx) => {
+    if (part.numerator > part.denominator) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["numerator"],
+        message: `分子不能大于分母 ${part.denominator}`,
+      });
+    }
+  });
+
+const fractionData = z.strictObject({
+  left: fractionPart,
+  right: fractionPart,
 });
 
 export const schemas = {
@@ -58,6 +85,7 @@ export const schemas = {
       xMax: finiteNumber.min(0).max(20).optional(),
     }),
   ),
+  "edu-math-fraction": envelope("edu-math-fraction", fractionData),
 };
 
 export type MathKind = keyof typeof schemas;

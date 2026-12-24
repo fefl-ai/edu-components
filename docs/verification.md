@@ -1,12 +1,12 @@
 # 最近本地验证
 
-2026-12-24T01:53:11.476Z · Node v24.23.0 · HF11
+2026-12-24T02:30:38.153Z · Node v24.23.0 · HF12
 
 代码及配置 SHA-256（不含 Markdown、忽略项和 Git 元数据）
 
-4f470928c00d0a7b9caa7ceb49760a8b6eb67230414ddfc48d6482ba95ddbf56
+977806da181590fbbe181f64abaacae5fd77710cf6471e9714f63c13f6bfd364
 
-- pnpm exec eslint -- packages/chemistry/src/c01-scene.ts packages/core/src/core-3d.ts packages/it/src/core-3d.ts packages/math/src/core-3d.ts packages/physics/src/core-3d.ts packages/physics/src/optics-3d.ts packages/physics/src/optics-geometry.ts packages/physics/src/optics-materials.ts packages/physics/src/optics-parts.ts packages/tech/src/core-3d.ts packages/tech/src/structure-3d.ts packages/tech/src/structure.ts tests/browser.mjs tests/chem-c01.mjs tests/physics-kernel.mjs tests/tech-kernel.mjs → 成功
+- pnpm exec eslint -- art.ts lesson.ts main.ts packages/chemistry/src/c02-scene.ts packages/chemistry/src/c03-scene.ts packages/chemistry/src/c04-scene.ts packages/chemistry/src/c05-scene.ts packages/chemistry/src/c06-scene.ts packages/chemistry/src/c07-scene.ts packages/chemistry/src/c08-scene.ts packages/chemistry/src/stage.ts packages/math/src/contracts.ts packages/math/src/index.ts packages/math/src/kernels.ts packages/math/src/fraction.ts packages/math/src/fraction-panel.ts packages/physics/src/contracts.ts packages/physics/src/index.ts packages/physics/src/kernels.ts packages/physics/src/lever.ts packages/physics/src/lever-panel.ts scripts/build-skill.mjs scripts/host-smoke.mjs tests/browser.mjs tests/chem-c02.mjs tests/chem-c03.mjs tests/chem-c04.mjs tests/chem-c05.mjs tests/chem-c06.mjs tests/chem-c07.mjs tests/chem-c08.mjs tests/math-kernel.mjs tests/physics-kernel.mjs → 成功
 - pnpm build → 成功
 - pnpm test → 成功
 - pnpm pack:it → 成功

@@ -30,5 +30,15 @@
     "kind": "edu-math-function",
     "config": { "mode": "interactive" },
     "data": { "kind": "quadratic", "a": 1, "b": -2, "c": 1, "x0": 1 }
+  },
+  "edu-math-fraction": {
+    "version": 1,
+    "id": "edu-math-fraction-example",
+    "kind": "edu-math-fraction",
+    "config": { "mode": "interactive" },
+    "data": {
+      "left": { "numerator": 1, "denominator": 2 },
+      "right": { "numerator": 2, "denominator": 4 }
+    }
   }
 }

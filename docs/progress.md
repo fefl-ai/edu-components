@@ -6,6 +6,10 @@
 
 ## 首批队列
 
+- [~] HF13 义务教育 B 批并行开发。数学方格变换、物理浮力、小学科学热传递（新建 science 包），化学 C01 精修与 C04/C05 绘制调用优化，统一集成验收。依据 [义务教育扩展计划](textbooks/compulsory.md)。
+
+- [x] HF12 2026-12-24 义务教育首批并行开发。五路子代理并行完成化学 C02–C08 精修（电解器刻度与极性、燃烧罩体与氧流、天平刻度盘、集气装置细节、试管双壁与独立变色、滴管停靠与羽流、过滤三靠接触基准），新增小学数学分数条 `edu-math-fraction` 与初中物理杠杆 `edu-phy-lever`，画廊 44 个入口。[实拍与验收](hf12/README.md)，[义务教育扩展调研与后续批次](textbooks/compulsory.md)。定向 ESLint、构建、170 项自动化测试、浏览器回归、IT 打包与独立宿主通过。未测实体大屏亮度与硬件帧率。
+
 - [x] HF11 2026-12-24 三维教具精修。修正 C01 液位和杯口、光具座刻度和指针、结构取景和斜撑，统一共享舞台标签避让和提示图标。支持范围明确为 PC 和大屏。[14 张实拍与限制](hf11/README.md)。定向 ESLint、构建、136 项自动化测试、浏览器回归、IT 打包与独立宿主通过。未测实体大屏与硬件性能。
 
 - [x] SKILL03 2026-12-24 引入项目级 3dviz-pro-max（d077e0e，MIT），AGENTS.md 限定为 3D 开发辅助。上游 805 文件仅 fence-run.js 移除未使用的 part 导入。桥梁荷载检索与解析、53 文件定向 ESLint、构建、内核、浏览器、本地打包和独立宿主通过。已查 edukit.zip 与 IT tgz 均不含技能。未修改组件，未评测画质。
@@ -167,6 +171,8 @@
 - [x] HF08 museum 与 KNN 烟玻璃。2026-12-23 完成。烟玻璃去 transmission；美术馆反射降档、销毁/指针/键盘/插值清理；主线补弹窗异步世代令牌。子代理 Sagan。[实拍](hf-rollout/README.md)。
 
 ## 交接历史
+
+- 2026-12-24 · HF12 完成。按 [义务教育扩展计划](textbooks/compulsory.md) 首批三路并行（化学按 C02–03、C04–05、C06–08 分组，数学分数条、物理杠杆各一路），子代理先补反例再实现，主线统一集成 manifest、画廊、课堂模式与 Skill 工作区标记并重拍对照截图。公开 Skill 仍为 44 个已发布标签，分数条与杠杆作为工作区标签待发布。C08 最大倾倒量等于漏斗容量，超容量溢出在当前参数内不可触发；C05、C04 透明层与重复零件的绘制调用优化留待 HF13。
 
 - 2026-12-23 · SKILL02 完成。将 edu-it/math/physics/tech/chemistry 整合为单一可上传 Skill 包 `edukit`：入口 SKILL.md 提供学科路由、安装与依赖边界、统一契约、44 个组件标签速查、选件硬规则与最小接入示例；references/ 下五份学科详细文档由 scripts/build-skill.mjs 从原分学科 Skill 去除 frontmatter 生成，构建时校验全部 manifest 标签在入口与参考中均有覆盖。release/skills 仅保留 edukit.zip（SKILL.md + references），移除五个分学科 zip；技能市场说明与 README 同步为单一包表述（信息科技组件数按 manifest 更正为 28）。原 edu-* Skill 保留为事实来源与测试依赖；standard/skill-eval 9 项通过。
 

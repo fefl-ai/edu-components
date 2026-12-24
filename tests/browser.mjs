@@ -41,17 +41,17 @@ try {
     await page.locator("edu-" + name).waitFor();
   };
   await page.locator("#jump-catalog").click();
-  assert.equal(await page.locator("#cards a").count(), 42);
+  assert.equal(await page.locator("#cards a").count(), 44);
   await page.locator(".subject-filters").getByRole("button", { name: "化学" }).click();
   assert.equal(await page.locator("#cards a").count(),8);
   await page.locator(".subject-filters").getByRole("button", { name: "数学" }).click();
-  assert.equal(await page.locator("#cards a").count(), 3);
+  assert.equal(await page.locator("#cards a").count(), 4);
   await page.locator(".subject-filters").getByRole("button", { name: "通用技术" }).click();
   assert.equal(await page.locator("#cards a").count(), 2);
   await page.locator(".subject-filters").getByRole("button", { name: "物理" }).click();
-  assert.equal(await page.locator("#cards a").count(), 3);
+  assert.equal(await page.locator("#cards a").count(), 4);
   await page.locator(".subject-filters").getByRole("button", { name: "全学科" }).click();
-  assert.equal(await page.locator("#cards a").count(), 42);
+  assert.equal(await page.locator("#cards a").count(), 44);
   await page.getByRole("searchbox").fill("波形观察");
   assert.equal(await page.locator("#cards a").count(), 1);
   await page.locator("#cards a").click();
@@ -750,7 +750,53 @@ try {
   console.log("O03 linked-analysis OK");
 
   const labs = await page.locator("#cards a").evaluateAll(links => links.map(link => link.hash.slice(1)));
-  assert.equal(new Set(labs).size, 42);
+  assert.equal(new Set(labs).size, 44);
+  for (const [name, register] of [["math-fraction", "registerMathFraction"], ["phy-lever", "registerPhysicsLever"]]) {
+    await open(name);
+    const panel = page.locator("edu-" + name);
+    assert.ok((await page.locator("#snippet").textContent()).includes(register));
+    assert.equal(await panel.locator("[data-edu-error]").count(), 0);
+    if (name === "math-fraction") {
+      const status = panel.locator("[data-fraction-status]");
+      assert.equal(await status.getAttribute("data-relation"), "equal");
+      await panel.locator('[data-fraction-cell="right:0"]').click();
+      assert.equal(await status.getAttribute("data-relation"), "left-greater");
+      await panel.locator("[data-fraction-preset=denominator-trap]").click();
+      assert.equal(await status.getAttribute("data-fraction-counterexample"), "true");
+    } else {
+      const status = panel.locator("[data-lever-status]");
+      assert.equal(await status.getAttribute("data-balanced"), "true");
+      const handle = panel.locator("[data-lever-handle=right]");
+      await handle.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+      await handle.hover();
+      const box = await handle.boundingBox();
+      const x = box.x + box.width / 2, y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x - 100, y, { steps: 6 });
+      await page.mouse.up();
+      assert.ok(await panel.evaluate(e => e.snapshot().params.rightArm < 1.6));
+      assert.equal(await status.getAttribute("data-balanced"), "false");
+      await panel.locator("[data-lever-preset=inverse-balance]").click();
+      assert.equal(await status.getAttribute("data-balanced"), "true");
+    }
+    assert.ok(await panel.evaluate(async e => {
+      await e.updateComplete;
+      const state = e.snapshot();
+      e.reset();
+      await e.updateComplete;
+      const base = e.snapshot();
+      if (JSON.stringify(base.params) === JSON.stringify(state.params)) return false;
+      const input = { version: 1, id: "restore", kind: e.localName, config: {}, data: base.params };
+      e.input = { ...input, data: { invalid: true } };
+      await e.updateComplete;
+      if (!e.shadowRoot.querySelector("[data-edu-error]")) return false;
+      e.input = { ...input, state };
+      await e.updateComplete;
+      return !e.shadowRoot.querySelector("[data-edu-error]") &&
+        JSON.stringify(e.snapshot()) === JSON.stringify(state);
+    }), name + " snapshot round trip");
+  }
   await open("tech-structure");
   const cards = page.locator("edu-tech-structure .e3d-card:visible");
   await cards.nth(2).waitFor({ timeout: 15000 });
@@ -833,7 +879,7 @@ try {
     const panel = page.locator("edu-" + name);
     await page.locator("#teach").click();
     await page.locator("#lesson-start").click();
-    if (pilots.includes(name)) for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+    if (pilots.includes(name) || ["math-fraction", "phy-lever"].includes(name)) for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
       await page.setViewportSize({width, height});
       const size = await page.locator("#classroom").evaluate(e => [e.scrollWidth, e.scrollHeight]);
       assert.deepEqual(size, [width, height], name + " classroom " + width);

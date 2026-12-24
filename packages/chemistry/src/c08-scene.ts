@@ -148,6 +148,58 @@ function flutedPaperGeometry(
   return geometry;
 }
 
+const PAPER_HEIGHT = 0.86;
+const PAPER_TOP_RADIUS = 0.77;
+const PAPER_BOTTOM_RADIUS = 0.145;
+const FOLD_ANGLE = 0.42;
+const FOLD_Y = 0.68;
+
+const paperRadiusAt = (y: number) =>
+  PAPER_BOTTOM_RADIUS +
+  (PAPER_TOP_RADIUS - PAPER_BOTTOM_RADIUS) *
+    clamp(y / PAPER_HEIGHT, 0, 1);
+
+function paperPatchGeometry(
+  thetaCenter: number,
+  halfAngle: number,
+  y0: number,
+  y1: number,
+  radiusOffset: number,
+) {
+  const columns = 6;
+  const rows = 5;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let row = 0; row <= rows; row++) {
+    const y = y0 + ((y1 - y0) * row) / rows;
+    const radius = paperRadiusAt(y) + radiusOffset;
+    for (let column = 0; column <= columns; column++) {
+      const angle =
+        thetaCenter + ((column / columns) * 2 - 1) * halfAngle;
+      positions.push(
+        Math.cos(angle) * radius,
+        y,
+        Math.sin(angle) * radius,
+      );
+    }
+  }
+  const stride = columns + 1;
+  for (let row = 0; row < rows; row++) {
+    for (let column = 0; column < columns; column++) {
+      const a = row * stride + column;
+      const b = a + 1;
+      const c = a + stride;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+  const geometry = new T.BufferGeometry();
+  geometry.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 function seededPositions(count: number, seed: number) {
   let state = seed >>> 0;
   const random = () => {
@@ -271,6 +323,16 @@ export const build: Build = (root, bind) => {
   solid.emissiveIntensity = 0.22;
   const clearColor = new T.Color(0x73adbb);
   const turbidColor = new T.Color(0xa05f2f);
+  const channelMaterial = new T.MeshPhysicalMaterial({
+    color: 0xa66d36,
+    roughness: 0.52,
+    metalness: 0,
+    transparent: true,
+    opacity: 0.18,
+    envMapIntensity: 0.12,
+    depthWrite: false,
+    side: T.DoubleSide,
+  });
 
   // 象牙白实验台与减振脚
   const plinth = roundedBox(7.4, 0.28, 2.96, 0.1, ivory);
@@ -370,12 +432,14 @@ export const build: Build = (root, bind) => {
     ],
     glass,
   );
+  funnelCone.name = "c08-funnel-cone";
   funnelCone.position.y = 1.58;
   funnelGroup.add(funnelCone);
   const funnelRim = new T.Mesh(
     new T.TorusGeometry(0.84, 0.034, 8, 48),
     glassEdge,
   );
+  funnelRim.name = "c08-funnel-rim";
   funnelRim.rotation.x = Math.PI / 2;
   funnelRim.position.set(0, 2.58, 0);
   funnelGroup.add(funnelRim);
@@ -387,6 +451,7 @@ export const build: Build = (root, bind) => {
   supportRing.position.set(0, 2.22, 0);
   funnelGroup.add(supportRing);
   const funnelStem = unitRod(glassEdge, 20);
+  funnelStem.name = "c08-funnel-stem";
   root.add(funnelStem);
   const funnelCollar = new T.Mesh(
     new T.TorusGeometry(0.17, 0.026, 8, 28),
@@ -414,6 +479,32 @@ export const build: Build = (root, bind) => {
   paperRim.rotation.x = Math.PI / 2;
   paperRim.position.y = 0.86;
   paperGroup.add(paperRim);
+  const tripleLayer = new T.Group();
+  tripleLayer.name = "c08-paper-triple-layer";
+  paperGroup.add(tripleLayer);
+  [0xe8e2d7, 0xdcd5c8, 0xd0c8ba].forEach((color, index) => {
+    const layerMaterial = physical(color, {
+      roughness: 0.82,
+      metalness: 0,
+      envMapIntensity: 0.25,
+      clearcoat: 0,
+    });
+    layerMaterial.side = T.DoubleSide;
+    const layer = new T.Mesh(
+      paperPatchGeometry(
+        FOLD_ANGLE,
+        0.2,
+        0.46,
+        0.84,
+        0.006 + index * 0.006,
+      ),
+      layerMaterial,
+    );
+    layer.name = `c08-paper-layer-${index}`;
+    layer.castShadow = true;
+    layer.receiveShadow = true;
+    tripleLayer.add(layer);
+  });
   const residue = cylinderMesh(0.26, 0.12, 0.22, solid, 26);
   residue.position.y = 0.13;
   residue.visible = false;
@@ -497,6 +588,7 @@ export const build: Build = (root, bind) => {
   meniscus.frustumCulled = false;
   upperBeaker.add(meniscus);
   const upperSolids = new T.Group();
+  upperSolids.name = "c08-upper-solids";
   upperBeaker.add(upperSolids);
   for (const sample of seededPositions(14, 0x1501d)) {
     const grain = new T.Mesh(speckleGeometry, solid);
@@ -584,6 +676,13 @@ export const build: Build = (root, bind) => {
   const rodContact = new T.Object3D();
   rodContact.name = "c08-rod-contact";
   root.add(rodContact);
+  const spoutContact = new T.Object3D();
+  spoutContact.name = "c08-spout-contact";
+  root.add(spoutContact);
+  const stemWallContact = new T.Object3D();
+  stemWallContact.name = "c08-stem-wall-contact";
+  stemWallContact.position.set(0.31, 0.92, 0.1);
+  root.add(stemWallContact);
   const rodFallDrop = new T.Mesh(
     new T.SphereGeometry(0.026, 14, 10),
     amberLiquid,
@@ -641,6 +740,35 @@ export const build: Build = (root, bind) => {
     splashDrops.push(drop);
   }
 
+  const wallChannel = new T.Group();
+  wallChannel.name = "c08-wall-channel-flow";
+  wallChannel.visible = false;
+  root.add(wallChannel);
+  const channelData = seededPositions(10, 0xc4a1);
+  const channelBeads: T.Mesh[] = [];
+  for (const sample of channelData) {
+    const bead = new T.Mesh(speckleGeometry, amberLiquid);
+    bead.scale.setScalar(0.014 + sample.c * 0.012);
+    bead.visible = false;
+    bead.renderOrder = 6;
+    wallChannel.add(bead);
+    channelBeads.push(bead);
+  }
+  const channelFilm = latheMesh(
+    [
+      [0.18, 1.68],
+      [0.49, 2.2],
+      [0.79, 2.54],
+    ],
+    channelMaterial,
+    40,
+  );
+  channelFilm.name = "c08-wall-channel-film";
+  channelFilm.position.x = -0.08;
+  channelFilm.visible = false;
+  channelFilm.renderOrder = 5;
+  root.add(channelFilm);
+
   bind(paperCone, "wallGap");
   bind(paperRim, "paperOffset");
   bind(coneLiquid, "liquidLevel");
@@ -669,11 +797,19 @@ export const build: Build = (root, bind) => {
     const clarity = clamp(value("clarity", 1), 0, 1);
     const turbidity = clamp(value("turbidity", 1 - clarity), 0, 1);
     const retainedSolidG = Math.max(0, value("retainedSolidG", 0));
-    const loadG = Math.max(0.001, value("insolubleLoadG", 3));
+    const sourceLoadG = Math.max(0, value("insolubleLoadG", 3));
+    const solidRemainingG = Math.max(
+      0,
+      value("solidRemainingG", sourceLoadG),
+    );
+    const loadG = Math.max(0.001, sourceLoadG);
     const retention = clamp(retainedSolidG / loadG, 0, 1);
+    const remainingShare =
+      sourceLoadG > 0 ? clamp(solidRemainingG / sourceLoadG, 0, 1) : 0;
 
     const wallGap = Math.max(0, parameter("wallGap", 0.3));
-    const gapScale = 1 - clamp((wallGap - 0.5) / 1.5, 0, 1) * 0.17;
+    const channelStrength = clamp((wallGap - 0.5) / 1.5, 0, 1);
+    const gapScale = 1 - channelStrength * 0.17;
     const paperY = 1.72 + parameter("paperOffset", -4) * 0.003;
     paperGroup.position.y = paperY;
     paperGroup.scale.set(gapScale, 1, gapScale);
@@ -703,14 +839,29 @@ export const build: Build = (root, bind) => {
     const stemGap = clamp(parameter("stemWallGap", 1), 0, 25);
     const stemExcess = clamp((stemGap - 3) / 22, 0, 1);
     const stemTop = new T.Vector3(-0.08, 1.62, 0);
-    const stemBottom = new T.Vector3(0.28 - stemExcess * 0.36, 0.92, 0.08);
+    const stemBottom = new T.Vector3(
+      0.31 - stemExcess * 0.42,
+      0.92,
+      0.1 - stemExcess * 0.04,
+    );
     placeRod(funnelStem, stemTop, stemBottom, 0.078);
 
-    upperBeaker.rotation.z = 0.88 + 0.24 * progress;
+    upperBeaker.rotation.z = 0.82 + 0.3 * progress;
     const spoutWorld = new T.Vector3(-0.47, 0.45, 0)
       .applyEuler(upperBeaker.rotation)
       .add(upperBeaker.position);
-    const paperContact = new T.Vector3(-0.08, paperY + 0.82, 0.07);
+    spoutContact.position.copy(spoutWorld);
+    const foldRadius = paperRadiusAt(FOLD_Y) * gapScale;
+    const paperContact = new T.Vector3(
+      -0.08 + Math.cos(FOLD_ANGLE) * foldRadius,
+      paperY + FOLD_Y,
+      Math.sin(FOLD_ANGLE) * foldRadius,
+    );
+    const dripEnd = new T.Vector3(
+      paperContact.x,
+      paperContact.y - 0.01,
+      paperContact.z + 0.03,
+    );
     const spoutGap = clamp(parameter("spoutRodGap", 1), 0, 25);
     const paperGap = clamp(parameter("rodPaperGap", 1), 0, 25);
     const spoutExcess = clamp((spoutGap - 3) / 22, 0, 1);
@@ -746,7 +897,7 @@ export const build: Build = (root, bind) => {
       placeRod(
         pourDrip,
         rodBottom,
-        new T.Vector3(paperContact.x, paperY + 0.8, paperContact.z + 0.03),
+        dripEnd,
         0.021,
       );
     }
@@ -771,11 +922,42 @@ export const build: Build = (root, bind) => {
         ? rodBottom.clone().add(new T.Vector3(0, 0, 0.03))
         : rodTop.clone().add(new T.Vector3(0, 0, 0.034));
       const end = onDrip
-        ? new T.Vector3(paperContact.x, paperY + 0.8, paperContact.z + 0.03)
+        ? dripEnd
         : rodBottom.clone().add(new T.Vector3(0, 0, 0.034));
       bead.position.lerpVectors(start, end, phase);
       const pulse = 0.85 + Math.sin(phase * Math.PI) * 0.22;
       bead.scale.setScalar((0.012 + sample.c * 0.009) * pulse);
+    });
+
+    const channelOpen =
+      active &&
+      value("tight", 1) <= 0.5 &&
+      value("capturedMl", 0) > 0.05 &&
+      channelStrength > 0.01;
+    wallChannel.visible = channelOpen;
+    channelFilm.visible = channelOpen;
+    if (channelOpen) {
+      channelMaterial.opacity = 0.08 + channelStrength * 0.25;
+    }
+    channelBeads.forEach((bead, index) => {
+      bead.visible = channelOpen;
+      if (!channelOpen) return;
+      const sample = channelData[index];
+      const phase = (progress * 0.95 + sample.b + index * 0.06) % 1;
+      const y = 2.5 - phase * 0.82;
+      const paperR =
+        paperRadiusAt(y - paperY) * gapScale;
+      const funnelR =
+        0.17 + 0.66 * clamp((y - 1.62) / 0.96, 0, 1);
+      const gapWidth = Math.max(0.012, funnelR - paperR);
+      const radius = paperR + gapWidth * 0.55;
+      const angle = sample.a * Math.PI * 2 + progress * 0.75;
+      bead.position.set(
+        -0.08 + Math.cos(angle) * radius,
+        y,
+        Math.sin(angle) * radius,
+      );
+      bead.scale.setScalar((0.014 + sample.c * 0.012) * (0.86 + phase * 0.2));
     });
 
     const tilt = upperBeaker.rotation.z;
@@ -793,14 +975,17 @@ export const build: Build = (root, bind) => {
     }
     vertices.needsUpdate = true;
     lidGeometry.computeVertexNormals();
+    upperSolids.visible = sourceLoadG > 0.01;
     upperSolids.children.forEach((grain, i) => {
+      grain.visible =
+        upperSolids.visible &&
+        (i + 0.35) / upperSolids.children.length < remainingShare;
       grain.position.set(
         -0.28 + 0.09 * Math.cos(i * 3),
         -0.29 + 0.1 * Math.sin(i * 7),
         0.19 * Math.sin(i * 2),
       );
     });
-    upperSolids.visible = active;
 
     const filtrateHeight = clamp(value("filtrateMl", 0) / 28, 0, 1) * 0.48;
     filtrate.visible = filtrateHeight > 0.004;

@@ -137,12 +137,12 @@ export const build: Build = (root, bind) => {
   const brass = material(0xa78750, 0.46, 0.72, { envMapIntensity: 0.34 });
   const brassDark = material(0x705a35, 0.56, 0.66);
   const terracotta = material(0xb64f39, 0.7, 0.02);
-  const darkReagent = material(0x22272b, 0.88, 0.04);
+  const darkReagent = material(0x1d2226, 0.86, 0.04);
   const marble = material(0xd6cfc0, 0.9, 0.01);
   const glass = material(0xd7e7e6, 0.26, 0, {
     transparent: true,
-    opacity: 0.3,
-    transmission: 0.48,
+    opacity: 0.27,
+    transmission: 0.58,
     ior: 1.45,
     thickness: 0.06,
     depthWrite: false,
@@ -150,16 +150,36 @@ export const build: Build = (root, bind) => {
     envMapIntensity: 0.3,
     specularIntensity: 0.2,
   });
-  const glassEdge = material(0xb9d0d1, 0.34, 0, {
+  const glassEdge = material(0xb6ddda, 0.28, 0, {
     transparent: true,
-    opacity: 0.5,
+    opacity: 0.68,
     depthWrite: false,
+  });
+  const tubeGlass = material(0xe7f6f4, 0.16, 0, {
+    transparent: true,
+    opacity: 0.28,
+    transmission: 0.62,
+    ior: 1.42,
+    thickness: 0.035,
+    clearcoat: 0.22,
+    clearcoatRoughness: 0.18,
+    depthWrite: false,
+    side: T.DoubleSide,
+    envMapIntensity: 0.34,
+    specularIntensity: 0.32,
   });
   const water = material(0x8ebbc0, 0.36, 0, {
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.3,
     depthWrite: false,
     side: T.DoubleSide,
+  });
+  const waterLine = material(0xd2efec, 0.22, 0, {
+    transparent: true,
+    opacity: 0.58,
+    emissive: 0x2f6d70,
+    emissiveIntensity: 0.1,
+    depthWrite: false,
   });
   const bubbleMat = material(0xe1efef, 0.2, 0, {
     transparent: true,
@@ -173,12 +193,25 @@ export const build: Build = (root, bind) => {
   });
   const tubeCoreMat = material(0xe7f4f3, 0.3, 0, {
     transparent: true,
-    opacity: 0.18,
+    opacity: 0.2,
     depthWrite: false,
   });
   const leakMat = material(0xd98558, 0.42, 0, {
     transparent: true,
     opacity: 0.68,
+    depthWrite: false,
+  });
+  const amberRubber = material(0xc67a38, 0.58, 0.03, {
+    emissive: 0x5b2d0e,
+    emissiveIntensity: 0.12,
+  });
+  const statusMat = material(0x48c9c1, 0.32, 0.14, {
+    emissive: 0x1e7f78,
+    emissiveIntensity: 0.68,
+  });
+  const dropletMat = material(0x7fd0d2, 0.24, 0, {
+    transparent: true,
+    opacity: 0.76,
     depthWrite: false,
   });
 
@@ -262,6 +295,45 @@ export const build: Build = (root, bind) => {
   const flaskX = -1.55;
   const flaskY = 0.32;
   const flaskZ = 0.12;
+  cylinder(
+    root,
+    "flask-coaster",
+    0.69,
+    0.72,
+    0.055,
+    graphite,
+    flaskX,
+    0.2875,
+    flaskZ,
+    "y",
+    44,
+  );
+  const flaskCoasterRing = addMesh(
+    root,
+    new T.TorusGeometry(0.59, 0.027, 10, 44),
+    amberRubber,
+    "flask-coaster-ring",
+    flaskX,
+    0.319,
+    flaskZ,
+    false,
+  );
+  flaskCoasterRing.rotation.x = Math.PI / 2;
+  for (let i = 0; i < 4; i++) {
+    const angle = Math.PI / 4 + (i * Math.PI) / 2;
+    rounded(
+      root,
+      `flask-coaster-clip-${i}`,
+      0.15,
+      0.052,
+      0.1,
+      0.014,
+      brass,
+      flaskX + Math.cos(angle) * 0.64,
+      0.335,
+      flaskZ + Math.sin(angle) * 0.64,
+    );
+  }
   const flaskProfile = [
     new T.Vector2(0.045, 0),
     new T.Vector2(0.37, 0.035),
@@ -357,10 +429,10 @@ export const build: Build = (root, bind) => {
   reagentGroup.name = "reagent-chunks";
   root.add(reagentGroup);
   const random = seeded(505);
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 34; i++) {
     const angle = random() * Math.PI * 2;
-    const radius = Math.sqrt(random()) * 0.34;
-    const size = 0.055 + random() * 0.055;
+    const radius = Math.sqrt(random()) * 0.36;
+    const size = 0.06 + random() * 0.06;
     const chunk = addMesh(
       reagentGroup,
       new T.DodecahedronGeometry(size, 0),
@@ -375,10 +447,10 @@ export const build: Build = (root, bind) => {
   const marbleGroup = new T.Group();
   marbleGroup.name = "marble-chunks";
   root.add(marbleGroup);
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 28; i++) {
     const angle = random() * Math.PI * 2;
-    const radius = Math.sqrt(random()) * 0.34;
-    const size = 0.05 + random() * 0.06;
+    const radius = Math.sqrt(random()) * 0.36;
+    const size = 0.055 + random() * 0.06;
     const chunk = addMesh(
       marbleGroup,
       new T.DodecahedronGeometry(size, 0),
@@ -391,14 +463,14 @@ export const build: Build = (root, bind) => {
     chunk.rotation.set(random() * 2, random() * 2, random() * 2);
   }
 
-  // Vertical inlet stem, stopper and top connector.
+  // Vertical outlet stem, rubber stopper, second funnel port and leak ring.
   const inletTube = cylinder(
     root,
     "flask-inlet-tube",
     0.036,
     0.036,
     1.37,
-    glassEdge,
+    tubeGlass,
     flaskX,
     2.135,
     flaskZ,
@@ -407,29 +479,174 @@ export const build: Build = (root, bind) => {
     true,
   );
   inletTube.renderOrder = 2;
-  const stopper = cylinder(
+
+  const sealGapRing = addMesh(
     root,
+    new T.TorusGeometry(0.295, 0.024, 10, 42),
+    leakMat,
+    "seal-gap-ring",
+    flaskX,
+    2.325,
+    flaskZ,
+    false,
+  );
+  sealGapRing.rotation.x = Math.PI / 2;
+  sealGapRing.visible = false;
+
+  const stopperHead = new T.Group();
+  stopperHead.name = "stopper-head";
+  stopperHead.position.set(flaskX, 2.5, flaskZ);
+  root.add(stopperHead);
+  const stopper = cylinder(
+    stopperHead,
     "terracotta-stopper",
     0.305,
     0.235,
     0.26,
     terracotta,
-    flaskX,
-    2.45,
-    flaskZ,
+    0,
+    -0.05,
+    0,
     "y",
     36,
   );
   const jointBand = addMesh(
-    root,
+    stopperHead,
     new T.TorusGeometry(0.31, 0.028, 10, 36),
     brassDark,
     "stopper-joint-band",
-    flaskX,
-    2.59,
-    flaskZ,
+    0,
+    0.09,
+    0,
   );
   jointBand.rotation.x = Math.PI / 2;
+  for (const [name, x] of [
+    ["stopper-port-outlet", 0],
+    ["stopper-port-funnel", -0.14],
+  ] as const) {
+    const port = addMesh(
+      stopperHead,
+      new T.TorusGeometry(0.056, 0.017, 8, 26),
+      brassDark,
+      name,
+      x,
+      0.096,
+      0,
+    );
+    port.rotation.x = Math.PI / 2;
+  }
+  cylinder(
+    stopperHead,
+    "dropping-funnel-inlet",
+    0.018,
+    0.02,
+    0.68,
+    glassEdge,
+    -0.14,
+    -0.25,
+    0,
+    "y",
+    16,
+    true,
+  );
+
+  const droppingFunnel = new T.Group();
+  droppingFunnel.name = "dropping-funnel";
+  stopperHead.add(droppingFunnel);
+  const funnelBulb = addMesh(
+    droppingFunnel,
+    new T.SphereGeometry(0.17, 28, 18),
+    tubeGlass,
+    "dropping-funnel-bulb",
+    -0.42,
+    0.58,
+    0,
+    false,
+  );
+  funnelBulb.scale.y = 1.25;
+  funnelBulb.renderOrder = 3;
+  const funnelLiquid = addMesh(
+    droppingFunnel,
+    new T.SphereGeometry(0.112, 20, 12),
+    water,
+    "dropping-funnel-liquid",
+    -0.42,
+    0.54,
+    0,
+    false,
+  );
+  funnelLiquid.scale.y = 1.18;
+  funnelLiquid.renderOrder = 1;
+  const funnelRim = addMesh(
+    droppingFunnel,
+    new T.TorusGeometry(0.12, 0.022, 8, 30),
+    glassEdge,
+    "dropping-funnel-rim",
+    -0.42,
+    0.79,
+    0,
+    false,
+  );
+  funnelRim.rotation.x = Math.PI / 2;
+  cylinder(
+    droppingFunnel,
+    "dropping-funnel-neck",
+    0.052,
+    0.065,
+    0.16,
+    glassEdge,
+    -0.42,
+    0.36,
+    0,
+    "y",
+    20,
+    true,
+  );
+  const stopcock = cylinder(
+    droppingFunnel,
+    "dropping-funnel-stopcock",
+    0.048,
+    0.048,
+    0.17,
+    brass,
+    -0.4,
+    0.255,
+    0,
+    "z",
+    20,
+  );
+  addMesh(
+    droppingFunnel,
+    new T.BoxGeometry(0.13, 0.03, 0.03),
+    brassDark,
+    "dropping-funnel-stopcock-handle",
+    -0.4,
+    0.255,
+    0.13,
+  );
+  const funnelStem = addMesh(
+    droppingFunnel,
+    new T.TubeGeometry(
+      new T.CatmullRomCurve3([
+        new T.Vector3(-0.42, 0.32, 0),
+        new T.Vector3(-0.41, 0.22, 0),
+        new T.Vector3(-0.36, 0.13, 0),
+        new T.Vector3(-0.27, 0.09, 0),
+        new T.Vector3(-0.14, 0.09, 0),
+      ]),
+      24,
+      0.021,
+      10,
+      false,
+    ),
+    tubeGlass,
+    "dropping-funnel-stem",
+    0,
+    0,
+    0,
+    false,
+  );
+  funnelStem.renderOrder = 3;
 
   // Left flask clamp and brass arm.
   const leftRing = addMesh(
@@ -480,12 +697,24 @@ export const build: Build = (root, bind) => {
   const troughX = 1.23;
   const troughZ = 0.02;
   const troughBottom = 0.32;
-  const trough = new T.Group();
-  trough.name = "water-trough";
-  root.add(trough);
   const troughW = 2.18;
   const troughH = 0.96;
   const troughD = 1.34;
+  rounded(
+    root,
+    "trough-support-gasket",
+    troughW + 0.12,
+    0.055,
+    troughD + 0.1,
+    0.018,
+    graphite,
+    troughX,
+    0.2875,
+    troughZ,
+  );
+  const trough = new T.Group();
+  trough.name = "water-trough";
+  root.add(trough);
   const glassBottom = rounded(
     trough,
     "trough-bottom",
@@ -523,6 +752,60 @@ export const build: Build = (root, bind) => {
     );
     wallZ.renderOrder = 2;
   }
+  for (const [name, z] of [
+    ["trough-rim-front-top", troughZ + troughD / 2 - 0.012],
+    ["trough-rim-back-top", troughZ - troughD / 2 + 0.012],
+  ] as const) {
+    const rim = addMesh(
+      trough,
+      new T.BoxGeometry(troughW + 0.02, 0.036, 0.044),
+      glassEdge,
+      name,
+      troughX,
+      troughBottom + troughH + 0.01,
+      z,
+      false,
+    );
+    rim.renderOrder = 3;
+  }
+  for (const side of [-1, 1]) {
+    const rim = addMesh(
+      trough,
+      new T.BoxGeometry(0.044, 0.036, troughD),
+      glassEdge,
+      `trough-rim-side-top-${side}`,
+      troughX + side * (troughW / 2 - 0.012),
+      troughBottom + troughH + 0.01,
+      troughZ,
+      false,
+    );
+    rim.renderOrder = 3;
+  }
+  let cornerIndex = 0;
+  for (const x of [
+    troughX - troughW / 2 + 0.016,
+    troughX + troughW / 2 - 0.016,
+  ]) {
+    for (const z of [
+      troughZ - troughD / 2 + 0.016,
+      troughZ + troughD / 2 - 0.016,
+    ]) {
+      const post = cylinder(
+        trough,
+        `trough-corner-post-${cornerIndex++}`,
+        0.03,
+        0.03,
+        troughH,
+        glassEdge,
+        x,
+        troughBottom + troughH / 2,
+        z,
+        "y",
+        16,
+      );
+      post.renderOrder = 3;
+    }
+  }
   const troughWater = addMesh(
     trough,
     new T.BoxGeometry(2.04, 1, 1.2),
@@ -534,6 +817,32 @@ export const build: Build = (root, bind) => {
     false,
   );
   troughWater.renderOrder = 1;
+  const troughMeniscus = new T.Group();
+  troughMeniscus.name = "trough-meniscus";
+  troughMeniscus.position.set(
+    troughX,
+    troughBottom + 0.045 + 0.58 + 0.006,
+    troughZ,
+  );
+  root.add(troughMeniscus);
+  for (const [w, d, x, z] of [
+    [2.04, 0.028, 0, 0.6],
+    [2.04, 0.028, 0, -0.6],
+    [0.028, 1.2, 1.02, 0],
+    [0.028, 1.2, -1.02, 0],
+  ] as const) {
+    const edge = addMesh(
+      troughMeniscus,
+      new T.BoxGeometry(w, 0.012, d),
+      waterLine,
+      "trough-meniscus-edge",
+      x,
+      0,
+      z,
+      false,
+    );
+    edge.renderOrder = 2;
+  }
 
   // Inverted collection jar, with a closed dome and open mouth.
   const jarX = 1.23;
@@ -573,6 +882,18 @@ export const build: Build = (root, bind) => {
   );
   jarRim.rotation.x = Math.PI / 2;
   jarRim.renderOrder = 3;
+  const jarCrownRing = addMesh(
+    jarGroup,
+    new T.TorusGeometry(0.365, 0.032, 10, 44),
+    glassEdge,
+    "gas-jar-crown-ring",
+    0,
+    -jarH / 2 + 0.1,
+    0,
+    false,
+  );
+  jarCrownRing.rotation.x = Math.PI / 2;
+  jarCrownRing.renderOrder = 3;
 
   const jarWater = addMesh(
     jarGroup,
@@ -643,8 +964,32 @@ export const build: Build = (root, bind) => {
     20,
   );
   const rightBeam = addMesh(root, beamGeometry(), brass, "right-clamp-arm");
+  cylinder(
+    root,
+    "method-status-seat",
+    0.072,
+    0.082,
+    0.055,
+    brass,
+    2.82,
+    4.145,
+    -0.28,
+    "y",
+    22,
+  );
+  const methodStatus = addMesh(
+    root,
+    new T.SphereGeometry(0.072, 22, 14),
+    statusMat,
+    "method-status-indicator",
+    2.82,
+    4.215,
+    -0.28,
+    false,
+  );
+  methodStatus.scale.y = 0.82;
 
-  // Large frosted delivery tube following the target arch.
+  // Clear delivery tube following the target arch.
   const deliveryTube = addMesh(
     root,
     new T.TubeGeometry(
@@ -665,7 +1010,7 @@ export const build: Build = (root, bind) => {
       12,
       false,
     ),
-    glassEdge,
+    tubeGlass,
     "delivery-tube",
     0,
     0,
@@ -749,10 +1094,31 @@ export const build: Build = (root, bind) => {
   const mouthBubbles = makeBubbles("tube-mouth-bubbles", 14, bubbleMat, root);
   const flowBubbles = makeBubbles("tube-flow-bubbles", 12, flowMat, root);
   const leakPuffs = makeBubbles("leak-puffs", 9, leakMat, root);
+  const faultPuffs = makeBubbles("fault-puffs", 10, leakMat, root);
+
+  const dropletGeometry = new T.SphereGeometry(0.027, 8, 6);
+  const droplets: T.Mesh[] = [];
+  for (let i = 0; i < 6; i++) {
+    const drop = addMesh(
+      root,
+      dropletGeometry,
+      dropletMat,
+      "dropping-funnel-drop",
+      0,
+      0,
+      0,
+      false,
+    );
+    drop.visible = false;
+    droplets.push(drop);
+  }
 
   // Register direct manipulation targets.
   bind(flask, "reagent");
   bind(stopper, "seal");
+  bind(stopperHead, "seal");
+  bind(stopcock, "reagent");
+  bind(funnelBulb, "reagent");
   bind(gasJar, "gas");
   bind(jarRim, "orientation");
   bind(deliveryTube, "tube");
@@ -782,6 +1148,10 @@ export const build: Build = (root, bind) => {
     const flow = clamp01(values.flow ?? 0);
     const leak = clamp01(values.leak ?? 0);
     const jarWaterLevel = clamp01(values.jarWater ?? 0);
+    const reaction = clamp01(values.reaction ?? 0);
+    const validMethod = (values.validMethod ?? 0) >= 0.5;
+    const validAssembly = (values.validAssembly ?? 0) >= 0.5;
+    const success = (values.success ?? 0) >= 0.5;
     const inverted = orientation === 0;
     const jarY = inverted ? 1.47 : 1.02;
 
@@ -791,6 +1161,43 @@ export const build: Build = (root, bind) => {
     gasJar.material = glass;
     jarGasMat.color.setHex(gas === 0 ? 0xa7cfd5 : 0xd8d1bd);
     jointBand.material = seal ? brassDark : leakMat;
+    sealGapRing.visible = !seal;
+    stopperHead.position.set(flaskX, seal ? 2.5 : 2.555, flaskZ);
+    stopperHead.rotation.z = seal ? 0 : -0.055;
+
+    const matched = reaction > 0.5;
+    const statusColor = !matched
+      ? 0x7c898f
+      : !seal
+        ? 0xe95d48
+        : !validMethod
+          ? 0xf0a83a
+          : !validAssembly
+            ? 0xf08b45
+            : success
+              ? 0x55d77b
+              : 0x48c9c1;
+    const statusIntensity = !matched
+      ? 0.34
+      : !seal
+        ? 1.08
+        : !validMethod || !validAssembly
+          ? 0.96
+          : success
+            ? 1.02
+            : 0.68;
+    statusMat.color.setHex(statusColor);
+    statusMat.emissive.setHex(statusColor);
+    statusMat.emissiveIntensity =
+      statusIntensity *
+      (matched && !success
+        ? 1 + Math.sin(progress * Math.PI * 6) * 0.035
+        : 1);
+    const methodPulse =
+      matched && !success
+        ? 1 + Math.sin(progress * Math.PI * 6) * 0.045
+        : 1;
+    methodStatus.scale.set(methodPulse, methodPulse * 0.82, methodPulse);
 
     // Jar pose and clamp linkage.
     jarGroup.position.set(jarX, jarY, jarZ);
@@ -809,6 +1216,8 @@ export const build: Build = (root, bind) => {
     troughWater.scale.set(1, waterHeight, 1);
     troughWater.position.y = troughBottom + 0.045 + waterHeight / 2;
     troughWater.visible = method === 0;
+    troughMeniscus.visible = method === 0;
+    troughMeniscus.position.y = troughBottom + 0.045 + waterHeight + 0.006;
 
     const waterH =
       method === 0 && inverted ? clamp01(jarWaterLevel) * (jarH - 0.14) : 0;
@@ -930,8 +1339,8 @@ export const build: Build = (root, bind) => {
       item.mesh.scale.setScalar(item.size * (0.5 + bubbles * 0.7));
       item.mesh.visible =
         tubeInsideJar &&
-        values.validAssembly === 1 &&
-        values.validMethod === 1 &&
+        validAssembly &&
+        validMethod &&
         flow > 0 &&
         method === 0 &&
         inverted &&
@@ -958,6 +1367,38 @@ export const build: Build = (root, bind) => {
         endY < waterSurface - 0.03;
     }
 
+    // Method or orientation faults visibly vent at the collection mouth.
+    const setupFault =
+      reaction > 0.5 &&
+      seal === 1 &&
+      (!validMethod || (validMethod && !validAssembly));
+    for (const item of faultPuffs) {
+      const local = (item.phase + progress * item.speed * 2.1) % 1;
+      const angle = item.nx * Math.PI;
+      item.mesh.position.set(
+        jarX + Math.cos(angle) * (0.25 + local * 0.08),
+        mouthY + (inverted ? 0.01 : 0.04) + local * (inverted ? 0.24 : 0.42),
+        jarZ + Math.sin(angle) * (0.18 + local * 0.05),
+      );
+      item.mesh.scale.setScalar(item.size * (setupFault ? 0.96 : 0.5));
+      item.mesh.visible =
+        setupFault && bubbles > 0.02 && progress > 0.02 && item.nz > -0.45;
+    }
+
+    // Visible drops connect the addition funnel to the reaction in the flask.
+    const adding =
+      reaction > 0.5 && seal === 1 && progress > 0.03 && progress < 0.98;
+    droplets.forEach((drop, index) => {
+      const local = (index / droplets.length + progress * 1.8) % 1;
+      drop.visible = adding;
+      drop.position.set(
+        flaskX - 0.14 + Math.sin(index * 2.1 + progress * 9) * 0.018,
+        1.86 - local * 0.82,
+        flaskZ + Math.cos(index * 1.7 + progress * 7) * 0.025,
+      );
+      drop.scale.setScalar(0.78 + local * 0.36);
+    });
+
     // Sparse flow beads show gas travelling along the arch.
     for (const item of flowBubbles) {
       const along = (item.phase + progress * 0.92) % 1;
@@ -971,7 +1412,7 @@ export const build: Build = (root, bind) => {
       const local = (item.phase + progress * 1.45) % 1;
       item.mesh.position.set(
         flaskX + item.nx * (0.26 + local * 0.2),
-        2.62 + local * 0.72,
+        2.38 + local * 0.74,
         flaskZ + item.nz * (0.18 + local * 0.18),
       );
       item.mesh.scale.setScalar(item.size * (0.45 + leak * 0.65));

@@ -158,6 +158,7 @@ export const build: Build = (root, bind) => {
   const glassRim = glassMaterial(0.42, 0xdfe9ea);
   const bulb = standard(0xd46f30, 0.72, 0.02);
   const dropMat = glassMaterial(0.58, 0xe6f1f3);
+  const acidFill = glassMaterial(0.5, 0xc78c58);
 
   const base = roundedSlab(7.5, 0.36, 3.05, 0.2, ivory);
   base.position.y = 0.26;
@@ -215,35 +216,97 @@ export const build: Build = (root, bind) => {
 
   const dropper = new T.Group();
   root.add(dropper);
-  const rodEnd = new T.Vector3(0.24, 3.34, -0.16);
-  rodBetween(root, new T.Vector3(-2.0, 3.34, -0.48), rodEnd, 0.052, graphite);
+  const dropperRail = rodBetween(
+    root,
+    new T.Vector3(-2.0, 3.34, -0.48),
+    new T.Vector3(1.48, 3.34, -0.16),
+    0.052,
+    graphite,
+  );
+  dropperRail.name = "c07-dropper-rail";
   const clampBlock = roundedSlab(0.46, 0.23, 0.24, 0.055, brass);
   clampBlock.position.set(0.18, 3.34, -0.16);
+  clampBlock.name = "c07-dropper-clamp";
   root.add(clampBlock);
-  sphere(root, 0.04, brass, 0.02, 3.34, -0.02);
-  sphere(root, 0.04, brass, 0.34, 3.34, -0.02);
+  const clampBoltA = sphere(root, 0.04, brass, 0.02, 3.34, -0.02);
+  const clampBoltB = sphere(root, 0.04, brass, 0.34, 3.34, -0.02);
+  const dockArm = rodBetween(
+    root,
+    new T.Vector3(1.27, 3.34, -0.16),
+    new T.Vector3(1.27, 3.34, 0.02),
+    0.028,
+    brass,
+  );
+  dockArm.name = "c07-dropper-dock-arm";
+  const dropperDock = torus(root, 0.105, 0.018, brass, 1.27, 3.28, 0.02);
+  dropperDock.name = "c07-dropper-dock";
 
-  cylinder(dropper, 0.075, 0.075, 0.7, glassRim, 0.25, 3.16, 0.02, 24);
-  cylinder(dropper, 0.075, 0.025, 0.32, glassRim, 0.25, 2.65, 0.02, 24);
-  cylinder(
+  const dropperBarrel = cylinder(
+    dropper,
+    0.075,
+    0.075,
+    0.7,
+    glassRim,
+    0.25,
+    3.16,
+    0.02,
+    24,
+  );
+  dropperBarrel.name = "c07-dropper-barrel";
+  const dropperTip = cylinder(
+    dropper,
+    0.075,
+    0.025,
+    0.32,
+    glassRim,
+    0.25,
+    2.65,
+    0.02,
+    24,
+  );
+  dropperTip.name = "c07-dropper-tip-cone";
+  const dropperTipPoint = new T.Object3D();
+  dropperTipPoint.name = "c07-dropper-tip";
+  dropperTipPoint.position.set(0.25, 2.47, 0.02);
+  dropper.add(dropperTipPoint);
+  const acidColumn = cylinder(
     dropper,
     0.044,
     0.044,
     0.46,
-    glassMaterial(0.5, 0xc78c58),
+    acidFill,
     0.25,
     2.92,
     0.02,
     20,
   );
-  cylinder(dropper, 0.13, 0.13, 0.16, bulb, 0.25, 3.57, 0.02, 28);
+  acidColumn.name = "c07-dropper-acid";
+  const bulbCollar = cylinder(
+    dropper,
+    0.13,
+    0.13,
+    0.16,
+    bulb,
+    0.25,
+    3.57,
+    0.02,
+    28,
+  );
+  bulbCollar.name = "c07-dropper-collar";
   const rubberBulb = sphere(dropper, 0.155, bulb, 0.25, 3.84, 0.02);
   rubberBulb.scale.set(1, 1.22, 1);
+  rubberBulb.name = "c07-dropper-bulb";
   const dropperRim = torus(dropper, 0.13, 0.018, bulb, 0, 3.61, 0);
   dropperRim.position.set(0.25, 3.65, 0.02);
+  const pendant = sphere(dropper, 0.035, dropMat, 0.25, 2.43, 0.02);
+  pendant.name = "c07-dropper-pendant";
+  pendant.scale.set(0.78, 1.18, 0.78);
+  pendant.renderOrder = 5;
+  pendant.visible = false;
 
   const droplets = [0, 1, 2].map((i) => {
     const droplet = sphere(dropper, 0.048, dropMat, 0.25, 2.43, 0.02);
+    droplet.name = `c07-droplet-${i}`;
     droplet.scale.set(0.84, 1.28, 0.84);
     droplet.renderOrder = 5;
     droplet.userData.phase = i / 3;
@@ -253,23 +316,75 @@ export const build: Build = (root, bind) => {
   const beaker = new T.Group();
   beaker.position.set(0.28, 0.565, 0.18);
   root.add(beaker);
+  const beakerProfile: [number, number][] = [
+    [0.008, 0.012],
+    [0.48, 0.012],
+    [0.61, 0.035],
+    [0.665, 0.075],
+    [0.68, 0.17],
+    [0.68, 1.47],
+    [0.695, 1.545],
+    [0.73, 1.58],
+    [0.708, 1.59],
+    [0.676, 1.54],
+    [0.655, 1.465],
+    [0.655, 0.16],
+    [0.62, 0.095],
+    [0.47, 0.055],
+    [0.008, 0.055],
+  ];
   const beakerWall = new T.Mesh(
-    new T.CylinderGeometry(0.73, 0.68, 1.58, 40, 1, true),
+    new T.LatheGeometry(
+      beakerProfile.map(([radius, y]) => new T.Vector2(radius, y)),
+      48,
+    ),
     glass,
   );
-  beakerWall.position.y = 0.79;
+  const wallPosition = beakerWall.geometry.getAttribute("position");
+  for (let i = 0; i < wallPosition.count; i++) {
+    const x = wallPosition.getX(i);
+    const y = wallPosition.getY(i);
+    const z = wallPosition.getZ(i);
+    const radial = Math.hypot(x, z);
+    if (radial < 0.001) continue;
+    const towardSpout = Math.max(0, -x / radial);
+    const lift = T.MathUtils.smoothstep(y, 1.34, 1.59);
+    const tip = Math.pow(towardSpout, 30) * lift;
+    wallPosition.setXYZ(
+      i,
+      x - tip * 0.15,
+      y + tip * 0.022,
+      z * (1 - tip * 0.26),
+    );
+  }
+  wallPosition.needsUpdate = true;
+  beakerWall.geometry.computeVertexNormals();
+  beakerWall.name = "c07-beaker-wall";
   beakerWall.renderOrder = 2;
   beaker.add(beakerWall);
-  const beakerBottom = new T.Mesh(
-    new T.CylinderGeometry(0.66, 0.68, 0.055, 40),
-    glassRim,
-  );
-  beakerBottom.position.y = 0.028;
-  beaker.add(beakerBottom);
   const beakerRim = torus(beaker, 0.73, 0.038, glassRim, 0, 1.58, 0);
+  beakerRim.name = "c07-beaker-rim";
   beakerRim.renderOrder = 4;
   const beakerFoot = torus(beaker, 0.58, 0.02, glassRim, 0, 0.07, 0);
+  beakerFoot.name = "c07-beaker-foot";
   beakerFoot.renderOrder = 3;
+  const beakerSpout = new T.Mesh(
+    new T.TubeGeometry(
+      new T.QuadraticBezierCurve3(
+        new T.Vector3(-0.69, 1.46, -0.12),
+        new T.Vector3(-0.82, 1.53, 0),
+        new T.Vector3(-0.7, 1.57, 0.12),
+      ),
+      14,
+      0.025,
+      8,
+      false,
+    ),
+    glassRim,
+  );
+  beakerSpout.name = "c07-beaker-spout";
+  beakerSpout.renderOrder = 4;
+  beaker.add(beakerSpout);
 
   const liquidMat = new T.MeshPhysicalMaterial({
     color: 0xd93373,
@@ -285,8 +400,12 @@ export const build: Build = (root, bind) => {
     new T.CylinderGeometry(0.64, 0.61, 1, 36),
     liquidMat,
   );
+  liquid.name = "c07-liquid";
   liquid.renderOrder = 1;
   beaker.add(liquid);
+  const liquidMeniscus = torus(beaker, 0.638, 0.012, dropMat, 0, 0.8, 0);
+  liquidMeniscus.name = "c07-liquid-meniscus";
+  liquidMeniscus.renderOrder = 3;
 
   const swirlMat = new T.MeshBasicMaterial({
     color: 0xffd4df,
@@ -308,10 +427,38 @@ export const build: Build = (root, bind) => {
       Math.PI * 1.55,
     );
     swirl.rotation.z = i * 0.8;
+    swirl.name = `c07-swirl-${i}`;
     return swirl;
   });
+  const plumeMat = new T.MeshBasicMaterial({
+    color: 0xffc2d5,
+    transparent: true,
+    opacity: 0.3,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const unmixedPlume = new T.Group();
+  unmixedPlume.name = "c07-unmixed-plume";
+  unmixedPlume.position.set(0.02, 0.18, 0.02);
+  beaker.add(unmixedPlume);
+  const plumeArcs = [0.055, 0.105, 0.155].map((radius, i) => {
+    const arc = torus(
+      unmixedPlume,
+      radius,
+      0.009,
+      plumeMat,
+      0,
+      0.18 + i * 0.22,
+      0,
+      Math.PI * 1.25,
+    );
+    arc.rotation.z = i * 0.85;
+    return arc;
+  });
+  unmixedPlume.visible = false;
 
   const stirRod = new T.Group();
+  stirRod.name = "c07-stir-rod";
   const stirGlass = cylinder(stirRod, 0.035, 0.035, 2.0, glassRim, 0, 0, 0, 20);
   stirGlass.renderOrder = 5;
   sphere(stirRod, 0.04, glassRim, 0, 1.0, 0);
@@ -320,6 +467,25 @@ export const build: Build = (root, bind) => {
   stirRod.rotation.set(0.08, 0, -0.32);
   root.add(stirRod);
 
+  const stateDefs = [
+    { key: "base", state: 1, color: 0xe04a7a },
+    { key: "neutral", state: 0, color: 0x39ad96 },
+    { key: "acid", state: -1, color: 0x5b9bd5 },
+  ];
+  const statePips = stateDefs.map((item, i) => {
+    const material = new T.MeshStandardMaterial({
+      color: item.color,
+      emissive: item.color,
+      emissiveIntensity: 0.05,
+      roughness: 0.32,
+      metalness: 0.18,
+    });
+    const pip = sphere(root, 0.055, material, 3.08 + i * 0.17, 0.31, 1.51);
+    pip.name = `c07-state-${item.key}`;
+    pip.userData.state = item.state;
+    return { pip, material, color: new T.Color(item.color), state: item.state };
+  });
+
   bind(dropper, "dropper");
   bind(droplets[0], "drops");
   bind(beaker, "baseVolume");
@@ -327,7 +493,7 @@ export const build: Build = (root, bind) => {
   bind(knob, "acidConc");
   bind(guard, "baseConc");
 
-  const pale = new T.Color(0xdde7e8);
+  const pale = new T.Color(0xc6dce2);
   const rose = new T.Color(0xd52f72);
   const swirlRose = new T.Color(0xffd3df);
 
@@ -335,29 +501,49 @@ export const build: Build = (root, bind) => {
     const pink = clampValue(values.pink ?? 1, 0, 1);
     const mixed = (values.mixed ?? pnum(p, "mixed", 0)) >= 0.5;
     const dropperOn = pnum(p, "dropper", 1) >= 0.5;
-    const drops = pnum(p, "drops", 0);
+    const drops = clampValue(pnum(p, "drops", 0), 0, 80);
     const baseVolume = clampValue(pnum(p, "baseVolume", 40), 20, 60);
     const effectiveDrops = clampValue(values.effectiveDrops ?? drops, 0, 80);
     const acidConc = clampValue(pnum(p, "acidConc", 0.2), 0.05, 0.4);
     const baseConc = clampValue(pnum(p, "baseConc", 0.2), 0.05, 0.4);
+    const state = Math.round(values.state ?? (pink > 0 ? 1 : 0));
+    const hasPendingDrop =
+      dropperOn && drops > 0 && effectiveDrops < Math.round(drops);
 
-    dropper.position.x = dropperOn ? 0 : 0.62;
-    dropper.position.z = dropperOn ? 0 : 0.22;
-    dropper.rotation.z = dropperOn ? 0 : -0.08;
+    const dropperOffset = dropperOn ? 0 : 1.02;
+    dropper.position.set(dropperOffset, 0, 0);
+    dropper.rotation.z = 0;
+    clampBlock.position.x = 0.18 + dropperOffset;
+    clampBoltA.position.x = 0.02 + dropperOffset;
+    clampBoltB.position.x = 0.34 + dropperOffset;
     const liquidHeight = clampValue(
       0.56 + (baseVolume / 60) * 0.26 + (effectiveDrops / 80) * 0.18,
       0.48,
       1.08,
     );
+    const beakerScale = 1 + (baseVolume - 40) * 0.0006;
+    beaker.scale.y = beakerScale;
     liquid.scale.y = liquidHeight;
     liquid.position.y = 0.06 + liquidHeight / 2;
-    const liquidTopY = beaker.position.y + liquid.position.y + liquidHeight / 2;
+    liquidMeniscus.position.y = 0.06 + liquidHeight;
+    const liquidTopY =
+      beaker.position.y +
+      (liquid.position.y + liquidHeight / 2) * beakerScale;
     const dropStartY = 2.49;
     const dropEndY = liquidTopY + 0.035;
+    pendant.visible = hasPendingDrop && t < 0.995;
+    if (pendant.visible) {
+      pendant.scale.set(
+        0.72 + Math.sin(t * Math.PI * 2) * 0.06,
+        1.08 + Math.sin(t * Math.PI * 2) * 0.08,
+        0.72 + Math.sin(t * Math.PI * 2) * 0.06,
+      );
+    }
     droplets.forEach((droplet) => {
       const offset = Number(droplet.userData.phase) || 0;
       const phase = (t * 5 + offset) % 1;
-      droplet.visible = dropperOn && drops > 0 && t < 0.985;
+      droplet.visible =
+        hasPendingDrop && effectiveDrops > 0 && t > 0.001 && t < 0.985;
       droplet.position.y =
         dropStartY - phase * Math.max(0.18, dropStartY - dropEndY);
       droplet.scale.set(
@@ -380,7 +566,23 @@ export const build: Build = (root, bind) => {
       );
     });
     swirlMat.color.copy(swirlRose).lerp(rose, 1 - pink);
-    swirlMat.opacity = pink * (mixed ? 0.34 : 0.18);
+    swirlMat.opacity = pink * (mixed ? 0.36 : 0.15);
+    unmixedPlume.visible = pink > 0.04 && !mixed;
+    unmixedPlume.rotation.y = t * 1.25;
+    unmixedPlume.position.y = 0.18 + Math.sin(t * Math.PI * 2) * 0.02;
+    plumeMat.opacity = 0.12 + pink * 0.24;
+    plumeArcs.forEach((arc, i) => {
+      arc.rotation.z = i * 0.85 + t * 0.55;
+      arc.scale.setScalar(1 + Math.sin(t * Math.PI * 2 + i) * 0.06);
+    });
+
+    statePips.forEach(({ pip, material, color, state: pipState }) => {
+      const active = pipState === state;
+      material.color.copy(color).multiplyScalar(active ? 1 : 0.24);
+      material.emissive.copy(color);
+      material.emissiveIntensity = active ? 1.35 : 0.05;
+      pip.scale.setScalar(active ? 1.22 : 0.9);
+    });
 
     stirRod.rotation.z =
       -0.32 + (mixed ? Math.sin(t * Math.PI * 2) * 0.065 : 0);
@@ -390,7 +592,6 @@ export const build: Build = (root, bind) => {
     knob.rotation.x = (acidConc - 0.05) * 3.2;
     knobRing.position.x = -2.25 + (acidConc - 0.2) * 0.04;
     guard.position.z = -1.16 + (baseConc - 0.2) * 0.03;
-    beaker.scale.y = 1 + (baseVolume - 40) * 0.0006;
     rubberBulb.scale.y = 1.22 + Math.sin(t * Math.PI * 2) * 0.015;
   };
 };

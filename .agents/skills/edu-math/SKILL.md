@@ -50,3 +50,9 @@ pnpm add @cleverfengliang/math@0.1.0
 
 - 本包 3 件组件均为**纯 2D** 交互/演示实验台，**零 Three.js 依赖**。统计模拟、悖论权重与函数切线经评估为平面呈现即可承载知识，内置 3D 舞台已移除（判据见项目 `docs/3d-necessity.md`）。
 - 安装本包不会引入 `three`；如需空间化数学演示，由宿主自行组合，不在本包范围内。
+<!-- workspace-only edu-math-fraction -->
+
+## 仅限工作区构建，未发布
+
+`edu-math-fraction` 使用 /fraction 的 registerMathFraction。两个相同整体比较等分与等值分数。输入 left、right 各含 numerator 和 denominator，示例 1/2 与 2/4。 完整输入见 packages/math/examples.json。不要用 npm 0.1.0 调用。
+<!-- end-workspace-only -->
