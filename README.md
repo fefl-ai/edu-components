@@ -1,8 +1,8 @@
 # EduKit · K-12 3D 互动科学实验室
 
-> **工作区预览**　PC 和大屏可在本地目录搜索「分数条」和「杠杆」。本地 46 个标签对应 44 个画廊入口，散点图和记录表由联动分析组合展示。分数条、杠杆及本轮化学精修尚未发布，下面的 npm 和公开 Skill 版本信息仍按已发布内容列示。[义务教育计划](docs/textbooks/compulsory.md) · [实拍对照](docs/hf12/README.md)
+> **画廊预览**　PC 和大屏可在目录搜索「分数条」「杠杆」「浮力」「热传递」「食物网」「积木」「等高线」「经纬网」。53 个标签对应 51 个画廊入口，散点图和记录表由联动分析组合展示。义务教育 A/B/C 三批扩展已全部发布。[义务教育计划](docs/textbooks/compulsory.md) · [实拍对照](docs/hf14/README.md)
 
-面向中小学的高保真 **2D / 3D 交互教学 Web Components**，覆盖信息科技、数学、物理、通用技术与化学。为教师、开发者与宿主 AI 提供可独立调用、组合、换肤的专业实验组件。
+面向中小学的高保真 **2D / 3D 交互教学 Web Components**，覆盖信息科技、数学、物理、通用技术、化学、小学科学与初中地理七学科。为教师、开发者与宿主 AI 提供可独立调用、组合、换肤的专业实验组件。
 
 [![npm version](https://img.shields.io/npm/v/@cleverfengliang%2Fit.svg)](https://www.npmjs.com/package/@cleverfengliang/it)
 [![components](https://img.shields.io/badge/components-Lit%20Web%20Components-324fff.svg)](https://lit.dev)
@@ -58,15 +58,17 @@
 
 `edu-tech-structure`：四边形框架受侧推剪切变形 vs 三角形桁架抗剪；倾角超临界角时重心垂线落出支撑面倾倒。
 
-## 五大学科包
+## 七大学科包
 
 | 包 | 学科 | 组件数 | 状态 | 3D |
 |---|---|---|---|---|
 | `@cleverfengliang/it` | 信息科技 | 28 | npm `0.2.0` 已发布 | 仅分拣 |
-| `@cleverfengliang/math` | 初中/高中数学 | 3 | npm `0.1.0` 已发布 | 纯 2D |
-| `@cleverfengliang/physics` | 初中/高中物理 | 3 | npm `0.1.0` 已发布 | 3 件 |
+| `@cleverfengliang/math` | 小学/初中/高中数学 | 6 | npm `0.2.0` 已发布 | 仅积木 |
+| `@cleverfengliang/physics` | 初中/高中物理 | 5 | npm `0.2.0` 已发布 | 3 件 |
 | `@cleverfengliang/tech` | 高中通用技术 | 2 | npm `0.1.0` 已发布 | 仅结构 |
-| `@cleverfengliang/chemistry` | 初中化学 | 8 | npm `0.1.0` 已发布 | 8 件 |
+| `@cleverfengliang/chemistry` | 初中化学 | 8 | npm `0.1.1` 已发布 | 8 件 |
+| `@cleverfengliang/science` | 小学科学 | 2 | npm `0.1.0` 已发布 | 纯 2D |
+| `@cleverfengliang/geography` | 初中地理 | 2 | npm `0.1.0` 已发布 | 2 件 |
 
 ## 快速接入
 
@@ -102,7 +104,7 @@ Lit Web Components 可直接用于原生页面、Vue、React 等任意 Web 宿�
 
 ## 面向宿主 AI 与技能市场
 
-五学科已整合为一个 Skill 包 [edukit](.agents/skills/edukit/SKILL.md)：入口文件提供学科路由、统一契约与 44 个标签速查，`references/` 下按学科承载教材触发、反例索引与完整接入示例。技能市场直接上传 [release/skills/edukit.zip](release/skills/edukit.zip)，上传说明见 [技能说明](docs/skill-marketplace.md)。Skill 只负责选件与接入指引，实际安装、注册、状态维护与资源卸载由宿主完成。
+七学科已整合为一个 Skill 包 [edukit](.agents/skills/edukit/SKILL.md)：入口文件提供学科路由、统一契约与 53 个标签速查，`references/` 下按学科承载教材触发、反例索引与完整接入示例。技能市场直接上传 [release/skills/edukit.zip](release/skills/edukit.zip)，上传说明见 [技能说明](docs/skill-marketplace.md)。Skill 只负责选件与接入指引，实际安装、注册、状态维护与资源卸载由宿主完成。
 
 ## 展示站与开发
 
