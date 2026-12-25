@@ -710,7 +710,7 @@
         color: #0b1215;
       }
 
-      /* Index Slide-Over Drawer (All 62 Components) */
+      /* Index Slide-Over Drawer (All 64 Components) */
       .index-backdrop {
         position: fixed;
         inset: 0;
@@ -1108,7 +1108,8 @@
         .main-nav a[href="docs/index.html"],
         #focus-smartboard,
         #museum-zoom-out,
-        #museum-zoom-in {
+        #museum-zoom-in,
+        #museum-sound {
           display: none;
         }
         #cards { grid-template-columns: 1fr; }
@@ -1147,6 +1148,9 @@
           </button>
           <button type="button" class="icon-btn scene-only" id="museum-zoom-in" aria-label="拉近视角" title="拉近视角">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M7.5 10.5h6M10.5 7.5v6M16 16l5 5"/></svg>
+          </button>
+          <button type="button" class="icon-btn scene-only" id="museum-sound" aria-label="空间音效与语音" aria-pressed="true" title="空间音效与语音">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
           </button>
           <button type="button" class="icon-btn scene-only" id="museum-fullscreen" aria-label="全屏" aria-pressed="false" title="全屏">
             <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
@@ -1271,6 +1275,7 @@
           <div class="theater-cue" id="theater-cue" aria-hidden="true">
             <span>拖拽环顾 · 点击器材/大屏/机器人互动 · 切至「漫游」用 WASD 操控 EduBot 机器人巡航</span>
           </div>
+          <div id="roam-prompt" hidden style="position:absolute;left:50%;bottom:84px;transform:translateX(-50%);z-index:8;padding:6px 14px;border-radius:6px;background:rgba(11,17,20,.84);border:1px solid color-mix(in srgb,var(--subj) 55%,transparent);color:#eef6f8;font-size:13px;pointer-events:none;white-space:nowrap"></div>
           <nav class="museum-dock" aria-label="展品导航">
             <button type="button" id="museum-prev" class="dock-step" aria-label="上一个展品" title="上一个展品">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
@@ -1290,12 +1295,12 @@
       <div id="index-backdrop" class="index-backdrop" hidden></div>
       <aside id="index-drawer" class="index-drawer" aria-label="组件目录索引" hidden>
         <div class="drawer-head">
-          <h2 id="drawer-title">组件目录 · 62 实验台</h2>
+          <h2 id="drawer-title">组件目录 · 64 实验台</h2>
           <button class="outline" id="close-index">关闭 ×</button>
         </div>
         <div class="drawer-summary">
           <span><strong>7</strong> 大学科</span>
-          <span><strong>62</strong> 个交互实验台</span>
+          <span><strong>64</strong> 个交互实验台</span>
           <span><strong>14</strong> 项 3D 模型 + <strong>2D 智慧大屏</strong></span>
           <span>支持 AI Skill 自动选件</span>
         </div>
@@ -1403,7 +1408,7 @@
         <div><span>关闭弹窗 / 退出课堂</span><kbd>Esc</kbd></div>
       </div>
       <p>
-        点击顶栏<strong>「组件目录」</strong>可检索全部 <strong>62 个</strong>交互实验台；进入实验台后可切换「交互 / 演示」模式、「影院暗色 / 课堂浅色」主题，或一键开启大字号<strong>课堂模式</strong>。
+        点击顶栏<strong>「组件目录」</strong>可检索全部 <strong>64 个</strong>交互实验台；进入实验台后可切换「交互 / 演示」模式、「影院暗色 / 课堂浅色」主题，或一键开启大字号<strong>课堂模式</strong>。
       </p>
       <p>
         已覆盖信息科技、数学、通用技术、物理、化学、小学科学与初中地理七大学科并发布至 npm。推荐通过宿主 AI 加载 <code>edukit</code> Skill 自动选件接入。

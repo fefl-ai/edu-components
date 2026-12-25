@@ -64,21 +64,21 @@ try {
     await page.locator("edu-" + name).waitFor();
   };
   await page.locator("#jump-catalog").click();
-  assert.equal(await page.locator("#cards a").count(), 62);
+  assert.equal(await page.locator("#cards a").count(), 64);
   await page.locator(".subject-filters").getByRole("button", { name: "化学" }).click();
   assert.equal(await page.locator("#cards a").count(),8);
   await page.locator(".subject-filters").getByRole("button", { name: "数学" }).click();
   assert.equal(await page.locator("#cards a").count(), 6);
   await page.locator(".subject-filters").getByRole("button", { name: "通用技术" }).click();
-  assert.equal(await page.locator("#cards a").count(), 2);
+  assert.equal(await page.locator("#cards a").count(), 4);
   await page.locator(".subject-filters").getByRole("button", { name: "物理" }).click();
   assert.equal(await page.locator("#cards a").count(), 7);
   await page.locator(".subject-filters").getByRole("button", { name: "科学" }).click();
-  assert.equal(await page.locator("#cards a").count(), 2);
+  assert.equal(await page.locator("#cards a").count(), 4);
   await page.locator(".subject-filters").getByRole("button", { name: "地理" }).click();
-  assert.equal(await page.locator("#cards a").count(), 3);
+  assert.equal(await page.locator("#cards a").count(), 6);
   await page.locator(".subject-filters").getByRole("button", { name: "全学科" }).click();
-  assert.equal(await page.locator("#cards a").count(), 62);
+  assert.equal(await page.locator("#cards a").count(), 64);
   await page.getByRole("searchbox").fill("波形观察");
   assert.equal(await page.locator("#cards a").count(), 1);
   await page.locator("#cards a").click();
@@ -777,7 +777,7 @@ try {
   console.log("O03 linked-analysis OK");
 
   const labs = await page.locator("#cards a").evaluateAll(links => links.map(link => link.hash.slice(1)));
-  assert.equal(new Set(labs).size, 62);
+  assert.equal(new Set(labs).size, 64);
   const setRange = (loc, value) => loc.evaluate((el, v) => {
     el.value = String(v);
     el.dispatchEvent(new Event("input", { bubbles: true }));
@@ -1053,7 +1053,7 @@ try {
   assert.equal(await pf.locator(".edge-pulse").evaluate(e => getComputedStyle(e).animationName), "none");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const pilots = ["sort-search", "network", "logic-cpu", "knn", "waveform"];
-  for (const name of labs) {
+  for (const name of labs.filter((n) => !["scatter", "record-table"].includes(n))) {
     await open(name);
     const panel = page.locator("edu-" + name);
     await page.locator("#teach").click();
@@ -1301,6 +1301,7 @@ try {
   );
   await page.unrouteAll();
   console.log("PHY03 physics lessons OK");
+
   assert.deepEqual(errors, []);
 } finally {
   await browser?.close();

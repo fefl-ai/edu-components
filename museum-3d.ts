@@ -1,4 +1,5 @@
 import * as T from "three";
+import { createEarthMapTexture } from "./packages/geography/src/earth-texture.ts";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { experiments } from "./packages/chemistry/src/kernels";
 import type { Build } from "./packages/chemistry/src/types";
@@ -22,6 +23,7 @@ import {
 } from "./museum-stage";
 import type { TheaterStage, TheaterStageKind } from "./museum-stage";
 import { ScienceAvatar } from "./museum-avatar";
+import { MuseumSpatialAudio } from "./museum-audio";
 
 type MuseumTick = ((sec: number) => void) & {
   setFocalLength?: (value: number) => void;
@@ -326,6 +328,44 @@ function buildMuseumOptics(g: T.Group) {
   let focalLength = 12;
   let imageDistance = 20;
 
+  const beamUniforms = { uTime: { value: 0 } };
+  const makeVolumetricBeamMat = () =>
+    new T.ShaderMaterial({
+      uniforms: beamUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      side: T.DoubleSide,
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vNormalView;
+        varying vec3 vViewPos;
+        void main() {
+          vUv = uv;
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = -mvPos.xyz;
+          vNormalView = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        varying vec2 vUv;
+        varying vec3 vNormalView;
+        varying vec3 vViewPos;
+        void main() {
+          vec3 n = normalize(vNormalView);
+          vec3 v = normalize(vViewPos);
+          float rim = abs(dot(n, v));
+          float core = pow(clamp(rim, 0.0, 1.0), 1.35);
+          float pulse = 0.85 + 0.15 * sin(vUv.y * 18.0 - uTime * 3.2);
+          float edgeFade = smoothstep(0.0, 0.12, vUv.y) * smoothstep(1.0, 0.86, vUv.y);
+          vec3 col = mix(vec3(0.96, 0.72, 0.30), vec3(1.0, 0.96, 0.82), core);
+          gl_FragColor = vec4(col, core * pulse * edgeFade * 0.24);
+        }
+      `,
+    });
+
   const rebuild = (nextFocalLength: number) => {
     root.traverse((object) => {
       const mesh = object as T.Mesh;
@@ -336,8 +376,8 @@ function buildMuseumOptics(g: T.Group) {
     focalLength = nextFocalLength;
     const options = {
       focalLength,
-      objectDistance: 30,
-      objectHeight: 5,
+      objectDistance: 20,
+      objectHeight: 4,
       occludedHalf: false,
     };
     const result = evaluateOptics(options);
@@ -388,6 +428,25 @@ function buildMuseumOptics(g: T.Group) {
       root.add(dot);
       photons.push({ mesh: dot, points: [incoming, lens, outgoing], phase: index * 0.31 });
     });
+
+    // Volumetric light cones aligned to real source -> lens -> image ray endpoints
+    const addCone = (start: T.Vector3, rStart: number, end: T.Vector3, rEnd: number) => {
+      const dir = end.clone().sub(start);
+      const len = dir.length();
+      if (len < 0.05) return;
+      const geo = new T.CylinderGeometry(rEnd, rStart, len, 24, 1, true);
+      const mesh = new T.Mesh(geo, makeVolumetricBeamMat());
+      mesh.position.copy(start).addScaledVector(dir, 0.5);
+      mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize());
+      mesh.userData.noShadow = true;
+      mesh.renderOrder = 5;
+      root.add(mesh);
+    };
+    const srcCenter = new T.Vector3(model.objectX, 1.6 + model.objectHeightWorld / 2, 0.035);
+    const lensCenter = new T.Vector3(0, 1.6, 0.035);
+    const imgCenter = new T.Vector3(model.screenX, 1.6 + (model.imageHeightWorld ?? 0) / 2, 0.035);
+    addCone(srcCenter, 0.06, lensCenter, 0.42);
+    addCone(lensCenter, 0.42, imgCenter, model.screenX > 0 ? 0.06 : 0.30);
     root.traverse((object) => {
       const mesh = object as T.Mesh;
       if (!mesh.isMesh) return;
@@ -399,6 +458,7 @@ function buildMuseumOptics(g: T.Group) {
   };
 
   const tick: MuseumTick = (sec: number) => {
+    beamUniforms.uTime.value = sec;
     for (const photon of photons) {
       const t = (sec * 0.28 + photon.phase) % 1;
       const scaled = t * 2;
@@ -423,9 +483,12 @@ function buildMuseumOptics(g: T.Group) {
 function buildTruss(g: T.Group) {
   const metal = 0xb7c1bd;
   const joint = 0xf5b84b;
+  const truss = new T.Group();
+  truss.rotation.z = (-10 * Math.PI) / 180; // Matches edu-tech-structure default tiltDeg: 10
+  g.add(truss);
   for (const z of [-0.38, 0.38]) {
-    addRod(g, new T.Vector3(-2, 0.22, z), new T.Vector3(2, 0.22, z), metal, 0.055);
-    addRod(g, new T.Vector3(-1.75, 1.34, z), new T.Vector3(1.75, 1.34, z), metal, 0.045);
+    addRod(truss, new T.Vector3(-2, 0.22, z), new T.Vector3(2, 0.22, z), metal, 0.055);
+    addRod(truss, new T.Vector3(-1.75, 1.34, z), new T.Vector3(1.75, 1.34, z), metal, 0.045);
     for (let i = 0; i < 4; i++) {
       const x0 = -2 + i;
       const x1 = x0 + 1;
@@ -433,15 +496,15 @@ function buildTruss(g: T.Group) {
       const top1 = new T.Vector3(x1 - 0.125, 1.34, z);
       const bottom0 = new T.Vector3(x0, 0.22, z);
       const bottom1 = new T.Vector3(x1, 0.22, z);
-      addRod(g, bottom0, top0, metal, 0.035);
-      addRod(g, top0, top1, metal, 0.035);
-      addRod(g, top1, bottom1, metal, 0.035);
-      addRod(g, i % 2 === 0 ? bottom0 : top0, i % 2 === 0 ? top1 : bottom1, joint, 0.026);
-      addBall(g, 0.075, joint, bottom0.x, bottom0.y, z, 0.04);
+      addRod(truss, bottom0, top0, metal, 0.035);
+      addRod(truss, top0, top1, metal, 0.035);
+      addRod(truss, top1, bottom1, metal, 0.035);
+      addRod(truss, i % 2 === 0 ? bottom0 : top0, i % 2 === 0 ? top1 : bottom1, joint, 0.026);
+      addBall(truss, 0.075, joint, bottom0.x, bottom0.y, z, 0.04);
     }
   }
   for (const x of [-1.75, 0, 1.75]) {
-    addRod(g, new T.Vector3(x, 1.34, -0.38), new T.Vector3(x, 1.34, 0.38), STEEL, 0.035);
+    addRod(truss, new T.Vector3(x, 1.34, -0.38), new T.Vector3(x, 1.34, 0.38), STEEL, 0.035);
   }
   addBox(g, 0.62, 0.6, 1.2, GRAPHITE, -1.45, -0.08, 0);
   addBox(g, 0.62, 0.6, 1.2, GRAPHITE, 1.45, -0.08, 0);
@@ -454,7 +517,7 @@ function geoPoint(latitude: number, longitude: number, radius: number) {
   return new T.Vector3(
     radius * cosLat * Math.cos(lon),
     radius * Math.sin(lat),
-    radius * cosLat * Math.sin(lon),
+    -radius * cosLat * Math.sin(lon),
   );
 }
 
@@ -468,16 +531,18 @@ function buildGlobe(g: T.Group) {
 
   const globe = new T.Group();
   tilted.add(globe);
+  const earthMap = createEarthMapTexture("dark");
   globe.add(
     new T.Mesh(
       new T.SphereGeometry(1.05, 48, 32),
       new T.MeshStandardMaterial({
-        color: 0x123c48,
-        roughness: 0.64,
-        metalness: 0.18,
+        color: earthMap ? 0xffffff : 0x123c48,
+        map: earthMap,
+        roughness: 0.66,
+        metalness: 0.12,
         emissive: 0x071d22,
-        emissiveIntensity: 0.2,
-        envMapIntensity: 0.38,
+        emissiveIntensity: earthMap ? 0.08 : 0.2,
+        envMapIntensity: 0.34,
       }),
     ),
   );
@@ -517,9 +582,9 @@ function buildGlobe(g: T.Group) {
   tilted.add(orbit);
   addRod(tilted, new T.Vector3(0, -1.38, 0), new T.Vector3(0, 1.38, 0), STEEL, 0.025);
   addBall(tilted, 0.07, AMBER, 0, 1.42, 0, 0.15);
-  globe.rotation.y = 0.65;
+  globe.rotation.y = Math.PI * 0.92;
   return (sec: number) => {
-    globe.rotation.y = 0.65 + sec * 0.08;
+    globe.rotation.y = Math.PI * 0.92 + sec * 0.08;
   };
 }
 
@@ -537,13 +602,13 @@ const CHEM_SCENES: Record<ChemName, () => Promise<{ build: Build }>> = {
 const CHEM_ORDER = Object.keys(experiments) as ChemName[];
 const FEATURE_CHEM: ChemName = "chem-filtration";
 const CHEM_BACK_POSITIONS: Array<[number, number]> = [
-  [-9.2, -9.4],
-  [-6.2, -10.8],
-  [-3.1, -11.6],
-  [0, -11.9],
-  [3.1, -11.6],
-  [6.2, -10.8],
-  [9.2, -9.4],
+  [10.8, -10.8],
+  [14.2, -10.8],
+  [17.4, -9.2],
+  [10.8, -6.6],
+  [14.6, -6.2],
+  [17.6, -4.6],
+  [15.4, -1.6],
 ];
 
 function batchMuseumMachine(root: T.Group) {
@@ -587,7 +652,7 @@ function chemExhibit(name: ChemName, index: number): MuseumExhibit {
     desc: experiment.question,
     subject: "chemistry",
     mode: "3d",
-    pos: featured ? [8.2, 0.2] : CHEM_BACK_POSITIONS[index],
+    pos: featured ? [11.6, 1.4] : CHEM_BACK_POSITIONS[index],
     display: "platform",
     scale: featured ? 0.47 : 0.3,
     radius: featured ? 2.15 : 1.45,
@@ -615,7 +680,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     desc: "物理 · 几何光学",
     subject: "physics",
     mode: "3d",
-    pos: [1.4, 1.8],
+    pos: [1.2, 3.0],
     display: "hero",
     scale: 1,
     radius: 4.15,
@@ -628,7 +693,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     desc: "原生 Three.js 分拣传送带与机械臂实时联动。",
     subject: "it",
     mode: "3d",
-    pos: [-6.8, 1.4],
+    pos: [-9.8, 2.2],
     display: "case",
     scale: 1.28,
     radius: 2.65,
@@ -640,7 +705,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
       const material = { color: "#314956", roughness: 0.43, metalness: 0.12 };
       const tick: MuseumTick = (sec) => {
         const t = sec % 8;
-        model.draw(sortingCycle(0.35, 3, t), 0.25, t * 0.35, material);
+        model.draw(sortingCycle(0.55, 3, t), 0.25, t * 0.55, material);
       };
       tick.dispose = () => model.dispose();
       return tick;
@@ -653,7 +718,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     desc: "三角形桁架与连接节点的稳定性展示。",
     subject: "tech",
     mode: "3d",
-    pos: [-5.8, -4.8],
+    pos: [-8.6, -5.8],
     display: "case",
     scale: 1.16,
     radius: 2.55,
@@ -666,7 +731,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     desc: "地理 · 地球与经纬网",
     subject: "geography",
     mode: "3d",
-    pos: [5.6, -5.2],
+    pos: [8.6, -7.2],
     display: "case",
     scale: 1.08,
     radius: 1.85,
@@ -679,7 +744,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     desc: "铜线回路与发光电子珠流动。",
     subject: "physics",
     mode: "3d",
-    pos: [-10.4, -2.4],
+    pos: [-15.2, -2.4],
     display: "case",
     scale: 1.55,
     radius: 1.35,
@@ -694,7 +759,9 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
         new T.Vector3(0.55, 0.25, 0.42),
       ], true);
       g.add(new T.Mesh(new T.TubeGeometry(curve, 36, 0.032, 10, true), matTex(getTex().brushedMetal, 0xd4b476, 0.42, 0.85)));
-      addBox(g, 0.28, 0.22, 0.22, color, 0, 0.3, -0.42, 0.3);
+      addBox(g, 0.28, 0.22, 0.22, color, -0.25, 0.3, -0.42, 0.3);
+      addBox(g, 0.34, 0.18, 0.18, 0x38bdf8, 0.28, 0.28, -0.42, 0.25);
+      addBox(g, 0.26, 0.22, 0.20, 0x2dd4bf, 0, 0.28, 0.42, 0.45);
       const dots = Array.from({ length: 6 }, () => addBall(g, 0.055, TEAL, 0, 0.25, 0, 0.7));
       return (sec) => dots.forEach((dot, i) => curve.getPointAt((i / 6 + sec * 0.2) % 1, dot.position));
     },
@@ -706,7 +773,7 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     desc: "轨道小车往返行驶。",
     subject: "physics",
     mode: "3d",
-    pos: [-10.4, -6.8],
+    pos: [-15.2, -8.2],
     display: "case",
     scale: 1.6,
     radius: 1.35,
@@ -718,7 +785,9 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
       car.position.set(0, 0.26, 0);
       g.add(car);
       return (sec) => {
-        car.position.x = Math.sin(sec * 1.1) * 0.52;
+        const t = sec % 8;
+        // Exact v0=8, a=-2 kinematics: rises to t=4, reverses back to origin at t=8
+        car.position.x = ((8 * t - t * t) / 16) * 1.04 - 0.52;
       };
     },
   },
@@ -785,10 +854,17 @@ export const SMARTBOARD_CHANNELS: readonly SmartboardChannel[] = [
   },
 ];
 
+export interface MuseumNearbyTarget {
+  name: string;
+  title: string;
+  isSmartboard?: boolean;
+}
+
 export interface MuseumCallbacks {
   onSelect?: (exhibit: MuseumExhibit | null) => void;
   onTourChange?: (playing: boolean) => void;
   onScreenChange?: (channel: SmartboardChannel, focused: boolean) => void;
+  onNearbyChange?: (nearby: MuseumNearbyTarget | null) => void;
 }
 
 export type MuseumZone = "center" | "it" | "chemistry" | "physics" | "tech" | "geography";
@@ -811,8 +887,8 @@ export class ScienceMuseum3D {
   private viewMode: "curated" | "roam" = "curated";
   private yaw = 0;
   private pitch = -0.06;
-  private pos = new T.Vector3(-1.2, 2.85, 11.4);
-  private lookAt = new T.Vector3(0.6, 2.25, -2.4);
+  private pos = new T.Vector3(-1.0, 4.6, 18.8);
+  private lookAt = new T.Vector3(0.4, 2.35, -3.5);
   private targetPos: T.Vector3 | null = null;
   private targetYaw: number | null = null;
   private targetPitch: number | null = null;
@@ -830,6 +906,9 @@ export class ScienceMuseum3D {
   private onSelect?: (exhibit: MuseumExhibit | null) => void;
   private onTourChange?: (playing: boolean) => void;
   private onScreenChange?: (channel: SmartboardChannel, focused: boolean) => void;
+  private onNearbyChange?: (nearby: MuseumNearbyTarget | null) => void;
+  private nearbyKey = "";
+  private floorPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
   private selected: MuseumExhibit | null = null;
   private opticsTick?: MuseumTick;
   private tourPlaying = false;
@@ -847,12 +926,15 @@ export class ScienceMuseum3D {
   private screenLastDraw = -1;
   private screenFocused = false;
   private avatar: ScienceAvatar;
+  private audio = new MuseumSpatialAudio();
   private roamDistance = 3.6;
+  private archTick?: (sec: number) => void;
 
   constructor(container: HTMLElement, cb: MuseumCallbacks = {}) {
     this.onSelect = cb.onSelect;
     this.onTourChange = cb.onTourChange;
     this.onScreenChange = cb.onScreenChange;
+    this.onNearbyChange = cb.onNearbyChange;
     const width = Math.max(300, container.clientWidth || 960);
     const height = Math.max(300, container.clientHeight || 600);
     this.scene.background = new T.Color(0x161f24);
@@ -891,7 +973,7 @@ export class ScienceMuseum3D {
     this.scene.environment = this.envRT.texture;
     this.scene.environmentIntensity = 0.68;
 
-    this.camera = new T.PerspectiveCamera(42, width / height, 0.1, 100);
+    this.camera = new T.PerspectiveCamera(54, width / height, 0.1, 120);
     this.buildArchitecture();
     this.buildSmartboard();
     this.buildExhibits();
@@ -916,13 +998,13 @@ export class ScienceMuseum3D {
   }
 
   private buildArchitecture() {
-    buildTheaterArchitecture(this.scene);
+    this.archTick = buildTheaterArchitecture(this.scene);
   }
 
   private buildSmartboard() {
     const group = new T.Group();
     group.name = "classroom-smartboard";
-    group.position.set(0.4, 4.18, -10.34);
+    group.position.set(0.4, 4.18, -14.34);
 
     // Sleek dark anodized aluminum bezel
     const bezelMat = new T.MeshStandardMaterial({
@@ -1286,8 +1368,9 @@ export class ScienceMuseum3D {
     this.endPointerDrag();
     this.clearCameraTarget();
     this.screenFocused = true;
-    this.avatar.walkTo(-2.9, -7.2, 0.4, -10.34);
-    this.moveTo(new T.Vector3(0.4, 4.05, 2.2), new T.Vector3(0.4, 4.12, -10.34));
+    this.avatar.walkTo(-3.4, -10.2, 0.4, -14.34);
+    this.audio.playFocus(0.4, -14.34);
+    this.moveTo(new T.Vector3(0.4, 4.1, -2.2), new T.Vector3(0.4, 4.12, -14.34));
     this.onScreenChange?.(SMARTBOARD_CHANNELS[this.screenChannelIndex], true);
   }
 
@@ -1299,7 +1382,7 @@ export class ScienceMuseum3D {
     spot.target.position.set(0, 0.6, 0);
     spot.castShadow = hero;
     if (hero) {
-      spot.shadow.mapSize.set(1024, 1024);
+      spot.shadow.mapSize.set(512, 512);
       spot.shadow.bias = -0.0002;
       spot.shadow.normalBias = 0.025;
     }
@@ -1363,7 +1446,8 @@ export class ScienceMuseum3D {
         if (!mesh.isMesh) return;
         const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         const transparent = materials.some((material) => material.transparent);
-        mesh.castShadow = !transparent && !mesh.userData.noShadow;
+        const isBgChem = ex.subject === "chemistry" && ex.name !== FEATURE_CHEM;
+        mesh.castShadow = !isBgChem && !transparent && !mesh.userData.noShadow;
         mesh.receiveShadow = !transparent;
       });
 
@@ -1383,7 +1467,6 @@ export class ScienceMuseum3D {
 
   private updateSelection() {
     if (this.selected) this.renderer.domElement.dataset.selectedExhibit = this.selected.name;
-    this.renderer.shadowMap.needsUpdate = true;
     for (const [exhibit, stage] of this.stages) {
       const root = this.exhibitRoots.get(exhibit);
       if (root) {
@@ -1446,6 +1529,7 @@ export class ScienceMuseum3D {
   }
 
   private onKeyDown = (event: KeyboardEvent) => {
+    this.audio.unlock();
     if (this.disposed || event.defaultPrevented || this.viewMode !== "roam") {
       this.keys.clear();
       return;
@@ -1458,7 +1542,17 @@ export class ScienceMuseum3D {
       return;
     }
     const key = event.key.toLowerCase();
-    if (!["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) return;
+    if (key === "e" && this.viewMode === "roam" && this.nearbyKey) {
+      event.preventDefault();
+      if (this.nearbyKey === "__smartboard__") {
+        this.focusSmartboard();
+      } else {
+        const target = MUSEUM_EXHIBITS.find((ex) => ex.name === this.nearbyKey);
+        if (target) this.focusExhibit(target);
+      }
+      return;
+    }
+    if (!["w", "a", "s", "d", "shift", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) return;
     event.preventDefault();
     this.setTourPlaying(false);
     this.clearCameraTarget();
@@ -1481,6 +1575,7 @@ export class ScienceMuseum3D {
   };
 
   private onPointerDown = (event: PointerEvent) => {
+    this.audio.unlock();
     if (this.disposed || this.dragging || (event.pointerType === "mouse" && event.button !== 0)) return;
     this.setTourPlaying(false);
     this.clearCameraTarget();
@@ -1560,7 +1655,16 @@ export class ScienceMuseum3D {
       return;
     }
     const found = hit && this.pickables.find((item) => item.mesh === hit.object);
-    if (found) this.focusExhibit(found.exhibit);
+    if (found) {
+      this.focusExhibit(found.exhibit);
+      return;
+    }
+    if (this.viewMode === "roam") {
+      const pt = new T.Vector3();
+      if (this.raycaster.ray.intersectPlane(this.floorPlane, pt)) {
+        this.avatar.walkTo(pt.x, pt.z, pt.x, pt.z);
+      }
+    }
   };
 
   private onPointerCancel = (event: PointerEvent) => {
@@ -1574,15 +1678,20 @@ export class ScienceMuseum3D {
     this.clearCameraTarget();
     if (this.viewMode === "curated") {
       const offset = this.pos.clone().sub(this.lookAt);
-      const distance = T.MathUtils.clamp(offset.length() * (1 + event.deltaY * 0.001), 4.2, 22);
+      const distance = T.MathUtils.clamp(offset.length() * (1 + event.deltaY * 0.001), 2.2, 24);
       this.pos.copy(this.lookAt).add(offset.normalize().multiplyScalar(distance));
       this.syncCameraAngles(this.pos, this.lookAt);
     } else {
-      this.roamDistance = T.MathUtils.clamp(this.roamDistance * (1 + event.deltaY * 0.0008), 2.4, 7.5);
+      this.roamDistance = T.MathUtils.clamp(this.roamDistance * (1 + event.deltaY * 0.0008), 0.15, 7.5);
     }
   };
 
+  private onWindowUnlockAudio = () => {
+    this.audio.unlock();
+  };
+
   private bindEvents(dom: HTMLCanvasElement) {
+    window.addEventListener("pointerdown", this.onWindowUnlockAudio, { once: true });
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", this.onWindowBlur);
@@ -1618,17 +1727,31 @@ export class ScienceMuseum3D {
       this.avatar.triggerWave();
     } else {
       this.avatar.endManual();
+      this.avatar.root.visible = true;
+      if (this.nearbyKey) {
+        this.nearbyKey = "";
+        delete this.renderer.domElement.dataset.nearbyExhibit;
+        this.onNearbyChange?.(null);
+      }
       if (this.selected) this.presentExhibit(this.selected);
     }
   }
 
   setTourPlaying(playing: boolean) {
     if (this.disposed || playing === this.tourPlaying) return;
+    if (playing) this.audio.unlock();
     if (playing && this.viewMode !== "curated") this.setViewMode("curated");
     this.tourPlaying = playing;
     this.tourElapsed = 0;
     this.renderer.domElement.dataset.tourPlaying = String(playing);
     this.onTourChange?.(playing);
+    if (playing) {
+      this.clearCameraTarget();
+      this.avatar.endManual();
+      this.avatar.root.visible = false;
+    } else if (this.viewMode !== "roam" || this.roamDistance >= 0.85) {
+      this.avatar.root.visible = true;
+    }
   }
 
   setMotionPlaying(playing: boolean) {
@@ -1643,9 +1766,16 @@ export class ScienceMuseum3D {
     this.renderer.domElement.dataset.motionRate = String(this.motionRate);
   }
 
+  setSoundEnabled(enabled: boolean) {
+    if (this.disposed) return;
+    this.audio.setEnabled(enabled);
+    this.renderer.domElement.dataset.soundEnabled = String(enabled);
+  }
+
   setFocalLength(value: number) {
     if (this.disposed || !this.opticsTick) return;
     this.opticsTick.setFocalLength?.(value);
+    this.audio.playOpticsClick();
     this.renderer.shadowMap.needsUpdate = true;
     const focalLength = this.opticsTick.getFocalLength?.() ?? 12;
     this.renderer.domElement.dataset.focalLength = String(focalLength);
@@ -1671,7 +1801,7 @@ export class ScienceMuseum3D {
     }
     this.screenFocused = false;
     this.onSelect?.(this.selected);
-    this.moveTo(new T.Vector3(-1.2, 2.85, 11.4), new T.Vector3(0.6, 2.25, -2.4));
+    this.moveTo(new T.Vector3(-1.0, 4.6, 18.8), new T.Vector3(0.4, 2.35, -3.5));
   }
 
   resetView() {
@@ -1682,7 +1812,7 @@ export class ScienceMuseum3D {
     this.endPointerDrag();
     this.clearCameraTarget();
     this.screenFocused = false;
-    this.moveTo(new T.Vector3(-1.2, 2.85, 11.4), new T.Vector3(0.6, 2.25, -2.4));
+    this.moveTo(new T.Vector3(-1.0, 4.6, 18.8), new T.Vector3(0.4, 2.35, -3.5));
     this.selected = MUSEUM_EXHIBITS[0];
     this.updateSelection();
     this.onSelect?.(this.selected);
@@ -1694,7 +1824,7 @@ export class ScienceMuseum3D {
     if (this.viewMode === "curated") {
       const offset = this.pos.clone().sub(this.lookAt);
       const factor = direction === 1 ? 0.84 : 1.19;
-      const distance = T.MathUtils.clamp(offset.length() * factor, 4.2, 22);
+      const distance = T.MathUtils.clamp(offset.length() * factor, 2.2, 24);
       const next = this.lookAt.clone().add(offset.normalize().multiplyScalar(distance));
       this.moveTo(next, this.lookAt);
     } else {
@@ -1727,12 +1857,13 @@ export class ScienceMuseum3D {
   private presentExhibit(exhibit: MuseumExhibit) {
     this.tourElapsed = 0;
     this.screenFocused = false;
+    this.audio.playFocus(exhibit.pos[0], exhibit.pos[1]);
     const [x, z] = exhibit.pos;
     const offsets: Record<string, [number, number, number]> = {
       "phy-optics": [-0.65, 2.45, 6.45],
       sorter: [2.85, 2.15, 4.45],
       "tech-structure": [2.85, 2.0, 4.25],
-      "geo-graticule": [-2.35, 1.9, 4.15],
+      "geo-graticule": [-1.75, 1.85, 3.05],
       "chem-filtration": [-2.45, 1.95, 3.85],
     };
     const offset = offsets[exhibit.name];
@@ -1751,13 +1882,6 @@ export class ScienceMuseum3D {
   private step(sec: number) {
     const dt = this.lastSec ? Math.min(0.05, sec - this.lastSec) : 1 / 60;
     this.lastSec = sec;
-    if (this.tourPlaying) {
-      this.tourElapsed += dt;
-      if (this.tourElapsed >= 7) {
-        const index = Math.max(0, MUSEUM_EXHIBITS.indexOf(this.selected ?? MUSEUM_EXHIBITS[0]));
-        this.presentExhibit(MUSEUM_EXHIBITS[(index + 1) % MUSEUM_EXHIBITS.length]);
-      }
-    }
     const activityEase = 1 - Math.exp(-3 * dt);
     for (const state of this.ticks) {
       if (this.exhibitRoots.get(state.exhibit)?.visible === false) continue;
@@ -1779,10 +1903,12 @@ export class ScienceMuseum3D {
       if (sec - this.screenLastDraw >= 0.05) {
         this.screenLastDraw = sec;
         this.drawSmartboard(sec * this.motionRate);
+      } else {
+        this.archTick?.(sec * this.motionRate);
       }
     }
 
-    const speed = 2.8 * dt;
+    const speed = (this.keys.has("shift") ? 5.2 : 2.8) * dt;
     const forward = new T.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
     const right = new T.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
     if (this.viewMode === "roam") {
@@ -1795,16 +1921,69 @@ export class ScienceMuseum3D {
       this.avatar.moveManual(mx, mz, dt);
       this.avatar.update(dt, this.motionPlaying && !this.motionQuery.matches);
       const ap = this.avatar.getPosition();
-      const desiredCam = new T.Vector3(
-        ap.x + Math.sin(this.yaw) * this.roamDistance,
-        1.95 - this.pitch * 1.35,
-        ap.z + Math.cos(this.yaw) * this.roamDistance,
-      );
-      desiredCam.x = T.MathUtils.clamp(desiredCam.x, -15.2, 15.2);
-      desiredCam.z = T.MathUtils.clamp(desiredCam.z, -9.8, 13.5);
-      desiredCam.y = T.MathUtils.clamp(desiredCam.y, 1.5, 5.2);
+      const firstPerson = this.roamDistance < 0.85;
+      this.avatar.root.visible = !firstPerson;
+      const desiredCam = firstPerson
+        ? new T.Vector3(ap.x, 1.68, ap.z)
+        : new T.Vector3(
+            ap.x + Math.sin(this.yaw) * this.roamDistance,
+            1.95 - this.pitch * 1.35,
+            ap.z + Math.cos(this.yaw) * this.roamDistance,
+          );
+      desiredCam.x = T.MathUtils.clamp(desiredCam.x, -20.5, 20.5);
+      desiredCam.z = T.MathUtils.clamp(desiredCam.z, -13.2, 14.5);
+      desiredCam.y = T.MathUtils.clamp(desiredCam.y, 1.45, 5.6);
       const ease = this.motionQuery.matches ? 1 : 1 - Math.exp(-8 * dt);
       this.pos.lerp(desiredCam, ease);
+
+      // Proximity check for nearby exhibit or smartboard (press E to focus)
+      let nextNearby: MuseumNearbyTarget | null = null;
+      let bestDist = Infinity;
+      const boardDist = Math.hypot(ap.x - 0.4, ap.z - -13.0);
+      if (boardDist <= 4.6) {
+        bestDist = boardDist;
+        nextNearby = { name: "__smartboard__", title: "2D 智慧大屏", isSmartboard: true };
+      }
+      for (const ex of MUSEUM_EXHIBITS) {
+        if (this.exhibitRoots.get(ex)?.visible === false) continue;
+        const d = Math.hypot(ap.x - ex.pos[0], ap.z - ex.pos[1]);
+        if (d <= 3.8 && d < bestDist) {
+          bestDist = d;
+          nextNearby = { name: ex.name, title: ex.title };
+        }
+      }
+      const nextKey = nextNearby ? nextNearby.name : "";
+      if (nextKey !== this.nearbyKey) {
+        this.nearbyKey = nextKey;
+        if (nextKey) this.renderer.domElement.dataset.nearbyExhibit = nextKey;
+        else delete this.renderer.domElement.dataset.nearbyExhibit;
+        this.onNearbyChange?.(nextNearby);
+      }
+    } else if (this.tourPlaying) {
+      this.avatar.update(dt * this.motionRate, this.motionPlaying && !this.motionQuery.matches);
+      const ap = this.avatar.getPosition();
+      const eyePos = new T.Vector3(ap.x, 1.48, ap.z);
+      const posEase = this.motionQuery.matches ? 1 : 1 - Math.exp(-4.2 * dt);
+      const rotEase = this.motionQuery.matches ? 1 : 1 - Math.exp(-3.0 * dt);
+      this.pos.lerp(eyePos, posEase);
+      const desiredYaw = this.avatar.getFacing() + Math.PI;
+      const yawDelta = Math.atan2(Math.sin(desiredYaw - this.yaw), Math.cos(desiredYaw - this.yaw));
+      this.yaw = Math.atan2(Math.sin(this.yaw + yawDelta * rotEase), Math.cos(this.yaw + yawDelta * rotEase));
+      this.pitch += (-0.05 - this.pitch) * rotEase;
+      if (this.avatar.isPausedAtStop()) {
+        const [lx, lz] = this.avatar.getCurrentLookAt();
+        const target = MUSEUM_EXHIBITS.find(
+          (ex) => this.exhibitRoots.get(ex)?.visible !== false && Math.hypot(ex.pos[0] - lx, ex.pos[1] - lz) < 2.5,
+        );
+        if (target && target !== this.selected) {
+          this.selected = target;
+          this.updateSelection();
+          this.onSelect?.(target);
+          this.audio.playFocus(target.pos[0], target.pos[1]);
+          this.avatar.triggerSpeak(3.4);
+          this.audio.speakCue(`${target.title}。${target.desc}`);
+        }
+      }
     } else {
       this.avatar.update(dt * this.motionRate, this.motionPlaying && !this.motionQuery.matches);
       if (this.targetPos) {
@@ -1823,6 +2002,7 @@ export class ScienceMuseum3D {
     this.camera.rotation.y = this.yaw;
     this.camera.rotation.x = this.pitch;
     this.camera.rotation.z = 0;
+    this.audio.updateListener(this.pos.x, this.pos.y, this.pos.z, this.yaw);
   }
 
   dispose() {
@@ -1833,6 +2013,7 @@ export class ScienceMuseum3D {
     const dom = this.renderer.domElement;
     dom.removeEventListener("pointerdown", this.onPointerDown);
     dom.removeEventListener("wheel", this.onWheel);
+    window.removeEventListener("pointerdown", this.onWindowUnlockAudio);
     window.removeEventListener("pointermove", this.onPointerMove);
     window.removeEventListener("pointerup", this.onPointerUp);
     window.removeEventListener("pointercancel", this.onPointerCancel);
@@ -1843,6 +2024,8 @@ export class ScienceMuseum3D {
     this.motionQuery.removeEventListener("change", this.onMotionChange);
     this.keys.clear();
     this.scene.traverse((object) => {
+      const mirror = object as T.Object3D & { getRenderTarget?: () => T.WebGLRenderTarget };
+      mirror.getRenderTarget?.().dispose();
       const drawable = object as T.Mesh & { isPoints?: boolean };
       if (!drawable.isMesh && !drawable.isPoints) return;
       drawable.geometry?.dispose();
@@ -1850,6 +2033,7 @@ export class ScienceMuseum3D {
       if (Array.isArray(material)) material.forEach((item) => item.dispose());
       else material?.dispose();
     });
+    this.audio.dispose();
     this.envRT?.dispose();
     this.pmrem?.dispose();
     this.disposers.forEach((dispose) => dispose());

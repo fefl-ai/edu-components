@@ -1836,83 +1836,165 @@ export function createTheaterStage(
   }
 }
 
-function makeWallPosterTexture(kind: "periodic" | "formulas"): T.CanvasTexture {
+function createSideScreenPainter(kind: "periodic" | "formulas"): {
+  texture: T.CanvasTexture;
+  draw: (sec: number) => void;
+} {
   const cv = document.createElement("canvas");
   cv.width = 512;
   cv.height = 320;
   const c = cv.getContext("2d")!;
-  c.fillStyle = "#162026";
-  c.fillRect(0, 0, 512, 320);
-  c.strokeStyle = "rgba(180,210,215,0.22)";
-  c.lineWidth = 4;
-  c.strokeRect(8, 8, 496, 304);
-
-  if (kind === "periodic") {
-    c.fillStyle = "#dce8ea";
-    c.font = "600 18px system-ui, sans-serif";
-    c.fillText("元素周期表 · PERIODIC TABLE", 24, 38);
-    const palette = ["#e07a5f", "#f2cc8f", "#5cd6d1", "#81b29a", "#7ea8f8", "#c8a2e8"];
-    const cellW = 24;
-    const cellH = 26;
-    const startX = 24;
-    const startY = 58;
-    for (let row = 0; row < 7; row++) {
-      for (let col = 0; col < 18; col++) {
-        if (row === 0 && col > 0 && col < 17) continue;
-        if ((row === 1 || row === 2) && col > 1 && col < 12) continue;
-        const x = startX + col * (cellW + 2);
-        const y = startY + row * (cellH + 3);
-        const color =
-          col === 0 ? palette[0]
-          : col === 1 ? palette[1]
-          : col >= 12 && col <= 16 ? palette[3]
-          : col === 17 ? palette[5]
-          : palette[2];
-        c.fillStyle = color;
-        c.globalAlpha = 0.24;
-        c.fillRect(x, y, cellW, cellH);
-        c.globalAlpha = 0.85;
-        c.strokeStyle = color;
-        c.lineWidth = 1.2;
-        c.strokeRect(x, y, cellW, cellH);
-        c.fillStyle = "#eef6f6";
-        c.font = "600 9px monospace";
-        c.fillText(String(row * 18 + col + 1).slice(0, 2), x + 4, y + 15);
-      }
-    }
-    c.globalAlpha = 1;
-    c.fillStyle = "rgba(180,210,215,0.55)";
-    c.font = "12px monospace";
-    c.fillText("H · C · N · O · Na · Mg · Al · Cl · Fe · Cu", 24, 294);
-  } else {
-    c.fillStyle = "#dce8ea";
-    c.font = "600 18px system-ui, sans-serif";
-    c.fillText("核心科学定律 · CORE LAWS", 24, 38);
-    const items = [
-      ["1/u + 1/v = 1/f", "几何光学 · 薄凸透镜成像", "#f5b84b"],
-      ["P = I²R = E²R / (R + r)²", "闭合电路与最大输出功率", "#5cd6d1"],
-      ["F浮 = ρ液 · g · V排", "阿基米德浮力原理", "#7ea8f8"],
-      ["f'(x₀) = lim Δy / Δx", "导数切线与函数极值", "#c8a2e8"],
-    ];
-    items.forEach(([eq, sub, col], idx) => {
-      const y = 66 + idx * 58;
-      c.fillStyle = "rgba(255,255,255,0.04)";
-      c.fillRect(24, y, 464, 48);
-      c.fillStyle = col;
-      c.fillRect(24, y, 4, 48);
-      c.font = "700 18px Consolas, monospace";
-      c.fillText(eq, 40, y + 22);
-      c.fillStyle = "#9cb2b8";
-      c.font = "12.5px system-ui, sans-serif";
-      c.fillText(sub, 40, y + 40);
-    });
-  }
   const tex = new T.CanvasTexture(cv);
   tex.colorSpace = T.SRGBColorSpace;
-  return tex;
+
+  const highlights: Array<[number, number, string, string]> = [
+    [0, 0, "1 H", "氢 · 1.008"],
+    [1, 13, "6 C", "碳 · 12.01"],
+    [1, 15, "8 O", "氧 · 16.00"],
+    [2, 0, "11 Na", "钠 · 22.99"],
+    [2, 16, "17 Cl", "氯 · 35.45"],
+    [3, 7, "26 Fe", "铁 · 55.85"],
+    [3, 10, "29 Cu", "铜 · 63.55"],
+  ];
+
+  const draw = (sec: number) => {
+    c.fillStyle = "#141e24";
+    c.fillRect(0, 0, 512, 320);
+    c.strokeStyle = "rgba(92,214,209,0.28)";
+    c.lineWidth = 3;
+    c.strokeRect(8, 8, 496, 304);
+
+    if (kind === "periodic") {
+      c.fillStyle = "#dce8ea";
+      c.font = "600 18px system-ui, sans-serif";
+      c.fillText("元素周期表 · LIVE ORBITAL", 24, 38);
+      const activeIdx = Math.floor(sec / 1.4) % highlights.length;
+      const [hRow, hCol, hSym, hLabel] = highlights[activeIdx];
+      const palette = ["#e07a5f", "#f2cc8f", "#5cd6d1", "#81b29a", "#7ea8f8", "#c8a2e8"];
+      const cellW = 24;
+      const cellH = 26;
+      const startX = 24;
+      const startY = 58;
+      for (let row = 0; row < 7; row++) {
+        for (let col = 0; col < 18; col++) {
+          if (row === 0 && col > 0 && col < 17) continue;
+          if ((row === 1 || row === 2) && col > 1 && col < 12) continue;
+          const x = startX + col * (cellW + 2);
+          const y = startY + row * (cellH + 3);
+          const isHot = row === hRow && col === hCol;
+          const color =
+            col === 0 ? palette[0]
+            : col === 1 ? palette[1]
+            : col >= 12 && col <= 16 ? palette[3]
+            : col === 17 ? palette[5]
+            : palette[2];
+          c.fillStyle = color;
+          c.globalAlpha = isHot ? 0.65 : 0.22;
+          c.fillRect(x, y, cellW, cellH);
+          c.globalAlpha = isHot ? 1 : 0.8;
+          c.strokeStyle = isHot ? "#ffffff" : color;
+          c.lineWidth = isHot ? 2 : 1.1;
+          c.strokeRect(x, y, cellW, cellH);
+          c.fillStyle = "#eef6f6";
+          c.font = "600 9px monospace";
+          c.fillText(String(row * 18 + col + 1).slice(0, 2), x + 4, y + 15);
+        }
+      }
+      c.globalAlpha = 1;
+      // Animated Bohr orbital in the upper-middle periodic gap
+      const cx = 205;
+      const cy = 96;
+      c.fillStyle = "#5cd6d1";
+      c.beginPath();
+      c.arc(cx, cy, 5, 0, Math.PI * 2);
+      c.fill();
+      for (let rIdx = 0; rIdx < 2; rIdx++) {
+        const rx = 22 + rIdx * 14;
+        const ry = 10 + rIdx * 6;
+        c.save();
+        c.translate(cx, cy);
+        c.rotate(rIdx === 0 ? 0.45 : -0.45);
+        c.strokeStyle = "rgba(92,214,209,0.45)";
+        c.lineWidth = 1.4;
+        c.beginPath();
+        c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        c.stroke();
+        const a = sec * (2.6 - rIdx * 0.7) + rIdx * 2.1;
+        c.fillStyle = rIdx === 0 ? "#f5b84b" : "#7ea8f8";
+        c.beginPath();
+        c.arc(Math.cos(a) * rx, Math.sin(a) * ry, 3.5, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+      }
+      c.fillStyle = "#eef6f6";
+      c.font = "700 14px monospace";
+      c.fillText(`${hSym} (${hLabel})`, 270, 92);
+      c.fillStyle = "rgba(180,210,215,0.6)";
+      c.font = "12px monospace";
+      c.fillText("LIVE ATOMIC TELEMETRY · 电子轨道实时演练", 24, 294);
+    } else {
+      c.fillStyle = "#dce8ea";
+      c.font = "600 18px system-ui, sans-serif";
+      c.fillText("核心科学定律 · LIVE WAVES", 24, 38);
+      const items = [
+        ["1/u + 1/v = 1/f", "几何光学 · 薄凸透镜成像", "#f5b84b"],
+        ["P = I²R = E²R / (R + r)²", "闭合电路与最大输出功率", "#5cd6d1"],
+        ["F浮 = ρ液 · g · V排", "阿基米德浮力原理", "#7ea8f8"],
+        ["f'(x₀) = lim Δy / Δx", "导数切线与函数极值", "#c8a2e8"],
+      ];
+      const activeLaw = Math.floor(sec / 2.2) % items.length;
+      items.forEach(([eq, sub, col], idx) => {
+        const y = 60 + idx * 54;
+        const hot = idx === activeLaw;
+        c.fillStyle = hot ? "rgba(92,214,209,0.12)" : "rgba(255,255,255,0.04)";
+        c.fillRect(24, y, 326, 46);
+        c.fillStyle = col;
+        c.fillRect(24, y, hot ? 6 : 4, 46);
+        c.font = "700 16px Consolas, monospace";
+        c.fillText(eq, 38, y + 21);
+        c.fillStyle = hot ? "#dce8ea" : "#9cb2b8";
+        c.font = "12px system-ui, sans-serif";
+        c.fillText(sub, 38, y + 38);
+      });
+      // Live animated phase wave + rotating vector on the right side
+      c.strokeStyle = "rgba(92,214,209,0.22)";
+      c.lineWidth = 1;
+      c.strokeRect(364, 60, 124, 208);
+      const vcx = 426;
+      const vcy = 114;
+      const vr = 34;
+      c.strokeStyle = "rgba(180,210,215,0.35)";
+      c.beginPath();
+      c.arc(vcx, vcy, vr, 0, Math.PI * 2);
+      c.stroke();
+      const ang = sec * 2.2;
+      c.strokeStyle = "#f5b84b";
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(vcx, vcy);
+      c.lineTo(vcx + Math.cos(ang) * vr, vcy + Math.sin(ang) * vr);
+      c.stroke();
+      c.strokeStyle = "#5cd6d1";
+      c.lineWidth = 2;
+      c.beginPath();
+      for (let px = 0; px <= 104; px += 4) {
+        const wy = 216 + Math.sin(px * 0.11 - sec * 3.2) * 24;
+        if (px === 0) c.moveTo(374 + px, wy);
+        else c.lineTo(374 + px, wy);
+      }
+      c.stroke();
+      c.fillStyle = "rgba(180,210,215,0.6)";
+      c.font = "12px monospace";
+      c.fillText("PHASE & HARMONIC MONITOR", 24, 294);
+    }
+    tex.needsUpdate = true;
+  };
+
+  draw(0);
+  return { texture: tex, draw };
 }
 
-export function buildTheaterArchitecture(scene: T.Scene): void {
+export function buildTheaterArchitecture(scene: T.Scene): (sec: number) => void {
   const root = new T.Group();
   root.name = "theater-architecture";
   scene.add(root);
@@ -1960,55 +2042,82 @@ export function buildTheaterArchitecture(scene: T.Scene): void {
     return mesh;
   };
 
-  // 1. Classroom floor & subtle lab tile grid
-  putBox(floorMaterial, 42, 0.24, 38, 0, -0.12, -2, false, true);
+  // 1. Spacious classroom floor & subtle lab tile grid (56m x 48m) + restrained central slate reflection sheen
+  const floorGlaze = new T.MeshStandardMaterial({
+    color: 0x1c252b,
+    roughness: 0.25,
+    metalness: 0.22,
+  });
+  putBox(floorGlaze, 28, 0.012, 22, 0.4, 0.002, -4.5, false, true);
+  putBox(floorMaterial, 56, 0.24, 48, 0, -0.125, -2, false, true);
+  // Subtle projected light-reflection pools in front of Smartboard and side screens
+  const poolMat = new T.MeshBasicMaterial({
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0.06,
+    depthWrite: false,
+  });
+  putBox(poolMat, 9.2, 0.004, 3.6, 0.4, 0.007, -11.4, false, false);
+  putBox(poolMat, 3.8, 0.004, 2.2, -11.6, 0.007, -12.0, false, false);
+  putBox(poolMat, 3.8, 0.004, 2.2, 12.2, 0.007, -12.0, false, false);
   const gridSpecs: BoxSpec[] = [];
-  for (let x = -16; x <= 16; x += 2) {
-    gridSpecs.push([x, 0.004, -2, 0.02, 0.008, 32]);
+  for (let x = -22; x <= 22; x += 2) {
+    gridSpecs.push([x, 0.004, -2, 0.02, 0.008, 40]);
   }
-  for (let z = -14; z <= 12; z += 2) {
-    gridSpecs.push([0, 0.004, z, 32, 0.008, 0.02]);
+  for (let z = -16; z <= 14; z += 2) {
+    gridSpecs.push([0, 0.004, z, 44, 0.008, 0.02]);
   }
   addBoxInstances(root, unitBox, floorTrim, gridSpecs, false, false);
 
   // Subtle warm wood floor inlay framing the teaching stage
-  putBox(woodDark, 14.4, 0.014, 0.14, 0.4, 0.007, -7.2, false, true);
-  putBox(woodDark, 14.4, 0.014, 0.14, 0.4, 0.007, 4.4, false, true);
+  putBox(woodDark, 18.4, 0.014, 0.14, 0.4, 0.007, -10.8, false, true);
+  putBox(woodDark, 18.4, 0.014, 0.14, 0.4, 0.007, 6.2, false, true);
 
-  // 2. Front Teaching Wall (z = -10.8) — anchors the room & eliminates empty void!
-  putBox(wallSlate, 34, 8.6, 0.4, 0, 4.3, -10.8, false, true);
+  // Subject floor guide strips connecting aisles to each discipline cluster
+  const guidePairs: Array<[number, number, number, number, number, number]> = [
+    [0x2dd4bf, 0.4, -5.6, 0.06, 8.8, 0.01],   // Central aisle -> Smartboard
+    [0x38bdf8, -4.8, 2.2, 6.4, 0.06, 0.01],   // Optical aisle -> IT Sorter
+    [0x10b981, -4.5, -5.8, 5.4, 0.06, 0.01],  // Center -> Tech Truss
+    [0x22c55e, 4.6, -7.2, 5.2, 0.06, 0.01],   // Center -> Geography Globe
+    [0x14b8a6, 7.6, -1.6, 5.2, 0.06, 0.01],   // Right aisle -> Chemistry Bench
+    [0xf59e0b, -11.4, -4.8, 5.8, 0.06, 0.01], // Left aisle -> Physics stations
+  ];
+  for (const [col, gx, gz, gw, gd, gh] of guidePairs) {
+    putBox(glowMaterial(col, 0.35, 0.55, 0.2), gw, gh, gd, gx, 0.009, gz, false, false);
+  }
+
+  // 2. Front Teaching Wall (z = -14.8) — spacious depth & zero clutter
+  putBox(wallSlate, 46, 9.6, 0.4, 0, 4.8, -14.8, false, true);
   // Warm wood acoustic slat panels flanking the central smartboard
   const slatSpecs: BoxSpec[] = [];
-  for (let i = 0; i < 16; i++) {
-    slatSpecs.push([-12.4 + i * 0.42, 4.15, -10.52, 0.18, 7.6, 0.12]);
-    slatSpecs.push([6.2 + i * 0.42, 4.15, -10.52, 0.18, 7.6, 0.12]);
+  for (let i = 0; i < 20; i++) {
+    slatSpecs.push([-14.8 + i * 0.42, 4.4, -14.52, 0.18, 8.2, 0.12]);
+    slatSpecs.push([6.8 + i * 0.42, 4.4, -14.52, 0.18, 8.2, 0.12]);
   }
   addBoxInstances(root, unitBox, woodWarm, slatSpecs, false, true);
   // Baseboard trim
-  putBox(woodDark, 34, 0.24, 0.16, 0, 0.12, -10.54, false, true);
+  putBox(woodDark, 46, 0.24, 0.16, 0, 0.12, -14.54, false, true);
 
-  // 3. Central Teaching Platform / Lectern & Smartboard Cabinet (directly under the 2D Smartboard at x=0.4, z=-10.2)
-  putBox(woodWarm, 10.2, 0.22, 2.2, 0.4, 0.11, -9.4, true, true);
-  putBox(metalDark, 10.3, 0.04, 2.26, 0.4, 0.22, -9.4, false, true);
+  // 3. Central Teaching Platform / Lectern & Smartboard Cabinet (under Smartboard at x=0.4, z=-14.34)
+  putBox(woodWarm, 11.4, 0.22, 2.4, 0.4, 0.11, -13.4, true, true);
+  putBox(metalDark, 11.5, 0.04, 2.46, 0.4, 0.22, -13.4, false, true);
   // Low media credenza beneath the smartboard
-  putBox(wallLight, 8.6, 0.82, 0.72, 0.4, 0.63, -10.12, true, true);
-  putBox(benchWhite, 8.76, 0.06, 0.8, 0.4, 1.07, -10.12, false, true);
+  putBox(wallLight, 9.0, 0.82, 0.72, 0.4, 0.63, -14.12, true, true);
+  putBox(benchWhite, 9.16, 0.06, 0.8, 0.4, 1.07, -14.12, false, true);
   // Subtle ambient LED strip behind the smartboard frame
-  putBox(screenBackGlow, 9.6, 0.06, 0.05, 0.4, 6.62, -10.48, false, false);
-  putBox(screenBackGlow, 9.6, 0.06, 0.05, 0.4, 1.72, -10.48, false, false);
+  putBox(screenBackGlow, 9.6, 0.06, 0.05, 0.4, 6.62, -14.48, false, false);
+  putBox(screenBackGlow, 9.6, 0.06, 0.05, 0.4, 1.72, -14.48, false, false);
 
-  // Teacher's Smart Lectern (slightly to the left of the board so it doesn't block center)
-  putBox(woodWarm, 1.35, 1.06, 0.72, -4.4, 0.75, -8.85, true, true);
-  putBox(benchWhite, 1.44, 0.06, 0.82, -4.4, 1.31, -8.85, false, true);
-  putBox(metalDark, 0.62, 0.05, 0.42, -4.4, 1.37, -8.82, false, true);
+  // Teacher's Smart Lectern (slightly to the left of the board)
+  putBox(woodWarm, 1.35, 1.06, 0.72, -5.2, 0.75, -12.85, true, true);
+  putBox(benchWhite, 1.44, 0.06, 0.82, -5.2, 1.31, -12.85, false, true);
+  putBox(metalDark, 0.62, 0.05, 0.42, -5.2, 1.37, -12.82, false, true);
 
-  // 4. Left & Right Science Cabinets + Educational Wall Posters (Periodic Table & Core Laws)
-  // Left Cabinet (under Periodic Table)
-  putBox(woodDark, 3.8, 1.28, 0.72, -9.2, 0.64, -10.05, true, true);
-  putBox(benchWhite, 3.92, 0.06, 0.8, -9.2, 1.31, -10.05, false, true);
-  // Right Cabinet (under Core Laws)
-  putBox(woodDark, 3.8, 1.28, 0.72, 9.8, 0.64, -10.05, true, true);
-  putBox(benchWhite, 3.92, 0.06, 0.8, 9.8, 1.31, -10.05, false, true);
+  // 4. Left & Right Science Cabinets + Educational Wall Posters
+  putBox(woodDark, 4.2, 1.28, 0.72, -11.6, 0.64, -14.05, true, true);
+  putBox(benchWhite, 4.32, 0.06, 0.8, -11.6, 1.31, -14.05, false, true);
+  putBox(woodDark, 4.2, 1.28, 0.72, 12.2, 0.64, -14.05, true, true);
+  putBox(benchWhite, 4.32, 0.06, 0.8, 12.2, 1.31, -14.05, false, true);
 
   // Colored reagent bottles & glassware silhouettes on the left/right lab cabinets
   const bottleColors = [0x2dd4bf, 0xf59e0b, 0x38bdf8, 0xfb7185, 0x34d399];
@@ -2020,13 +2129,13 @@ export function buildTheaterArchitecture(scene: T.Scene): void {
       transparent: true,
       opacity: 0.78,
     });
-    const bx = -10.4 + i * 0.58;
+    const bx = -12.8 + i * 0.58;
     const body = new T.Mesh(unitCyl, mat);
-    body.position.set(bx, 1.56, -10.0);
+    body.position.set(bx, 1.56, -14.0);
     body.scale.set(0.2, 0.44, 0.2);
     root.add(body);
     const cap = new T.Mesh(unitCyl, metalDark);
-    cap.position.set(bx, 1.82, -10.0);
+    cap.position.set(bx, 1.82, -14.0);
     cap.scale.set(0.11, 0.1, 0.11);
     root.add(cap);
   }
@@ -2038,61 +2147,83 @@ export function buildTheaterArchitecture(scene: T.Scene): void {
       0.16,
       0.46 + (i % 3) * 0.06,
       0.34,
-      8.5 + i * 0.22,
+      10.9 + i * 0.22,
       1.56 + (i % 3) * 0.03,
-      -10.0,
+      -14.0,
       false,
       true,
     );
   }
 
-  // Educational Wall Posters (not merged because they have unique textures)
-  const periodicMat = new T.MeshStandardMaterial({
-    map: makeWallPosterTexture("periodic"),
-    roughness: 0.42,
-    metalness: 0.05,
-  });
-  const periodicBoard = new T.Mesh(new T.PlaneGeometry(3.8, 2.38), periodicMat);
-  periodicBoard.position.set(-9.2, 3.7, -10.42);
-  putBox(metalDark, 3.94, 2.52, 0.08, -9.2, 3.7, -10.48, false, false);
+  // Educational Live Side Screens (Periodic Table Orbital + Core Laws Harmonic Wave)
+  const periodicPainter = createSideScreenPainter("periodic");
+  const periodicBoard = new T.Mesh(
+    new T.PlaneGeometry(3.8, 2.38),
+    new T.MeshBasicMaterial({ map: periodicPainter.texture }),
+  );
+  periodicBoard.position.set(-11.6, 3.85, -14.42);
+  putBox(metalDark, 3.94, 2.52, 0.08, -11.6, 3.85, -14.48, false, false);
 
-  const formulaMat = new T.MeshStandardMaterial({
-    map: makeWallPosterTexture("formulas"),
-    roughness: 0.42,
-    metalness: 0.05,
-  });
-  const formulaBoard = new T.Mesh(new T.PlaneGeometry(3.8, 2.38), formulaMat);
-  formulaBoard.position.set(9.8, 3.7, -10.42);
-  putBox(metalDark, 3.94, 2.52, 0.08, 9.8, 3.7, -10.48, false, false);
+  const formulaPainter = createSideScreenPainter("formulas");
+  const formulaBoard = new T.Mesh(
+    new T.PlaneGeometry(3.8, 2.38),
+    new T.MeshBasicMaterial({ map: formulaPainter.texture }),
+  );
+  formulaBoard.position.set(12.2, 3.85, -14.42);
+  putBox(metalDark, 3.94, 2.52, 0.08, 12.2, 3.85, -14.48, false, false);
 
-  // 5. Left & Right Classroom Side Walls (bright frosted daylight windows on left, lab storage wall on right)
-  putBox(wallSlate, 0.4, 8.6, 30, -16.4, 4.3, -1, false, true);
-  putBox(wallSlate, 0.4, 8.6, 30, 16.4, 4.3, -1, false, true);
+  // 5. Left & Right Classroom Side Walls (x = ±22.4)
+  putBox(wallSlate, 0.4, 9.6, 38, -22.4, 4.8, -2, false, true);
+  putBox(wallSlate, 0.4, 9.6, 38, 22.4, 4.8, -2, false, true);
 
-  // Left architectural daylight window bays (warm-cool soft sky glow)
+  // Left architectural daylight window bays
   const windowGlow = glowMaterial(0xbde0e8, 0.34, 0.4, 0.1);
-  for (const z of [-6.5, -1.5, 3.5]) {
-    putBox(metalDark, 0.18, 4.4, 3.8, -16.12, 4.3, z, false, false);
-    putBox(windowGlow, 0.06, 4.0, 3.4, -16.02, 4.3, z, false, false);
-    putBox(glassFrost, 0.04, 4.0, 3.4, -15.96, 4.3, z, false, false);
+  for (const z of [-9.5, -3.5, 2.5]) {
+    putBox(metalDark, 0.18, 4.6, 4.2, -22.12, 4.5, z, false, false);
+    putBox(windowGlow, 0.06, 4.2, 3.8, -22.02, 4.5, z, false, false);
+    putBox(glassFrost, 0.04, 4.2, 3.8, -21.96, 4.5, z, false, false);
   }
-  // Right wall warm wood shelving strips
+  // Right wall warm wood shelving strips + lab specimens & geometric models
   for (const y of [2.4, 3.8, 5.2]) {
-    putBox(woodWarm, 0.46, 0.08, 18, 15.95, y, -2.5, false, true);
+    putBox(woodWarm, 0.46, 0.08, 22, 21.95, y, -3.5, false, true);
+  }
+  const shelfSpecimens = [0x2dd4bf, 0xf59e0b, 0x38bdf8, 0xa78bfa, 0x34d399];
+  for (let i = 0; i < 8; i++) {
+    const sz = -11.5 + i * 2.2;
+    const mat = standard(shelfSpecimens[i % shelfSpecimens.length], 0.35, 0.25, 0.3);
+    const jar = new T.Mesh(unitCyl, mat);
+    jar.position.set(21.92, 2.66 + (i % 2) * 0.05, sz);
+    jar.scale.set(0.22, 0.42 + (i % 2) * 0.1, 0.22);
+    root.add(jar);
+    putBox(metalSilver, 0.26, 0.26, 0.26, 21.92, 3.98, sz + 0.5, false, true);
+  }
+
+  // Corner classroom greenery planters (front-left & front-right)
+  const leafMat = standard(0x1f6f54, 0.72, 0.04, 0.18);
+  for (const px of [-18.8, 18.8]) {
+    putBox(woodDark, 1.05, 0.68, 1.05, px, 0.34, -13.4, true, true);
+    putBox(metalDark, 1.1, 0.06, 1.1, px, 0.69, -13.4, false, true);
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2;
+      const bush = new T.Mesh(unitCyl, leafMat);
+      bush.position.set(px + Math.cos(a) * 0.2, 1.02 + (k % 2) * 0.16, -13.4 + Math.sin(a) * 0.2);
+      bush.scale.set(0.42, 0.62, 0.42);
+      root.add(bush);
+    }
   }
 
   // 6. Ceiling Acoustic Baffles & Modern Linear Classroom Pendant Lamps
   const baffleSpecs: BoxSpec[] = [];
-  for (let z = -9; z <= 9; z += 3) {
-    baffleSpecs.push([0, 7.95, z, 30, 0.24, 0.14]);
+  for (let z = -12; z <= 12; z += 4) {
+    baffleSpecs.push([0, 8.85, z, 40, 0.24, 0.14]);
   }
   addBoxInstances(root, unitBox, woodDark, baffleSpecs, false, false);
 
   const lampSpecs: BoxSpec[] = [
-    [0.4, 7.25, -6.2, 8.4, 0.07, 0.22],
-    [0.4, 7.25, 1.8, 8.4, 0.07, 0.22],
-    [-7.4, 7.25, -2.2, 5.2, 0.07, 0.22],
-    [7.8, 7.25, -2.2, 5.2, 0.07, 0.22],
+    [0.4, 7.95, -8.8, 9.6, 0.07, 0.22],
+    [0.4, 7.95, 2.2, 9.6, 0.07, 0.22],
+    [-10.4, 7.95, -3.2, 6.2, 0.07, 0.22],
+    [10.8, 7.95, -3.2, 6.2, 0.07, 0.22],
   ];
   addBoxInstances(root, unitBox, warmLightMat, lampSpecs, false, false);
   const lampHousingSpecs: BoxSpec[] = lampSpecs.map(
@@ -2121,4 +2252,12 @@ export function buildTheaterArchitecture(scene: T.Scene): void {
   rim.name = "theater-rim";
   rim.position.set(-12, 7.5, -5);
   root.add(hemi, key, rim);
+
+  let lastDraw = -1;
+  return (sec: number) => {
+    if (sec - lastDraw < 0.08) return;
+    lastDraw = sec;
+    periodicPainter.draw(sec);
+    formulaPainter.draw(sec);
+  };
 }

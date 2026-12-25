@@ -2,11 +2,11 @@
 
 本项目采用 **AI 主导推进** 协作模式：用户只需给出目标或“继续开发”，AI 自主按 `docs/progress.md` 队列连续推进任务切片，仅在遇到外部阻塞（`[!]`）、架构级/破坏性变更或正式发布授权时暂停确认。文档同步由门禁程序强制校验，不依赖口头约定。
 
-1. **状态检查与看板同步**：在项目根目录运行 `pnpm resume`（自动刷新可视化进度页 [progress.html](docs/progress.html)），读取 [进度](docs/progress.md)、[最近验证](docs/verification.md)、[首批规格](docs/pilot.md) 与 [教材调研总览](docs/textbooks/README.md)，核对 `git status` 与近期提交。
+1. **状态检查**：在项目根目录运行 `pnpm resume`，读取 [进度](docs/progress.md)、[最近验证](docs/verification.md)、[首批规格](docs/pilot.md) 与 [教材调研总览](docs/textbooks/README.md)，核对 `git status` 与近期提交。
 2. **自主领单与推进**：优先恢复唯一进行中项 `[~]`，否则自动领取队首待办 `[ ]` 改为 `[~]`，无需重复询问已确认范围。遇到缺失外部输入则标 `[!]` 并写明解除条件，继续推进其他独立项；队列耗尽时汇报。
 3. **切片实现与文档同步（强制）**：每个任务先写反例或断言，再实现并遵循 `docs/contract.md`、`docs/fidelity.md`、`docs/acceptance_criteria.md`。**凡改动代码，必须同步更新对应文档**（`docs/progress.md`、`docs/pilot.md`、`docs/textbooks/README.md` 等），并在本地维护好交互与演示模式（3D 可选漫游）。
-4. **门禁与验证**：运行 `pnpm verify -- 文件1 文件2`（只列本轮改动的 JS/TS 文件）。脚本会**前置执行文档同步门禁**（无文档同步直接拦截），随后对传入文件执行 ESLint、构建、内核与浏览器测试、本地包打包及宿主验证，并更新 `docs/verification.md` 与 `docs/progress.html`。不得运行全量 lint。
-5. **收尾与提交门禁**：验证通过后将切片改为 `[x]`，在 `docs/progress.md` 追加日期、变更、验收证据与限制，运行 `pnpm resume` 与 `pnpm gate` 确认看板与文档全部同步。仓库已配置 `.githooks/pre-commit`（执行 `pnpm gate --staged`），未同步文档或进度页面将拦截提交。未经要求不推送远程。
+4. **门禁与验证**：运行 `pnpm verify -- 文件1 文件2`（只列本轮改动的 JS/TS 文件）。脚本会**前置执行文档同步门禁**（无文档同步直接拦截），随后对传入文件执行 ESLint、构建、内核与浏览器测试、本地包打包及宿主验证，并更新 `docs/verification.md`。不得运行全量 lint。
+5. **收尾与提交门禁**：验证通过后将切片改为 `[x]`，在 `docs/progress.md` 追加日期、变更、验收证据与限制，运行 `pnpm resume` 与 `pnpm gate` 确认文档全部同步。仓库已配置 `.githooks/pre-commit`（执行 `pnpm gate --staged`），未同步文档将拦截提交。未经要求不推送远程。
 
 ## 支持终端
 

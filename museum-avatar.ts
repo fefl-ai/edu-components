@@ -28,21 +28,21 @@ const ROBOT_RADIUS = 0.62;
  * robot never clips into any apparatus.
  */
 const BOX_OBSTACLES: readonly ObstacleBox[] = [
-  // Central optical bench (pos [1.4, 1.8], ~8.4 x 2.2)
-  { minX: -3.0, maxX: 5.8, minZ: 0.35, maxZ: 3.35 },
+  // Central optical bench (pos [1.2, 3.0], ~8.4 x 2.2)
+  { minX: -3.2, maxX: 5.6, minZ: 1.5, maxZ: 4.5 },
   // Chemistry wet-lab bench cluster on the right & back-right
-  { minX: 4.5, maxX: 13.8, minZ: -10.6, maxZ: -0.6 },
+  { minX: 9.2, maxX: 18.8, minZ: -12.2, maxZ: 2.8 },
   // Front smartboard credenza & teaching platform
-  { minX: -5.4, maxX: 6.2, minZ: -11.0, maxZ: -8.15 },
+  { minX: -6.2, maxX: 6.8, minZ: -14.8, maxZ: -12.0 },
 ];
 
 const CIRCLE_OBSTACLES: readonly ObstacleCircle[] = [
-  { x: -6.8, z: 1.4, r: 2.9 },   // Smart sorter station
-  { x: -5.8, z: -4.8, r: 2.75 }, // Tech truss bridge
-  { x: 5.6, z: -5.2, r: 2.2 },   // Geography globe
-  { x: -10.4, z: -2.4, r: 1.85 },// Physics circuit
-  { x: -10.4, z: -6.8, r: 1.85 },// Physics kinematics
-  { x: -4.4, z: -8.85, r: 1.1 }, // Teacher lectern
+  { x: -9.8, z: 2.2, r: 2.9 },   // Smart sorter station
+  { x: -8.6, z: -5.8, r: 2.75 }, // Tech truss bridge
+  { x: 8.6, z: -7.2, r: 2.2 },   // Geography globe
+  { x: -15.2, z: -2.4, r: 1.85 },// Physics circuit
+  { x: -15.2, z: -8.2, r: 1.85 },// Physics kinematics
+  { x: -5.2, z: -12.85, r: 1.1 },// Teacher lectern
 ];
 
 /**
@@ -50,23 +50,24 @@ const CIRCLE_OBSTACLES: readonly ObstacleCircle[] = [
  * Every segment stays cleanly inside open classroom aisles.
  */
 const DEFAULT_PATROL: readonly AvatarWaypoint[] = [
-  { pos: [-2.8, 5.1], lookAt: [1.4, 1.8], pauseSec: 4.2 },  // Front-left of optical bench
-  { pos: [3.2, 5.1], lookAt: [1.4, 1.8], pauseSec: 3.5 },   // Front-right of optical bench
-  { pos: [6.8, 4.6], lookAt: [7.4, -2.0], pauseSec: 2.0 },  // Turn into right aisle
-  { pos: [6.8, 0.8], lookAt: [7.4, -2.0], pauseSec: 4.0 },  // Right chemistry view
-  { pos: [3.2, 5.1], lookAt: [1.4, 1.8], pauseSec: 1.5 },   // Return to front aisle
-  { pos: [-3.4, 5.1], lookAt: [-6.8, 1.4], pauseSec: 3.6 }, // Left corridor entry
-  { pos: [-3.4, -1.0], lookAt: [-6.8, 1.4], pauseSec: 3.8 },// Between optics & sorter
-  { pos: [-1.8, -6.4], lookAt: [0.4, -10.3], pauseSec: 5.0 },// In front of Giant 2D Smartboard
-  { pos: [2.2, -6.4], lookAt: [5.6, -5.2], pauseSec: 3.8 }, // Globe & smartboard right
-  { pos: [-1.8, -6.4], lookAt: [0.4, -10.3], pauseSec: 1.5 },// Back via center-left aisle
-  { pos: [-3.4, -1.0], lookAt: [1.4, 1.8], pauseSec: 1.2 },
+  { pos: [-3.2, 7.2], lookAt: [1.2, 3.0], pauseSec: 6.0 },   // Optical bench (phy-optics)
+  { pos: [7.6, 5.4], lookAt: [11.6, 1.4], pauseSec: 1.5 },   // Turn into right aisle
+  { pos: [7.6, 1.2], lookAt: [11.6, 1.4], pauseSec: 6.0 },   // Chemistry station (chem-filtration)
+  { pos: [4.2, 7.2], lookAt: [1.2, 3.0], pauseSec: 1.2 },    // Return to front aisle
+  { pos: [-5.2, 6.2], lookAt: [-9.8, 2.2], pauseSec: 6.0 },  // Smart sorter (sorter)
+  { pos: [-5.2, -5.8], lookAt: [-8.6, -5.8], pauseSec: 6.0 },// Tech truss bridge (tech-structure)
+  { pos: [-10.8, -2.4], lookAt: [-15.2, -2.4], pauseSec: 6.0 },// Physics circuit (phy-circuit)
+  { pos: [-10.8, -8.2], lookAt: [-15.2, -8.2], pauseSec: 6.0 },// Physics kinematics (phy-kinematics)
+  { pos: [-2.2, -9.2], lookAt: [0.4, -14.3], pauseSec: 6.0 },// Giant 2D Smartboard
+  { pos: [3.2, -9.2], lookAt: [8.6, -7.2], pauseSec: 6.0 },  // Geography globe (geo-graticule)
+  { pos: [-2.2, -9.2], lookAt: [0.4, -14.3], pauseSec: 1.2 },// Back via center-left aisle
+  { pos: [-5.2, -1.0], lookAt: [1.2, 3.0], pauseSec: 1.2 },
 ];
 
 function resolveCollisions(pos: T.Vector3): void {
   // Room perimeter bounds
-  pos.x = T.MathUtils.clamp(pos.x, -13.6, 13.6);
-  pos.z = T.MathUtils.clamp(pos.z, -7.8, 8.8);
+  pos.x = T.MathUtils.clamp(pos.x, -19.6, 19.6);
+  pos.z = T.MathUtils.clamp(pos.z, -11.8, 11.8);
 
   for (let pass = 0; pass < 3; pass++) {
     for (const box of BOX_OBSTACLES) {
@@ -196,6 +197,7 @@ export class ScienceAvatar {
   private tiltRoll = 0;
   private blinkTimer = 2.4;
   private waveTimer = 0;
+  private speakTimer = 0;
   private idleSec = 0;
 
   private patrolIndex = 0;
@@ -572,16 +574,27 @@ export class ScienceAvatar {
     drawEye(82);
     drawEye(174);
 
-    // Subtle friendly glowing mouth dot / smile curve
+    // Subtle friendly glowing mouth / animated voiceprint waveform when speaking
     c.lineWidth = 5;
     c.lineCap = "round";
     c.beginPath();
-    if (happy) {
+    if (this.speakTimer > 0) {
+      c.strokeStyle = "#2dd4bf";
+      c.lineWidth = 3;
+      for (let x = 76; x <= 180; x += 4) {
+        const amp = 4 + Math.sin(this.idleSec * 18 + x * 0.28) * 6;
+        const y = 120 + Math.sin(x * 0.35 + this.idleSec * 22) * amp * 0.55;
+        if (x === 76) c.moveTo(x, y);
+        else c.lineTo(x, y);
+      }
+      c.stroke();
+    } else if (happy) {
       c.arc(128 + gx * 0.5, 114, 18, 0.15 * Math.PI, 0.85 * Math.PI);
+      c.stroke();
     } else {
       c.arc(128 + gx * 0.5, 112, 12, 0.2 * Math.PI, 0.8 * Math.PI);
+      c.stroke();
     }
-    c.stroke();
 
     this.faceTex.needsUpdate = true;
   }
@@ -594,9 +607,22 @@ export class ScienceAvatar {
     return this.facing;
   }
 
+  isPausedAtStop(): boolean {
+    return this.pauseRemaining > 0;
+  }
+
+  getCurrentLookAt(): [number, number] {
+    const wp = this.customTarget ?? DEFAULT_PATROL[this.patrolIndex];
+    return Array.isArray(wp.lookAt) ? wp.lookAt : [wp.lookAt.x, wp.lookAt.z];
+  }
+
   triggerWave() {
     this.waveTimer = 2.4;
     this.pauseRemaining = Math.max(this.pauseRemaining, 2.6);
+  }
+
+  triggerSpeak(sec = 3.4) {
+    this.speakTimer = Math.max(this.speakTimer, sec);
   }
 
   /** Direct robot to glide safely to an exhibit or smartboard vantage point (collision-clamped). */
@@ -642,6 +668,7 @@ export class ScienceAvatar {
     }
 
     this.idleSec += dt;
+    if (this.speakTimer > 0) this.speakTimer = Math.max(0, this.speakTimer - dt);
 
     // 1. Autonomous obstacle-free corridor patrol
     if (!this.manualActive) {

@@ -236,6 +236,22 @@ const entries = [
     "#047d98",
   ],
   [
+    "scatter",
+    "刷选散点基础件",
+    "拖拽矩形框选散点，支持键盘步进与稳定记录定位。",
+    "在散点图上拖拽框选多个点，或使用方向键移动高亮记录。",
+    "#e6f7f1",
+    "#0f7b6c",
+  ],
+  [
+    "record-table",
+    "记录表基础件",
+    "按稳定记录 ID 行选与高密度字段浏览，支持双向定位。",
+    "点击表格行高亮当前记录，可与散点或清洗面板联动。",
+    "#f3f0ff",
+    "#5f3dc4",
+  ],
+  [
     "parameter",
     "参数控制器",
     "用滑块调节数值，演示等距步进。",
@@ -629,7 +645,7 @@ function initFxCanvas() {
 
 initFxCanvas();
 
-// 全库目录抽屉：从 3D 科学教室随时检索全部 62 个组件。
+// 全库目录抽屉：从 3D 科学教室随时检索全部 64 个组件。
 const indexDrawer = document.getElementById("index-drawer");
 const indexBackdrop = document.getElementById("index-backdrop");
 const openIndex = () => {
@@ -689,6 +705,8 @@ const GRADE_MAP: Record<string, string[]> = {
   "qa-rules": ["primary", "junior", "senior"],
   "logic-cpu": ["primary", "junior", "senior"],
   waveform: ["primary", "junior", "senior"],
+  scatter: ["junior", "senior"],
+  "record-table": ["junior", "senior"],
   parameter: ["primary", "junior", "senior"],
   playback: ["primary", "junior", "senior"],
   "math-fraction": ["primary", "junior"],
@@ -949,6 +967,10 @@ async function route() {
         ? ["/controls", "registerPlayback"]
         : it.name === "waveform"
           ? ["/waveform", "registerWaveform"]
+          : it.name === "scatter"
+            ? ["/scatter", "registerScatter"]
+            : it.name === "record-table"
+              ? ["/record-table", "registerRecordTable"]
           : it.name === "linked-analysis"
             ? ["/linked-analysis", "registerLinkedAnalysis"]
             : it.name === "clustering"
@@ -1022,7 +1044,9 @@ async function route() {
       it.name === "parameter"
         ? { min: 0, max: 2, step: 0.1, label: "增益" }
         : { mode: it.name === "playback" ? "demo" : "interactive" },
-    data: local ? local.example.data :
+    data: local
+      ? (it.name === "phy-optics" ? { ...local.example.data, focalLength } : local.example.data)
+      :
       it.name === "parameter"
         ? { value: 1 }
         : it.name === "playback"
@@ -1034,6 +1058,10 @@ async function route() {
                 ),
                 rate: 32,
               }
+            : it.name === "scatter"
+              ? itExamples["edu-scatter"].data
+              : it.name === "record-table"
+                ? itExamples["edu-record-table"].data
             : it.name === "linked-analysis"
               ? { records: DEFAULT_LINKED_RECORDS }
               : it.name === "clustering"
@@ -1164,6 +1192,7 @@ type MuseumHandle = {
   setMotionPlaying: (playing: boolean) => void;
   setMotionRate: (rate: number) => void;
   setFocalLength: (value: number) => void;
+  setSoundEnabled?: (enabled: boolean) => void;
   setScreenChannel: (id: string, focus?: boolean) => void;
   focusSmartboard: () => void;
   dispose: () => void;
@@ -1181,6 +1210,7 @@ let tourPlaying = false;
 let motionPlaying = !reducedMotionQuery.matches;
 let motionRate = 1;
 let focalLength: FocalLength = 12;
+let soundEnabled = true;
 
 const rail = el("museum-rail");
 const hallButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-hall]"));
@@ -1473,6 +1503,13 @@ motionRateButtons.forEach((button) =>
     changeMotionRate(Number(button.dataset.motionRate)),
   ),
 );
+el("museum-sound")?.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  const btn = el("museum-sound");
+  btn.setAttribute("aria-pressed", String(soundEnabled));
+  btn.style.opacity = soundEnabled ? "1" : "0.45";
+  activeMuseum?.setSoundEnabled?.(soundEnabled);
+});
 el("museum-fullscreen").addEventListener("click", async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -1509,6 +1546,16 @@ async function openMuseum() {
       onScreenChange: (ch, focused) => {
         syncSmartboardUI(ch.id, focused);
       },
+      onNearbyChange: (nearby) => {
+        const prompt = document.getElementById("roam-prompt");
+        if (!prompt) return;
+        if (nearby) {
+          prompt.textContent = `按 E 聚焦：${nearby.title}（Shift 快走 · 滚轮可切第一人称）`;
+          prompt.hidden = false;
+        } else {
+          prompt.hidden = true;
+        }
+      },
     });
     const restoreName = selectedName;
     if (currentHall !== "all") activeMuseum.teleportZone(currentHall);
@@ -1522,6 +1569,7 @@ async function openMuseum() {
     activeMuseum?.setMotionPlaying?.(motionPlaying);
     activeMuseum?.setMotionRate?.(motionRate);
     activeMuseum?.setFocalLength?.(focalLength);
+    activeMuseum?.setSoundEnabled?.(soundEnabled);
   } catch {
     host.textContent = "3D 科学剧场需要 WebGL 支持。";
   }

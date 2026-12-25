@@ -1,6 +1,7 @@
 import { html } from "lit";
 import { Panel } from "./base";
 import { loop, whileLoop, type LoopFrame, type Cell } from "./kernels";
+import { renderLegend } from "./tokens";
 
 const symbols: Record<Cell, string> = {
   pending: "·",
@@ -118,7 +119,12 @@ export class Loops extends Panel {
     return html`<div class="row" style="margin:14px 0">
         ${["for · break", "for · continue", "while"].map((name, i) => html`<button ?disabled=${this.mode !== "interactive"} aria-pressed=${(kind ? 2 : skip) === i} @click=${() => this.choose(i)}>${name}</button>`)}
       </div>
-      <article>
+      ${renderLegend([
+        { label: "已输出 ✓", color: "var(--_edu-accent)" },
+        { label: "跳过 / 终止", color: "var(--_edu-compare)" },
+        { label: "未到达 ·", color: "var(--_edu-muted)" },
+      ])}
+      <article style="margin-top:10px">
         <div style="min-width:0">
           <pre>
 ${this.code().map((line, i) => html`<div class=${i === f.line ? "active" : ""}>${[i === f.line ? "▶ " : "  ", i + 1, "  ", line]}</div>`)}</pre>

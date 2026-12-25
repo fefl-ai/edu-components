@@ -1,5 +1,6 @@
 import * as T from "three";
 import { Edu3DStage, type Edu3DTheme } from "@cleverfengliang/core/3d";
+import { createEarthMapTexture, type EarthTextureTheme } from "./earth-texture.ts";
 import type {
   GeoPoint,
   GraticuleGridStep,
@@ -32,7 +33,7 @@ function unitGeoVector(latitude: number, longitude: number) {
   return new T.Vector3(
     cosLat * Math.cos(lon),
     Math.sin(lat),
-    cosLat * Math.sin(lon),
+    -cosLat * Math.sin(lon),
   );
 }
 
@@ -72,6 +73,7 @@ export class Graticule3DStage extends Edu3DStage {
   private gridLines?: T.LineSegments;
   private majorLines?: T.LineSegments;
   private currentStep: GraticuleGridStep | null = null;
+  private textureTheme: EarthTextureTheme | null = null;
   private cachedMarker: GeoPoint = { latitude: 0, longitude: 0 };
   private cachedReference: GeoPoint = { latitude: 0, longitude: 0 };
   private surfaceDrag:
@@ -93,24 +95,31 @@ export class Graticule3DStage extends Edu3DStage {
     super(container, {
       theme,
       on2D: callbacks.on2D,
-      cameraPos: [-6.4, 4.2, 4.8],
+      cameraPos: [-3.2, 4.5, -6.8],
       target: [0, EARTH_CENTER_Y, 0],
       fov: 36,
       gridSize: 14,
       floorRadius: 8,
       hint: "拖动标记点或对照点 · 切换 15° / 30° 经纬网",
       views: [
+        { label: "中国", pos: [-1.4, 3.3, -3.3], target: [0, EARTH_CENTER_Y, 0] },
         { label: "侧面", pos: [0, 3.1, 7.6], target: [0, EARTH_CENTER_Y, 0] },
         { label: "俯视", pos: [0, 8.5, 0.05], target: [0, EARTH_CENTER_Y, 0] },
       ],
     });
+    this.controls.minDistance = 2.75;
     this.callbacks = callbacks;
     this.canvas = this.renderer.domElement;
     const p = this.palette;
 
+    const earthMap = createEarthMapTexture(theme);
+    this.textureTheme = theme;
     this.earthMaterial = new T.MeshStandardMaterial({
-      color: new T.Color(p.floor).lerp(new T.Color(p.signal2), 0.72),
-      roughness: 0.68,
+      color: earthMap
+        ? 0xffffff
+        : new T.Color(p.floor).lerp(new T.Color(p.signal2), 0.72),
+      map: earthMap,
+      roughness: 0.72,
       metalness: 0.04,
       envMapIntensity: 0.28,
     });
@@ -194,9 +203,20 @@ export class Graticule3DStage extends Edu3DStage {
     const p = this.palette;
     this.cachedMarker = { ...result.marker };
     this.cachedReference = { ...result.reference };
-    this.earthMaterial.color
-      .copy(new T.Color(p.floor))
-      .lerp(new T.Color(p.signal2), 0.72);
+    if (this.textureTheme !== this.theme) {
+      this.earthMaterial.map?.dispose();
+      const nextMap = createEarthMapTexture(this.theme);
+      this.earthMaterial.map = nextMap;
+      this.earthMaterial.needsUpdate = true;
+      this.textureTheme = this.theme;
+    }
+    if (this.earthMaterial.map) {
+      this.earthMaterial.color.setHex(0xffffff);
+    } else {
+      this.earthMaterial.color
+        .copy(new T.Color(p.floor))
+        .lerp(new T.Color(p.signal2), 0.72);
+    }
     this.gridMaterial.color.setHex(p.gridLine);
     this.majorMaterial.color.setHex(p.focus);
     this.arcMaterial.color.setHex(p.signal);
@@ -432,7 +452,7 @@ export class Graticule3DStage extends Edu3DStage {
     const length = relative.length();
     if (length < 1e-6) return null;
     const latitude = (Math.asin(clamp(relative.y / length, -1, 1)) * 180) / Math.PI;
-    const longitude = (Math.atan2(relative.z, relative.x) * 180) / Math.PI;
+    const longitude = (Math.atan2(-relative.z, relative.x) * 180) / Math.PI;
     return {
       latitude: clamp(Math.round(latitude), -90, 90),
       longitude: clamp(Math.round(longitude), -MAX_GRID_INDEX, MAX_GRID_INDEX),

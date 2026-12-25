@@ -1,7 +1,18 @@
 import assert from "node:assert/strict";
 
+const normColor = (c) => {
+  const m = String(c).match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/i);
+  if (!m) return String(c).toLowerCase();
+  return (
+    "#" +
+    [m[1], m[2], m[3]]
+      .map((n) => Number(n).toString(16).padStart(2, "0"))
+      .join("")
+  );
+};
+
 const material = (color, roughness, metalness) => ({
-  color,
+  color: normColor(color),
   roughness,
   metalness,
 });
@@ -47,8 +58,14 @@ export async function checkQa(page, open) {
     el.refreshTheme();
     return { themed, restored: el.beltMaterial() };
   });
-  assert.deepEqual(cssTheme.themed, material("#8a4634", 0.43, 0.12));
-  assert.deepEqual(cssTheme.restored, material("#314956", 0.43, 0.12));
+  assert.deepEqual(
+    { ...cssTheme.themed, color: normColor(cssTheme.themed.color) },
+    material("#8a4634", 0.43, 0.12),
+  );
+  assert.deepEqual(
+    { ...cssTheme.restored, color: normColor(cssTheme.restored.color) },
+    material("#314956", 0.43, 0.12),
+  );
 
   const mounts = await page.evaluate(async () => {
     const preview = document.querySelector("#preview");

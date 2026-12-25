@@ -5,6 +5,7 @@ import { html, svg } from "lit";
 
 import { Panel, type Input } from "./base";
 import { evaluateExpression, type ExprNode } from "./expression";
+import { renderLegend } from "./tokens";
 const defaults = ["a + b * 4", "(a + b) * 4"];
 type Snapshot = ReturnType<Panel["snapshot"]> & { formula?: string };
 type FormulaInput = Input & { config: { formula?: string }; state?: Snapshot };
@@ -223,6 +224,11 @@ export class Expression extends Panel {
         /），以及比较、and、or、not。</small
       >
       ${this.issue ? html`<p role="alert">${this.issue}，保留上一次有效算式。</p>` : ""}
+      ${renderLegend([
+        { label: "当前求值节点", color: "var(--_edu-compare)" },
+        { label: "已求值子式", color: "var(--_edu-accent)" },
+        { label: "待求值节点", color: "var(--_edu-border)" },
+      ])}
       <article style="margin-top:14px">
         ${this.tree()}
         <aside>

@@ -2,6 +2,7 @@ import { html } from "lit";
 import { Panel, register } from "./base";
 import { WavePanel } from "./waveform";
 import { waveform, periodic, folded, sample } from "./kernels";
+import { renderLegend } from "./tokens";
 
 type Fields = Panel["fields"];
 
@@ -75,10 +76,12 @@ export class Signal extends WavePanel {
     const { pts, rms } = this.plot;
     const p = pts[this.frame];
     return html`<div class="stage">
-        <div class="row" style="padding:12px 20px 0;font-size:14px">
-          <span>● ${["正弦波", "三角波", "方波"][shape]}与采样点</span
-          ><span style="color:var(--_edu-compare)">▰ 量化保持</span
-          ><span style="color:var(--_edu-range)">┄ 量化样点周期重建</span>
+        <div style="padding:12px 20px 0">
+          ${renderLegend([
+            { label: `${["正弦波", "三角波", "方波"][shape]}与采样点`, color: "var(--_edu-accent)" },
+            { label: "量化保持", color: "var(--_edu-compare)" },
+            { label: "量化样点周期重建", color: "var(--_edu-range)" },
+          ])}
         </div>
         ${this.chart(this.plot)}
       </div>

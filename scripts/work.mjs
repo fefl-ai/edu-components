@@ -1,13 +1,11 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { renderProgressHtml } from "./progress-page.mjs";
 
 const git = (...args) =>
   execFileSync("git", args, { encoding: "utf8" }).trimEnd();
 const read = (p) => readFileSync(p, "utf8");
 const report = "docs/verification.md";
-const progressPage = "docs/progress.html";
 
 const inventory = () =>
   git("ls-files", "-z", "--cached", "--others", "--exclude-standard")
@@ -16,8 +14,7 @@ const inventory = () =>
       (p) =>
         p &&
         existsSync(p) &&
-        !p.endsWith(".md") &&
-        p !== progressPage,
+        !p.endsWith(".md"),
     )
     .sort();
 
@@ -72,30 +69,6 @@ function checkDocSyncGate({ stagedOnly = false } = {}) {
       `门禁拦截：检测到代码变更（${codeChanged.join(", ")}），但未同步更新文档（如 docs/progress.md、docs/pilot.md、docs/textbooks/README.md、AGENTS.md）。请同步文档后再执行。`,
     );
   }
-
-  const expectedHtml = renderProgressHtml().replaceAll("\r\n", "\n");
-  const actualHtml = existsSync(progressPage)
-    ? read(progressPage).replaceAll("\r\n", "\n")
-    : "";
-  if (expectedHtml !== actualHtml) {
-    throw Error(
-      "门禁拦截：docs/progress.html 与 docs/progress.md 或 docs/verification.md 不同步，请先运行 pnpm progress 或 pnpm resume。",
-    );
-  }
-
-  if (
-    stagedOnly &&
-    (changed.includes("docs/progress.md") || changed.includes(report)) &&
-    !changed.includes(progressPage)
-  ) {
-    throw Error(
-      "门禁拦截：暂存了 docs/progress.md 或 docs/verification.md，但未暂存同步后的 docs/progress.html。",
-    );
-  }
-}
-
-function syncProgressPage() {
-  writeFileSync(progressPage, renderProgressHtml(), "utf8");
 }
 
 const files = inventory();
@@ -115,7 +88,6 @@ const next = active[0] ?? queue.find((m) => m[1] === " ");
 const cmd = process.argv[2];
 
 if (cmd === "resume") {
-  syncProgressPage();
   console.log(
     git("status", "--short", "--branch"),
     git("log", "-2", "--oneline"),
@@ -131,18 +103,14 @@ if (cmd === "resume") {
       ? "代码与最近通过记录一致"
       : "没有匹配的通过记录，请检查变更或重新验证",
   );
-  console.log("已同步进度看板：docs/progress.html");
   console.log("详见 docs/progress.md 和 docs/verification.md");
-} else if (cmd === "progress") {
-  syncProgressPage();
-  console.log("已生成进度看板：docs/progress.html");
 } else if (cmd === "gate") {
   const stagedOnly = process.argv.includes("--staged");
   checkDocSyncGate({ stagedOnly });
   console.log(
     stagedOnly
-      ? "门禁通过（暂存区）：文档与进度看板均已同步"
-      : "门禁通过：文档与进度看板均已同步",
+      ? "门禁通过（暂存区）：文档已同步"
+      : "门禁通过：文档已同步",
   );
 } else if (cmd === "verify") {
   const targets = process.argv
@@ -155,7 +123,6 @@ if (cmd === "resume") {
   )
     throw Error("请显式列出本次实际改动的代码文件");
 
-  syncProgressPage();
   checkDocSyncGate({ stagedOnly: false });
 
   const commands = [
@@ -168,7 +135,7 @@ if (cmd === "resume") {
   let log = `# 最近本地验证\n\n${new Date().toISOString()} · Node ${process.version} · ${next?.[2] ?? "回归"}\n\n代码及配置 SHA-256（不含 Markdown、忽略项和 Git 元数据）\n\n${hash}\n\n`;
   writeFileSync(report, log + "验证进行中，若中断请重新运行。\n");
   for (const args of commands) {
-    const r = spawnSync(process.execPath, [process.env.npm_execpath, ...args], {
+    const r = spawnSync(process.execPath, [process.execPath ? process.env.npm_execpath : "", ...args], {
       stdio: "inherit",
     });
     log +=
@@ -187,7 +154,6 @@ if (cmd === "resume") {
     report,
     log + "\n结果：" + (process.exitCode ? "未通过" : "通过") + "\n",
   );
-  syncProgressPage();
 } else {
-  throw Error("使用 pnpm resume | pnpm verify | pnpm gate | pnpm progress");
+  throw Error("使用 pnpm resume | pnpm verify | pnpm gate");
 }

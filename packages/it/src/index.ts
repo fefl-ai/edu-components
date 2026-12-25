@@ -53,6 +53,7 @@ import { Signal } from "./signal-panel";
 export { Signal, registerSignal } from "./signal-panel";
 import { html } from "lit";
 import { Panel, register } from "./base";
+import { renderLegend } from "./tokens";
 import { branch, scenarios } from "./kernels";
 type Fields = Panel["fields"];
 export class Branch extends Panel {
@@ -111,7 +112,11 @@ export class Branch extends Panel {
     return html`<div class="row" style="margin:16px 0">
         ${scenarios.map((item, i) => html`<button ?disabled=${this.mode !== "interactive"} aria-pressed=${i === scenario} @click=${() => this.choose(i)}>${item.name}</button>`)}
       </div>
-      <article>
+      ${renderLegend([
+        { label: "当前执行行 ▶", color: "var(--_edu-accent)" },
+        { label: "命中求值 / 短路跳过", color: "var(--_edu-compare)" },
+      ])}
+      <article style="margin-top:10px">
         <pre>
 ${row(0, scenario ? "x = " + x : "x, threshold = " + x + ", " + threshold)}${outputs.map((out, i) => html`${row(1 + 2 * i, conditions[i] ? html`${i ? "elif" : "if"} ${condition(conditions[i], 1 + 2 * i)}:` : "else:")}${row(2 + 2 * i, '    print("' + out + '")')}`)}</pre>
         <aside>
