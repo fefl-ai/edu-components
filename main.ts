@@ -935,8 +935,10 @@ function list() {
   );
   const drawerCount = document.getElementById("drawer-count");
   if (drawerCount) drawerCount.textContent = String(entries.length);
-  const usageCount = document.getElementById("usage-count");
-  if (usageCount) usageCount.textContent = String(entries.length);
+  for (const id of ["usage-count", "usage-count-mobile"]) {
+    const usageCount = document.getElementById(id);
+    if (usageCount) usageCount.textContent = String(entries.length);
+  }
   const drawerTitle = document.getElementById("drawer-title");
   if (drawerTitle) {
     drawerTitle.textContent =

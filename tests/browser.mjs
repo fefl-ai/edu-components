@@ -133,16 +133,152 @@ try {
   await exhibit.waitFor({ timeout: galleryTimeout });
   await page.screenshot({ path: "dist/gallery.png", fullPage: true });
   await page.setViewportSize({ width: 375, height: 800 });
+  await page.reload();
+  await exhibit.waitFor({ timeout: galleryTimeout });
   assert.ok(
     await page.evaluate(() => document.documentElement.scrollWidth <= 375),
   );
+  const museumMobileMetrics = () =>
+    page.evaluate(() => {
+      const box = (selector) => {
+        const el = document.querySelector(selector);
+        if (!el) return null;
+        const rect = el.getBoundingClientRect();
+        return {
+          left: rect.left,
+          right: rect.right,
+          top: rect.top,
+          bottom: rect.bottom,
+          width: rect.width,
+          height: rect.height,
+        };
+      };
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        viewport: [innerWidth, innerHeight],
+        brand: box(".brand"),
+        catalog: box("#jump-catalog"),
+        guide: box("#guide"),
+        tools: box(".tools"),
+        card: box(".exhibit-copy"),
+        controls: box(".stage-controls"),
+        chapters: box(".chapter-nav"),
+        dock: box(".museum-dock"),
+        rightDisplay: getComputedStyle(
+          document.querySelector(".right-stack"),
+        ).display,
+        chapterDisplay: getComputedStyle(
+          document.querySelector(".chapter-nav"),
+        ).display,
+        roamDisplay: getComputedStyle(
+          document.querySelector("#museum-mode-roam"),
+        ).display,
+        zoomDisplay: getComputedStyle(
+          document.querySelector("#museum-zoom-in"),
+        ).display,
+      };
+    });
+  const mobileHome = await museumMobileMetrics();
+  assert.equal(mobileHome.scrollWidth, 375);
+  assert.ok(
+    mobileHome.brand.right <= mobileHome.catalog.left &&
+      mobileHome.guide.right <= mobileHome.tools.left + 1 &&
+      mobileHome.tools.right <= 375,
+    "mobile header actions must stay on one row",
+  );
+  assert.ok(
+    mobileHome.card.bottom <= mobileHome.controls.top + 1 &&
+      mobileHome.chapters.bottom <= mobileHome.dock.top + 1,
+    "portrait museum HUD regions must not overlap",
+  );
+  assert.equal(mobileHome.rightDisplay, "none");
+  assert.equal(mobileHome.roamDisplay, "none");
+  assert.equal(mobileHome.zoomDisplay, "grid");
+  assert.ok(
+    await exhibit.evaluate((canvas) => canvas.width <= 500),
+    "mobile museum should cap its backing-store pixel ratio",
+  );
+  await page.screenshot({ path: "dist/mobile-home.png" });
+  const beforeMobileStep = await page.locator("#museum-enter").getAttribute("href");
+  await page.locator("#museum-next").click();
+  assert.notEqual(
+    await page.locator("#museum-enter").getAttribute("href"),
+    beforeMobileStep,
+  );
+  await page.setViewportSize({ width: 320, height: 700 });
+  const compactHome = await museumMobileMetrics();
+  assert.equal(compactHome.scrollWidth, 320);
+  assert.ok(
+    compactHome.card.bottom <= compactHome.controls.top + 1 &&
+      compactHome.chapters.bottom <= compactHome.dock.top + 1,
+  );
+  await page.setViewportSize({ width: 844, height: 390 });
+  const landscapeHome = await museumMobileMetrics();
+  assert.equal(landscapeHome.scrollWidth, 844);
+  assert.equal(landscapeHome.chapterDisplay, "none");
+  assert.ok(
+    landscapeHome.card.right <= landscapeHome.controls.left &&
+      landscapeHome.controls.right <= 844,
+    "landscape museum controls should sit beside the compact exhibit card",
+  );
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.locator("#guide").click();
+  const usage = page.locator("#usage-dialog");
+  await usage.waitFor({ state: "visible" });
+  assert.equal(
+    await usage.locator(".desktop-guide").evaluate((el) => getComputedStyle(el).display),
+    "none",
+  );
+  assert.ok(await usage.locator(".mobile-guide").isVisible());
+  assert.equal(
+    (await page.locator("#usage-count-mobile").textContent()).trim(),
+    "66",
+  );
+  await page.locator("#close").click();
   await page.locator("#jump-catalog").click();
+  assert.equal(
+    await page.locator("#cards").evaluate((el) =>
+      getComputedStyle(el).gridTemplateColumns.split(" ").length,
+    ),
+    1,
+  );
   await page.locator("#drawer-inquiry").click();
   await inquiryDialog.waitFor({ state: "visible" });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 375));
   const inquiryBox = await inquiryDialog.boundingBox();
   assert.ok(inquiryBox && inquiryBox.width <= 375);
   await page.locator("#close-inquiry").click();
+  await open("sci-moon");
+  const moonMobile = page.locator("edu-sci-moon");
+  await moonMobile.locator(".instruments").waitFor();
+  assert.ok(
+    await moonMobile.evaluate((el) => {
+      const root = el.shadowRoot;
+      const rect = (selector) => root.querySelector(selector).getBoundingClientRect();
+      const instruments = rect(".instruments");
+      const orbit = rect(".orbit");
+      const ground = rect(".ground");
+      const deck = rect(".deck");
+      return (
+        Math.abs(instruments.bottom - deck.top) <= 1 &&
+        Math.abs(orbit.bottom - ground.top) <= 1 &&
+        Math.abs(ground.bottom - deck.top) <= 1
+      );
+    }),
+    "portrait moon instrument panels must stack before the phase deck",
+  );
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 375));
+  await open("signal");
+  await page.locator("#teach").click();
+  await page.locator("#lesson-start").click();
+  assert.ok(await page.locator("#classroom").evaluate((el) => el.scrollWidth <= 375));
+  assert.equal(
+    await page.locator("#lesson small").evaluate((el) => getComputedStyle(el).display),
+    "none",
+  );
+  await page.locator("#lesson-close").click();
+  await open("expression");
+  await open("signal");
   await page.setViewportSize({ width: 1100, height: 840 });
   await open("signal");
   page.setDefaultTimeout(15000);

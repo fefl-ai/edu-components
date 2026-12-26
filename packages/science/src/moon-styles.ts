@@ -50,13 +50,21 @@ export const moonStyles=css`
     .phase{font-size:25px}
   }
   @container(max-width:720px){
-    .instruments{grid-template-columns:1fr;height:auto}
-    .orbit{height:300px}
-    .ground{height:245px;border-top:1px solid var(--rule);border-left:none}
-    .deck{padding:8px;gap:8px}
+    :host(:not([data-classroom])) .instruments,
+    :host([data-classroom]) .instruments{grid-template-columns:1fr;height:auto}
+    .orbit{height:310px}
+    .ground{height:270px;padding:44px 14px 16px;border-top:1px solid var(--rule);border-left:none}
+    .phase{font-size:29px}
+    .numbers{gap:4px 11px}
+    .disk{width:min(68%,232px);min-height:150px;margin-top:4px}
+    .readout{left:14px;font-size:11.5px}
+    .deck{padding:10px;gap:10px}
     .rail{grid-template-columns:repeat(4,1fr)}
     .rail:before{display:none}
-    .rail button{font-size:12px}
+    .rail button{min-height:64px;font-size:12px;gap:3px}
+    .sky .play{width:46px;height:46px}
     .bar .caption{display:none}
+    .moon-slider{font-size:13px;gap:9px}
+    .note{font-size:12.5px;line-height:1.55}
   }
 `;

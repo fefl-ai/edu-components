@@ -980,6 +980,8 @@ export class ScienceMuseum3D {
     this.onNearbyChange = cb.onNearbyChange;
     const width = Math.max(300, container.clientWidth || 960);
     const height = Math.max(300, container.clientHeight || 600);
+    const compact = Math.min(width, height) <= 520;
+    this.pixelLimit = compact ? 1.25 : 2;
     this.scene.background = new T.Color(0x161f24);
     this.scene.fog = new T.FogExp2(0x161f24, 0.011);
 
@@ -988,7 +990,7 @@ export class ScienceMuseum3D {
     this.renderer.setSize(width, height);
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.14;
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.enabled = !compact;
     this.renderer.shadowMap.type = T.PCFSoftShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
     this.renderer.shadowMap.needsUpdate = true;
@@ -1016,7 +1018,7 @@ export class ScienceMuseum3D {
     this.scene.environment = this.envRT.texture;
     this.scene.environmentIntensity = 0.68;
 
-    this.camera = new T.PerspectiveCamera(54, width / height, 0.1, 120);
+    this.camera = new T.PerspectiveCamera(this.cameraFov(width, height), width / height, 0.1, 120);
     this.buildArchitecture();
     this.buildSmartboard();
     this.buildExhibits();
@@ -1563,10 +1565,15 @@ export class ScienceMuseum3D {
     if (this.disposed) return;
     const width = Math.max(200, container.clientWidth || 960);
     const height = Math.max(200, container.clientHeight || 600);
+    this.camera.fov = this.cameraFov(width, height);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelLimit));
     this.renderer.setSize(width, height);
+  }
+
+  private cameraFov(width: number, height: number) {
+    return width <= 720 && height > width ? 64 : 54;
   }
 
   private clearCameraTarget() {

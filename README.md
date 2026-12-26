@@ -2,6 +2,8 @@
 
 > **画廊预览**　PC 和大屏可在目录搜索「月相」「圆柱展开」「分数条」「杠杆」「浮力」「热传递」「食物网」「积木」「等高线」「经纬网」。当前工作区有 66 个标签与 66 个可检索画廊入口，其中 64 个属于已发布基线，`edu-sci-moon` 与 `edu-math-cylinder` 为待发布候选；3D 筛选中包含 20 个具备 3D 舞台的入口。[义务教育计划](docs/textbooks/compulsory.md) · [HF15 实拍](docs/hf15/README.md) · [STUDIO01 设计说明](docs/studio/README.md)
 
+> **手机浏览**　320–430 像素竖屏和手机横屏已提供独立布局：首页保留完整 3D 展厅主体，目录与导览触控可达，移动端使用镜头按钮替代滚轮、隐藏键盘漫游和桌面快捷键。见[移动端方案与实拍](docs/mobile.md)。
+
 面向中小学的高保真 **2D / 3D 交互教学 Web Components**，覆盖信息科技、数学、物理、通用技术、化学、小学科学与初中地理七学科。为教师、开发者与宿主 AI 提供可独立调用、组合、换肤的专业实验组件。
 
 [![npm version](https://img.shields.io/npm/v/@cleverfengliang%2Fit.svg)](https://www.npmjs.com/package/@cleverfengliang/it)

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>EduKit · 3D 科学剧场</title>
     <style>
@@ -156,6 +156,7 @@
         color: #b5c3c7;
         font-size: 13.5px;
         font-weight: 600;
+        white-space: nowrap;
       }
       .main-nav a:hover,
       .main-nav button:hover,
@@ -1148,6 +1149,8 @@
       .guide-keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
       .guide-keys div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 11px; border-radius: 8px; background: rgba(24, 34, 39, 0.82); border: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
       .guide-keys kbd { font: 600 11.5px/1 Consolas, monospace; color: var(--ink); background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line-strong); border-radius: 5px; padding: 3px 7px; }
+      .guide-keys.mobile-guide,
+      .usage-mobile { display: none; }
 
       /* Cross-Subject Inquiry Guide */
       .inquiry-dialog {
@@ -1466,21 +1469,404 @@
           --theater-edge: 16px;
         }
       }
-      @media (max-width: 720px) {
-        .right-stack,
-        .theater-cue,
+      @media (max-width: 720px), (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
+        .wrap,
+        body.is-museum .top .wrap {
+          width: calc(100% - 24px);
+        }
+        .top {
+          padding-top: env(safe-area-inset-top);
+        }
+        .top .wrap,
+        body.is-museum .top .wrap {
+          height: 56px;
+          gap: 4px;
+        }
+        .brand {
+          gap: 7px;
+          font-size: 18px;
+        }
+        .brand svg {
+          width: 24px;
+          height: 26px;
+        }
+        .main-nav {
+          gap: 0;
+          margin-left: auto;
+        }
+        .main-nav a,
+        .main-nav button {
+          min-height: 44px;
+          padding: 0 8px;
+          font-size: 0;
+        }
+        #jump-catalog::after,
+        #guide::after {
+          font-size: 12px;
+          font-weight: 650;
+        }
+        #jump-catalog::after { content: "目录"; }
+        #guide::after { content: "指南"; }
+        .main-nav a[href="#gallery"],
         .main-nav a[href="docs/index.html"],
-        #focus-smartboard,
-        #museum-zoom-out,
-        #museum-zoom-in,
+        #open-inquiry {
+          display: none;
+        }
+        .tools {
+          gap: 0;
+          margin-left: 0;
+        }
+        .icon-btn {
+          width: 36px;
+          height: 44px;
+          min-width: 36px;
+          min-height: 44px;
+        }
+        #museum-reset,
         #museum-sound {
           display: none;
         }
-        #cards { grid-template-columns: 1fr; }
-        .museum-dock {
-          left: 12px;
+        body.is-museum {
+          --theater-edge: 12px;
+          --theater-top: calc(64px + env(safe-area-inset-top));
+        }
+        .museum-vignette {
+          background:
+            linear-gradient(180deg, rgba(11, 17, 20, 0.52) 0, transparent 20%, transparent 70%, rgba(11, 17, 20, 0.8) 100%);
+        }
+        .museum-side {
+          position: static;
+          display: block;
+          width: auto;
+          max-height: none;
+        }
+        .exhibit-copy {
+          position: absolute;
+          top: calc(64px + env(safe-area-inset-top));
           right: 12px;
-          bottom: 10px;
+          left: 12px;
+          height: 96px;
+          padding: 9px 12px;
+          overflow: hidden;
+          border-radius: 10px;
+          background: rgba(13, 21, 25, 0.86);
+        }
+        .exhibit-index {
+          margin-bottom: 3px;
+          font-size: 10px;
+        }
+        #dock-title {
+          overflow: hidden;
+          font-size: 20px;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .dock-subject {
+          margin-top: 3px;
+          font-size: 11.5px;
+        }
+        .dock-desc {
+          margin-top: 2px;
+          overflow: hidden;
+          font-size: 11.5px;
+          line-height: 1.35;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .stage-controls {
+          position: absolute;
+          top: calc(170px + env(safe-area-inset-top));
+          right: 12px;
+          left: 12px;
+          grid-template-columns: minmax(82px, 0.72fr) minmax(0, 1.4fr);
+          gap: 7px;
+        }
+        .mode-switch {
+          grid-template-columns: 1fr;
+        }
+        #museum-mode-roam {
+          display: none;
+        }
+        .mode-switch button,
+        .playback-controls button {
+          min-height: 42px;
+          font-size: 12px;
+        }
+        .playback-controls {
+          gap: 5px;
+        }
+        .right-stack,
+        .theater-cue,
+        #focus-smartboard {
+          display: none;
+        }
+        .chapter-nav.chapter-nav {
+          position: absolute;
+          right: 12px;
+          bottom: calc(68px + env(safe-area-inset-bottom));
+          left: 12px;
+          flex-direction: row;
+          gap: 4px;
+          padding: 4px;
+          overflow-x: auto;
+          border-radius: 10px;
+          background: rgba(13, 21, 25, 0.86);
+          scrollbar-width: none;
+        }
+        .chapter-nav.chapter-nav::-webkit-scrollbar {
+          display: none;
+        }
+        .chapter-nav button {
+          display: flex;
+          flex: 0 0 auto;
+          gap: 6px;
+          width: auto;
+          min-height: 36px;
+          padding: 0 11px;
+          border: 0;
+          border-radius: 7px;
+          box-shadow: none !important;
+        }
+        .chapter-nav button[aria-pressed="true"] {
+          background: color-mix(in srgb, var(--subj) 22%, transparent);
+        }
+        .hall-index,
+        .hall-count {
+          font-size: 10px;
+        }
+        .museum-dock {
+          right: 12px;
+          bottom: max(10px, env(safe-area-inset-bottom));
+          left: 12px;
+          grid-template-columns: 34px minmax(0, 1fr) 34px auto;
+          gap: 6px;
+          min-height: 54px;
+          max-width: none;
+          padding: 6px 8px;
+        }
+        .dock-step {
+          width: 34px;
+          height: 34px;
+          min-width: 34px;
+          min-height: 34px;
+        }
+        .dock-rail {
+          gap: 0;
+        }
+        .rail-item {
+          min-width: 8px;
+          max-width: 24px;
+          height: 34px;
+          min-height: 34px;
+          padding: 0;
+        }
+        .rail-dot {
+          max-width: 14px;
+        }
+        .rail-item::after {
+          display: none;
+        }
+        .dock-enter {
+          gap: 5px;
+          min-height: 42px;
+          padding: 0 11px;
+          font-size: 0;
+        }
+        .dock-enter::after {
+          content: "实验台";
+          font-size: 12px;
+        }
+        .dock-enter svg {
+          width: 14px;
+          height: 14px;
+        }
+        .index-drawer {
+          padding: calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+        }
+        .drawer-head {
+          gap: 8px;
+        }
+        .drawer-head h2 {
+          min-width: 0;
+          font-size: 18px;
+          line-height: 1.35;
+          white-space: nowrap;
+        }
+        .drawer-actions {
+          flex: 0 0 auto;
+          gap: 5px;
+        }
+        .drawer-actions .outline {
+          width: 56px;
+          min-height: 42px;
+          padding: 0;
+          font-size: 0;
+        }
+        #drawer-inquiry::after {
+          content: "导览";
+          font-size: 12px;
+        }
+        #close-index::after {
+          content: "关闭";
+          font-size: 12px;
+        }
+        .drawer-summary {
+          gap: 6px 12px;
+          padding: 8px 10px;
+          font-size: 12px;
+        }
+        .toolbar {
+          gap: 7px;
+        }
+        .filters button,
+        .grade-filters button,
+        .subject-filters button {
+          min-height: 40px;
+          padding: 4px 11px;
+        }
+        .search input {
+          height: 44px;
+        }
+        #cards {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        #detail {
+          padding: 12px 0 36px;
+        }
+        #detail .actions {
+          gap: 7px;
+          margin: 4px 0 14px;
+        }
+        #detail .actions > * {
+          min-height: 44px;
+        }
+        #detail h1 {
+          font-size: 29px;
+        }
+        #hint {
+          line-height: 1.55;
+        }
+        #preview {
+          margin: 14px 0 18px;
+          border-radius: 10px;
+        }
+        details,
+        dialog {
+          padding: 14px;
+        }
+        #usage-dialog {
+          width: calc(100vw - 24px);
+          max-width: 560px;
+          max-height: calc(100dvh - 24px);
+          padding: 18px;
+          overflow: auto;
+        }
+        .guide-keys {
+          grid-template-columns: 1fr;
+        }
+        .usage-desktop,
+        .guide-keys.desktop-guide {
+          display: none;
+        }
+        .usage-mobile {
+          display: inline;
+        }
+        .guide-keys.mobile-guide {
+          display: grid;
+        }
+        #classroom.active {
+          padding: 10px 10px calc(18px + env(safe-area-inset-bottom));
+        }
+        .lesson-tools {
+          gap: 7px;
+        }
+        #lesson-title {
+          width: 100%;
+          margin: 0 0 2px;
+          font-size: 20px;
+          line-height: 1.3;
+        }
+        #lesson button {
+          min-height: 42px;
+          padding: 6px 10px;
+          font-size: 15px;
+        }
+        #lesson small {
+          display: none;
+        }
+        #lesson-track {
+          margin-top: 12px;
+          padding: 13px;
+          font-size: 15px;
+        }
+        #lesson-card {
+          padding: 10px 13px;
+          font-size: 18px;
+        }
+        #lesson-answer {
+          font-size: 17px;
+        }
+        #classroom.active #preview {
+          width: 100%;
+          margin-bottom: 8px;
+        }
+      }
+      @media (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
+        .exhibit-copy {
+          top: calc(58px + env(safe-area-inset-top));
+          right: auto;
+          width: 292px;
+          height: 68px;
+          padding: 7px 10px;
+        }
+        #dock-title {
+          font-size: 18px;
+        }
+        .dock-desc {
+          display: none;
+        }
+        .stage-controls {
+          top: calc(58px + env(safe-area-inset-top));
+          right: 12px;
+          left: auto;
+          width: 292px;
+        }
+        .chapter-nav.chapter-nav {
+          display: none;
+        }
+        .museum-dock {
+          right: max(12px, calc((100vw - 720px) / 2));
+          left: max(12px, calc((100vw - 720px) / 2));
+        }
+      }
+      @media (max-width: 359px) {
+        .brand {
+          font-size: 17px;
+        }
+        .drawer-head h2 {
+          font-size: 16px;
+        }
+        .drawer-actions .outline {
+          width: 52px;
+        }
+        .exhibit-copy {
+          height: 94px;
+        }
+        .stage-controls {
+          top: calc(168px + env(safe-area-inset-top));
+        }
+        .museum-dock {
+          grid-template-columns: 32px minmax(0, 1fr) 32px auto;
+          gap: 4px;
+          padding-inline: 6px;
+        }
+        .dock-step {
+          width: 32px;
+          min-width: 32px;
+        }
+        .dock-enter {
+          padding-inline: 8px;
         }
       }
       @media (max-width: 860px) {
@@ -1812,16 +2198,22 @@
         ><button class="outline" id="close">关闭</button>
       </div>
       <p>
-        首页为 <strong>3D 现代科学教室</strong>：现场摆放 <strong>15 件</strong>可交互模型，包括航天组合体、8 项化学实验与各学科器材，正前方超大<strong>教学智慧显示屏</strong>实时轮播 2D 学科组件画面。当前画廊有 20 个入口提供 3D 视图，其中 14 件随首页陈列，另 6 件在各自实验台内显示。点击任意器材或智慧大屏即可推近聚焦，右侧面板支持实时切换大屏 2D 频道与 3D 参数。
+        首页为 <strong>3D 现代科学教室</strong>：现场摆放 <strong>15 件</strong>可交互模型，包括航天组合体、8 项化学实验与各学科器材，正前方超大<strong>教学智慧显示屏</strong>实时轮播 2D 学科组件画面。当前画廊有 20 个入口提供 3D 视图，其中 14 件随首页陈列，另 6 件在各自实验台内显示。点击任意器材或智慧大屏即可推近聚焦。<span class="usage-desktop">右侧面板支持实时切换大屏 2D 频道与 3D 参数。</span><span class="usage-mobile">手机上可单指拖动环顾，用底部导轨或左右按钮切换展品，再用顶部的放大镜按钮拉近或拉远。</span>
       </p>
-      <div class="guide-keys" aria-label="快捷键一览">
+      <div class="guide-keys desktop-guide" aria-label="快捷键一览">
         <div><span>打开 / 关闭全库目录</span><kbd>I</kbd></div>
         <div><span>切换上 / 下一件展品</span><kbd>← / →</kbd></div>
         <div><span>漫游模式移动</span><kbd>W A S D</kbd></div>
         <div><span>关闭弹窗 / 退出课堂</span><kbd>Esc</kbd></div>
       </div>
+      <div class="guide-keys mobile-guide" aria-label="触控操作">
+        <div><span>环顾 3D 展厅</span><kbd>单指拖动</kbd></div>
+        <div><span>切换展品或学科</span><kbd>底部导轨</kbd></div>
+        <div><span>拉近或拉远视角</span><kbd>顶部放大镜</kbd></div>
+        <div><span>输入、筛选与切换模式</span><kbd>点击操作</kbd></div>
+      </div>
       <p>
-        点击顶栏<strong>「探究导览」</strong>可按问题串联跨学科实验，点击<strong>「组件目录」</strong>可检索全部 <strong id="usage-count">66</strong> 个交互实验台；进入实验台后可切换「交互 / 演示」模式、「影院暗色 / 课堂浅色」主题，或一键开启大字号<strong>课堂模式</strong>。
+        <span class="usage-desktop">点击顶栏<strong>「探究导览」</strong>可按问题串联跨学科实验，点击<strong>「组件目录」</strong>可检索全部 <strong id="usage-count">66</strong> 个交互实验台。</span><span class="usage-mobile">点击顶栏<strong>「目录」</strong>可检索全部 <strong id="usage-count-mobile">66</strong> 个交互实验台，再点<strong>「导览」</strong>按问题串联跨学科实验。</span>进入实验台后可切换「交互 / 演示」模式、「影院暗色 / 课堂浅色」主题，或一键开启<strong>课堂模式</strong>。
       </p>
       <p>
         已覆盖信息科技、数学、通用技术、物理、化学、小学科学与初中地理七大学科并发布至 npm。推荐通过宿主 AI 加载 <code>edukit</code> Skill 自动选件接入。
