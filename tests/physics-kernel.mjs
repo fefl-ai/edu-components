@@ -5,7 +5,10 @@ import {
   evaluateCircuit,
   evaluateOptics,
   evaluateLever,
+  evaluatePendulum,
   LEVER_PRESETS,
+  PENDULUM_LIMITS,
+  PENDULUM_PRESETS,
 } from "../packages/physics/src/kernels.ts";
 import { validatePhysicsInput } from "../packages/physics/src/contracts.ts";
 import { evaluateForces } from "../packages/physics/src/forces.ts";
@@ -564,4 +567,168 @@ test("闭合电路 r=0 保留理想电源语义且不虚构最大功率点", asy
   assert.equal(ideal.outputPower,36);
   assert.equal(ideal.maxOutputPower,null);
   assert.equal(ideal.atMaxPower,false);
+});
+const base = {
+  lengthM: 1,
+  massKg: 0.5,
+  amplitudeDeg: 20,
+  gravityMps2: 9.8,
+  timeS: 0,
+};
+
+const near = (actual, expected, tolerance, message) => {
+  assert.ok(
+    Math.abs(actual - expected) <= tolerance,
+    `${message || "数值"}：期望 ${expected}，实际 ${actual}（容差 ${tolerance}）`,
+  );
+};
+
+test("PENDULUM01 初始释放点：位移、速率和动能边界", () => {
+  const result = evaluatePendulum(base);
+  near(result.displacementDeg, 20, 1e-9, "初始角位移");
+  near(result.angularVelocityRadS, 0, 1e-10, "初始角速度");
+  near(result.speedMps, 0, 1e-10, "初始速率");
+  near(result.heightM, 1 - Math.cos((20 * Math.PI) / 180), 1e-12, "初始高度");
+  near(result.kineticEnergyJ, 0, 1e-12, "初始动能");
+  near(result.potentialEnergyJ, result.totalEnergyJ, 1e-12, "初始势能");
+  assert.equal(result.phaseLabel, "正振幅折返点");
+});
+
+test("PENDULUM02 小角度周期近似与完全椭圆积分独立参照", () => {
+  const small = evaluatePendulum({ ...base, amplitudeDeg: 5 });
+  near(small.smallAnglePeriodS, 2 * Math.PI * Math.sqrt(1 / 9.8), 1e-12, "T₀");
+  // K(sin 2.5°)≈1.57154；5° 单摆的精确周期约为 2.00804564 s。
+  near(small.periodS, 2.0080456442, 2e-9, "5° 周期");
+  near(small.periodRatio, 1.00047617, 2e-8, "5° 周期比");
+  assert.ok(small.periodIncreasePercent > 0);
+  assert.ok(small.periodIncreasePercent < 0.05);
+});
+
+test("PENDULUM03 大振幅是等时性的反例：精确周期随振幅增大", () => {
+  const small = evaluatePendulum({ ...base, amplitudeDeg: 3 });
+  const medium = evaluatePendulum({ ...base, amplitudeDeg: 20 });
+  const large = evaluatePendulum({ ...base, amplitudeDeg: 45 });
+  assert.ok(large.periodS > medium.periodS);
+  assert.ok(medium.periodS > small.periodS);
+  near(large.periodRatio, 1.03997334, 2e-8, "45° 周期比");
+  near(large.periodIncreasePercent, 3.997334, 2e-5, "45° 周期偏差");
+  assert.equal(large.smallAnglePeriodS, small.smallAnglePeriodS);
+});
+
+test("PENDULUM04 质量只改变能量，不改变运动状态和周期", () => {
+  const light = evaluatePendulum({ ...base, massKg: 0.1, amplitudeDeg: 35 });
+  const heavy = evaluatePendulum({ ...base, massKg: 2, amplitudeDeg: 35 });
+  near(light.periodS, heavy.periodS, 1e-12, "周期");
+  near(light.displacementDeg, heavy.displacementDeg, 1e-12, "位移");
+  near(light.speedMps, heavy.speedMps, 1e-12, "速率");
+  near(heavy.totalEnergyJ / light.totalEnergyJ, 20, 1e-10, "能量比");
+  near(heavy.kineticEnergyJ, light.kineticEnergyJ * 20, 1e-9, "动能比");
+});
+
+test("PENDULUM05 摆长与重力只通过 √(L/g) 缩放时间", () => {
+  const reference = evaluatePendulum({ ...base, amplitudeDeg: 30 });
+  const longer = evaluatePendulum({ ...base, lengthM: 1.8, amplitudeDeg: 30 });
+  near(longer.periodS / reference.periodS, Math.sqrt(1.8), 1e-12, "摆长缩放");
+  near(longer.smallAnglePeriodS / reference.smallAnglePeriodS, Math.sqrt(1.8), 1e-12);
+  const moon = evaluatePendulum({ ...base, gravityMps2: 1.6, amplitudeDeg: 30 });
+  near(moon.periodS / reference.periodS, Math.sqrt(9.8 / 1.6), 1e-12, "重力缩放");
+  near(moon.displacementDeg, reference.displacementDeg, 1e-12, "初相位相同");
+});
+
+test("PENDULUM06 四分之一周期通过平衡位置，机械能全程守恒", () => {
+  const initial = evaluatePendulum({ ...base, amplitudeDeg: 45 });
+  const quarter = evaluatePendulum({ ...base, amplitudeDeg: 45, timeS: initial.periodS / 4 });
+  near(quarter.displacementDeg, 0, 1e-3, "四分之一周期摆角");
+  near(quarter.angularVelocityRadS, -2.39597727, 2e-4, "最低点角速度");
+  near(quarter.speedMps, Math.sqrt(2 * 9.8 * (1 - Math.cos(Math.PI / 4))), 2e-4, "最低点速率");
+  near(quarter.potentialEnergyJ, 0, 1e-7, "最低点势能");
+  near(quarter.kineticEnergyJ, quarter.totalEnergyJ, 1e-6, "最低点动能");
+  assert.equal(quarter.phaseLabel, "通过平衡位置");
+
+  for (let i = 0; i <= 60; i++) {
+    const sample = evaluatePendulum({
+      ...base,
+      amplitudeDeg: 45,
+      timeS: (i / 60) * 4,
+    });
+    near(
+      sample.kineticEnergyJ + sample.potentialEnergyJ,
+      sample.totalEnergyJ,
+      2e-6,
+      `t=${i / 15}s 能量守恒`,
+    );
+  }
+});
+
+test("PENDULUM07 振幅、质量、摆长与重力的上下界均可计算", () => {
+  for (const amplitudeDeg of [PENDULUM_LIMITS.amplitudeDeg.min, PENDULUM_LIMITS.amplitudeDeg.max]) {
+    for (const lengthM of [PENDULUM_LIMITS.lengthM.min, PENDULUM_LIMITS.lengthM.max]) {
+      const result = evaluatePendulum({
+        lengthM,
+        massKg: PENDULUM_LIMITS.massKg.min,
+        amplitudeDeg,
+        gravityMps2: PENDULUM_LIMITS.gravityMps2.max,
+        timeS: PENDULUM_LIMITS.timeS.max,
+      });
+      assert.ok(Number.isFinite(result.periodS));
+      assert.ok(result.periodS > 0);
+      assert.ok(Math.abs(result.displacementDeg) <= amplitudeDeg + 1e-8);
+      near(
+        result.kineticEnergyJ + result.potentialEnergyJ,
+        result.totalEnergyJ,
+        2e-6,
+        "边界参数能量守恒",
+      );
+    }
+  }
+});
+
+test("PENDULUM08 越界与非法输入明确拒绝", () => {
+  assert.throws(() => evaluatePendulum({ ...base, lengthM: 0.39 }), /摆长/);
+  assert.throws(() => evaluatePendulum({ ...base, amplitudeDeg: 46 }), /初始振幅/);
+  assert.throws(() => evaluatePendulum({ ...base, gravityMps2: 0 }), /重力加速度/);
+  assert.throws(() => evaluatePendulum({ ...base, timeS: 6.01 }), /时间/);
+  assert.throws(() => evaluatePendulum({ ...base, massKg: Number.NaN }), /摆球质量/);
+});
+
+test("PENDULUM09 预设与严格输入契约：交互、演示时间及受控快照", () => {
+  assert.equal(PENDULUM_PRESETS.length, 3);
+  for (const preset of PENDULUM_PRESETS) {
+    assert.ok(Number.isFinite(evaluatePendulum(preset.params).periodS));
+    const input = {
+      version: 1,
+      id: `pendulum-${preset.id}`,
+      kind: "edu-phy-pendulum",
+      config: { mode: "interactive" },
+      data: preset.params,
+    };
+    assert.equal(validatePhysicsInput(input), null);
+  }
+  const demo = {
+    version: 1,
+    id: "pendulum-demo",
+    kind: "edu-phy-pendulum",
+    config: { mode: "demo" },
+    data: base,
+    state: {
+      mode: "demo",
+      frame: 20,
+      params: { ...base, timeS: 1 },
+    },
+  };
+  assert.equal(validatePhysicsInput(demo), null);
+  const invalid = {
+    ...demo,
+    state: { ...demo.state, params: { ...base, timeS: 1.02 } },
+  };
+  const error = validatePhysicsInput(invalid);
+  assert.ok(error);
+  assert.equal(error.path, "state.params.timeS");
+  assert.ok(validatePhysicsInput({ ...demo, extra: true }));
+  assert.ok(validatePhysicsInput({ ...demo, kind: "edu-phy-lever" }, "edu-phy-pendulum"));
+});
+
+test("LAB01 单摆的交互快照也不能越过演示时间轴上限", () => {
+  const input = {version:1,id:"bob",kind:"edu-phy-pendulum",config:{},data:base};
+  assert.ok(validatePhysicsInput({...input,state:{mode:"interactive",params:base,frame:121}}));
 });

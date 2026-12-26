@@ -1,4 +1,18 @@
 {
+  "edu-tech-gears": {
+    "version": 1,
+    "id": "edu-tech-gears-example",
+    "kind": "edu-tech-gears",
+    "config": { "mode": "interactive" },
+    "data": {
+      "driverTeeth": 24,
+      "idlerTeeth": 16,
+      "drivenTeeth": 32,
+      "inputRpm": 60,
+      "idlerEnabled": true,
+      "driverAngleDeg": 0
+    }
+  },
   "edu-tech-structure": {
     "version": 1,
     "id": "edu-tech-structure-example",

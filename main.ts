@@ -1,17 +1,11 @@
 /// <reference types="vite/client" />
-import {experiments,registerChemistry} from "./packages/chemistry/src/index";
-import { register2D } from "./packages/it/src/index";
+import { experiments } from "./packages/chemistry/src/kernels";
 import itExamples from "./packages/it/examples.json";
 import mathExamples from "./packages/math/examples.json";
 import techExamples from "./packages/tech/examples.json";
 import physicsExamples from "./packages/physics/examples.json";
 import scienceExamples from "./packages/science/examples.json";
 import geographyExamples from "./packages/geography/examples.json";
-import { registerMath } from "./packages/math/src/index";
-import { registerTech } from "./packages/tech/src/index";
-import { registerPhysics } from "./packages/physics/src/index";
-import { registerScience } from "./packages/science/src/index";
-import { registerGeography } from "./packages/geography/src/index";
 import {
   DEFAULT_LINKED_RECORDS,
   DEFAULT_CLUSTER_POINTS,
@@ -40,13 +34,55 @@ import {
   serializeVisited,
   type InquiryGuide,
 } from "./inquiry-guides";
-register2D();
-registerMath();
-registerTech();
-registerPhysics();
-registerScience();
-registerGeography();
-registerChemistry();
+// Keep unrelated Lit panels and their renderers off the museum's startup path.
+const subjects = {
+  it: async () => (await import("./packages/it/src/index")).register2D(),
+  math: async () => (await import("./packages/math/src/index")).registerMath(),
+  tech: async () => (await import("./packages/tech/src/index")).registerTech(),
+  physics: async () => (await import("./packages/physics/src/index")).registerPhysics(),
+  science: async () => (await import("./packages/science/src/index")).registerScience(),
+  geography: async () => (await import("./packages/geography/src/index")).registerGeography(),
+  chemistry: async () => (await import("./packages/chemistry/src/index")).registerChemistry(),
+};
+const individualPanels: Partial<Record<string, () => Promise<void>>> = {
+  sorter: async () => (await import("./packages/it/src/sorter")).register3D(),
+  "math-cone": async () => (await import("./packages/math/src/cone-panel")).registerMathCone(),
+  "tech-gears": async () => (await import("./packages/tech/src/gears-panel")).registerTechGears(),
+  "phy-pendulum": async () => (await import("./packages/physics/src/pendulum-panel")).registerPhysicsPendulum(),
+};
+
+const componentExamples: Partial<Record<string, {
+  path: string;
+  register: string;
+  example: {data: object};
+}>> = {
+  "geo-climate": { path: "/climate", register: "registerGeographyClimate", example: geographyExamples["edu-geo-climate"] },
+  "geo-contour": { path: "/contour", register: "registerGeographyContour", example: geographyExamples["edu-geo-contour"] },
+  "geo-graticule": { path: "/graticule", register: "registerGeographyGraticule", example: geographyExamples["edu-geo-graticule"] },
+  "geo-plate": { path: "/plate", register: "registerGeographyPlate", example: geographyExamples["edu-geo-plate"] },
+  "geo-seasons": { path: "/seasons", register: "registerGeographySeasons", example: geographyExamples["edu-geo-seasons"] },
+  "geo-wind": { path: "/wind", register: "registerGeographyWind", example: geographyExamples["edu-geo-wind"] },
+  "math-blocks": { path: "/blocks", register: "registerMathBlocks", example: mathExamples["edu-math-blocks"] },
+  "math-cone": { path: "/cone", register: "registerMathCone", example: mathExamples["edu-math-cone"] },
+  "math-cylinder": { path: "/cylinder", register: "registerMathCylinder", example: mathExamples["edu-math-cylinder"] },
+  "math-fraction": { path: "/fraction", register: "registerMathFraction", example: mathExamples["edu-math-fraction"] },
+  "math-transform": { path: "/transform", register: "registerMathTransform", example: mathExamples["edu-math-transform"] },
+  "phy-buoyancy": { path: "/buoyancy", register: "registerPhysicsBuoyancy", example: physicsExamples["edu-phy-buoyancy"] },
+  "phy-forces": { path: "/forces", register: "registerPhysicsForces", example: physicsExamples["edu-phy-forces"] },
+  "phy-lever": { path: "/lever", register: "registerPhysicsLever", example: physicsExamples["edu-phy-lever"] },
+  "phy-pendulum": { path: "/pendulum", register: "registerPhysicsPendulum", example: physicsExamples["edu-phy-pendulum"] },
+  "phy-wave": { path: "/wave", register: "registerPhysicsWave", example: physicsExamples["edu-phy-wave"] },
+  "recursion": { path: "/recursion", register: "registerRecursion", example: itExamples["edu-recursion"] },
+  "sci-circuit": { path: "/circuit", register: "registerScienceCircuit", example: scienceExamples["edu-sci-circuit"] },
+  "sci-foodweb": { path: "/foodweb", register: "registerScienceFoodweb", example: scienceExamples["edu-sci-foodweb"] },
+  "sci-heat": { path: "/heat", register: "registerScienceHeat", example: scienceExamples["edu-sci-heat"] },
+  "sci-moon": { path: "/moon", register: "registerScienceMoon", example: scienceExamples["edu-sci-moon"] },
+  "sci-shadow": { path: "/shadow", register: "registerScienceShadow", example: scienceExamples["edu-sci-shadow"] },
+  "tech-control": { path: "/control", register: "registerTechControl", example: techExamples["edu-tech-control"] },
+  "tech-gears": { path: "/gears", register: "registerTechGears", example: techExamples["edu-tech-gears"] },
+  "tech-system": { path: "/system", register: "registerTechSystem", example: techExamples["edu-tech-system"] },
+};
+
 const entries = [
   [
     "signal",
@@ -393,6 +429,30 @@ const entries = [
     "#47e4d2",
   ],
   [
+    "math-cone",
+    "圆锥展开与扇形",
+    "展开圆锥，比较母线、扇形弧长和底面周长。",
+    "固定底面半径，调高圆锥。展开后，扇形的弧长和圆心角分别怎样变化？",
+    "#0e2831",
+    "#50e1ce",
+  ],
+  [
+    "tech-gears",
+    "齿轮传动与转速比",
+    "数齿、转动主动轮，比较加装惰轮前后的转向和转速。",
+    "把主动轮设为 24 齿，从动轮设为 32 齿。加装惰轮后，哪个轮子的转向发生了改变？",
+    "#192334",
+    "#81d7ff",
+  ],
+  [
+    "phy-pendulum",
+    "单摆周期与能量",
+    "改变摆长、质量和振幅，观察单摆的周期与能量转换。",
+    "先把摆球质量加倍，再单独改变摆长。比较两次实验的周期和总机械能。",
+    "#11223b",
+    "#8fd3ff",
+  ],
+  [
     "math-blocks",
     "积木三视图",
     "搭积木并切换正/侧/俯视图，理解相同正视图的不同搭法。",
@@ -546,7 +606,7 @@ const RETAINED_3D_NAMES = [
 ] as const;
 const RETAINED_3D = new Set<string>(RETAINED_3D_NAMES);
 /** 面板内嵌 3D 舞台的新组件（不进美术馆，画廊标记 3D 并按子路径加载）。 */
-const EMBEDDED_3D = new Set<string>(["sci-moon", "math-cylinder", "math-blocks", "geo-contour", "geo-graticule", "geo-seasons", "phy-forces"]);
+const EMBEDDED_3D = new Set<string>(["math-cone", "tech-gears", "phy-pendulum", "sci-moon", "math-cylinder", "math-blocks", "geo-contour", "geo-graticule", "geo-seasons", "phy-forces"]);
 const retained3DEntries = RETAINED_3D_NAMES.map(
   (name) => entries.find((it) => it.name === name)!,
 );
@@ -881,6 +941,9 @@ const GRADE_MAP: Record<string, string[]> = {
   "phy-buoyancy": ["junior"],
   "sci-heat": ["primary"],
   "math-cylinder": ["primary", "junior"],
+  "math-cone": ["junior", "senior"],
+  "tech-gears": ["junior", "senior"],
+  "phy-pendulum": ["junior", "senior"],
   "math-blocks": ["primary", "junior"],
   "geo-contour": ["junior"],
   "geo-graticule": ["junior"],
@@ -1118,51 +1181,7 @@ async function route() {
   document.querySelector("details")!.open = false;
   const isSorter3D = it.name === "sorter";
   const hasModel3D = has3D(it.name);
-  const local = it.name === "recursion"
-    ? { path: "/recursion", register: "registerRecursion", example: itExamples["edu-recursion"] }
-    : it.name === "phy-wave"
-      ? { path: "/wave", register: "registerPhysicsWave", example: physicsExamples["edu-phy-wave"] }
-      : it.name === "phy-forces"
-        ? { path: "/forces", register: "registerPhysicsForces", example: physicsExamples["edu-phy-forces"] }
-        : it.name === "geo-seasons"
-          ? { path: "/seasons", register: "registerGeographySeasons", example: geographyExamples["edu-geo-seasons"] }
-          : it.name === "math-fraction"
-            ? { path: "/fraction", register: "registerMathFraction", example: mathExamples["edu-math-fraction"] }
-            : it.name === "phy-lever"
-      ? { path: "/lever", register: "registerPhysicsLever", example: physicsExamples["edu-phy-lever"] }
-      : it.name === "math-transform"
-        ? { path: "/transform", register: "registerMathTransform", example: mathExamples["edu-math-transform"] }
-        : it.name === "phy-buoyancy"
-          ? { path: "/buoyancy", register: "registerPhysicsBuoyancy", example: physicsExamples["edu-phy-buoyancy"] }
-          : it.name === "sci-heat"
-            ? { path: "/heat", register: "registerScienceHeat", example: scienceExamples["edu-sci-heat"] }
-            : it.name === "math-cylinder"
-              ? { path: "/cylinder", register: "registerMathCylinder", example: mathExamples["edu-math-cylinder"] }
-            : it.name === "math-blocks"
-              ? { path: "/blocks", register: "registerMathBlocks", example: mathExamples["edu-math-blocks"] }
-              : it.name === "geo-contour"
-                ? { path: "/contour", register: "registerGeographyContour", example: geographyExamples["edu-geo-contour"] }
-                : it.name === "geo-graticule"
-                  ? { path: "/graticule", register: "registerGeographyGraticule", example: geographyExamples["edu-geo-graticule"] }
-                  : it.name === "sci-foodweb"
-                    ? { path: "/foodweb", register: "registerScienceFoodweb", example: scienceExamples["edu-sci-foodweb"] }
-                    : it.name === "sci-circuit"
-                      ? { path: "/circuit", register: "registerScienceCircuit", example: scienceExamples["edu-sci-circuit"] }
-                      : it.name === "sci-moon"
-                        ? { path: "/moon", register: "registerScienceMoon", example: scienceExamples["edu-sci-moon"] }
-                      : it.name === "sci-shadow"
-                        ? { path: "/shadow", register: "registerScienceShadow", example: scienceExamples["edu-sci-shadow"] }
-                        : it.name === "tech-system"
-                          ? { path: "/system", register: "registerTechSystem", example: techExamples["edu-tech-system"] }
-                          : it.name === "tech-control"
-                            ? { path: "/control", register: "registerTechControl", example: techExamples["edu-tech-control"] }
-                            : it.name === "geo-climate"
-                              ? { path: "/climate", register: "registerGeographyClimate", example: geographyExamples["edu-geo-climate"] }
-                              : it.name === "geo-wind"
-                                ? { path: "/wind", register: "registerGeographyWind", example: geographyExamples["edu-geo-wind"] }
-                                : it.name === "geo-plate"
-                                  ? { path: "/plate", register: "registerGeographyPlate", example: geographyExamples["edu-geo-plate"] }
-                                  : undefined;
+  const local = componentExamples[it.name];
   const [path, register] = local ? [local.path, local.register] : it.subject==="chemistry"?["","registerChemistry"]:isSorter3D
     ? ["/sorter", "register3D"]
     : it.name === "parameter"
@@ -1364,13 +1383,16 @@ ${JSON.stringify(input, null, 2)}`;
       `<span class="meta-pill">${pkg}</span>`,
     ].join(" ");
   }
-  if (isSorter3D) {
-    preview.textContent = "正在加载三维场景…";
+  if (!customElements.get(it.tag)) {
+    preview.textContent = "正在加载实验台…";
     try {
-      (await import("./packages/it/src/sorter")).register3D();
-    } catch {
-      if (rev === revision)
-        preview.textContent = "三维模块加载失败，请刷新后重试。";
+      const load = individualPanels[it.name] ?? subjects[it.subject as keyof typeof subjects];
+      await load();
+    } catch (error) {
+      if (rev === revision) {
+        console.error("实验台加载失败", error);
+        preview.textContent = "实验台加载失败，请刷新后重试。";
+      }
       return;
     }
   }

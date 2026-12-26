@@ -52,6 +52,19 @@
       "kineticFriction": 0.3
     }
   },
+  "edu-phy-pendulum": {
+    "version": 1,
+    "id": "edu-phy-pendulum-example",
+    "kind": "edu-phy-pendulum",
+    "config": { "mode": "interactive" },
+    "data": {
+      "lengthM": 1,
+      "massKg": 0.5,
+      "amplitudeDeg": 20,
+      "gravityMps2": 9.8,
+      "timeS": 0
+    }
+  },
   "edu-phy-wave": {
     "version": 1,
     "id": "edu-phy-wave-example",

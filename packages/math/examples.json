@@ -61,6 +61,13 @@
       "translation": { "dx": 1, "dy": 0 }
     }
   },
+  "edu-math-cone": {
+    "version": 1,
+    "id": "edu-math-cone-example",
+    "kind": "edu-math-cone",
+    "config": { "mode": "interactive" },
+    "data": { "radius": 3, "height": 4, "progress": 0 }
+  },
   "edu-math-cylinder": {
     "version": 1,
     "id": "edu-math-cylinder-example",

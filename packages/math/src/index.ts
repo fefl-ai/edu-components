@@ -18,7 +18,11 @@ import { registerMathBlocks } from "./blocks-panel.ts";
 import { registerMathCylinder } from "./cylinder-panel.ts";
 export { MathCylinderPanel, registerMathCylinder } from "./cylinder-panel.ts";
 
+import { registerMathCone } from "./cone-panel.ts";
+export { MathConePanel, registerMathCone } from "./cone-panel.ts";
+
 export function registerMath() {
+  registerMathCone();
   registerMathCylinder();
   registerMathSampling();
   registerMathSimpson();

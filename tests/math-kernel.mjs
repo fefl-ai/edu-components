@@ -939,3 +939,47 @@ test("圆柱剪展：首尾、中间帧的弧长、铰接点、直母线及面�
     assert.throws(()=>cylinderNet(data));
   }
 });
+
+test("LAB01 圆锥以母线为扇形半径，展开不拉伸，圆底始终铰接", async () => {
+  const { coneNet, conePoint, coneBaseCenter } = await import("../packages/math/src/cone.ts");
+  const distance = (a,b) => Math.hypot(...a.map((v,i) => v-b[i]));
+  const near = (actual,expected) => assert.ok(Math.abs(actual-expected)<1e-9, actual+" vs "+expected);
+  for (const [radius,height] of [[3,4],[1,8],[4,2]]) {
+    for (const progress of [0,15,30,31,65,99.9,100]) {
+      const m = coneNet({radius,height,progress});
+      near(m.sectorRad*m.slant, 2*Math.PI*radius);
+      near(m.totalArea, Math.PI*radius*(radius+Math.hypot(radius,height)));
+      near(distance(coneBaseCenter(m),conePoint(m,.5)),radius);
+      let arc = 0;
+      for (let i=0;i<=192;i++) {
+        const p=conePoint(m,i/192);
+        near(Math.hypot(...p),m.slant);
+        if(progress===100) near(p[2],0);
+        if(progress===0) near(distance(p,coneBaseCenter(m)),radius);
+        if(i) arc+=distance(p,conePoint(m,(i-1)/192));
+      }
+      assert.ok(Math.abs(arc/m.perimeter-1)<.00005);
+      const gap = distance(conePoint(m,0),conePoint(m,1));
+      if(progress<=30) near(gap,0);
+      else assert.ok(gap>0);
+    }
+  }
+  const example=coneNet({radius:3,height:4,progress:100});
+  near(example.sectorRad*180/Math.PI,216);
+  near(example.sideArea,15*Math.PI);
+  near(example.totalArea,24*Math.PI);
+  near(coneBaseCenter(example)[1],-8);
+});
+
+test("LAB01 圆锥拒绝非法尺寸、伪造帧与未知字段", async () => {
+  const {coneNet} = await import("../packages/math/src/cone.ts");
+  const data = {radius:3,height:4,progress:65};
+  const input = {version:1,kind:"edu-math-cone",id:"cone",config:{},data};
+  assert.equal(validateMathInput(input),null);
+  assert.equal(validateMathInput({...input,state:{mode:"demo",params:data,frame:2}}),null);
+  assert.ok(validateMathInput({...input,state:{mode:"demo",params:data,frame:1}}));
+  for(const bad of [{radius:0},{height:NaN},{progress:101},{angle:90}]) {
+    assert.throws(()=>coneNet({...data,...bad}),RangeError);
+    assert.ok(validateMathInput({...input,data:{...data,...bad}}));
+  }
+});

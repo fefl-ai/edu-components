@@ -28,6 +28,31 @@ try {
   assert.equal(await page.locator("#mode-sandbox,#mode-corridor,#corridor-canvas").count(),0);
   const exhibit = page.locator("#museum-canvas canvas");
   await exhibit.waitFor({timeout:galleryTimeout});
+  const newLabs = ["math-cone", "tech-gears", "phy-pendulum"];
+  assert.ok(await page.evaluate(names => names.every(n => !customElements.get("edu-"+n)),newLabs),
+    "The museum should not register all subject panels at startup");
+  // A blocked WebGL context must leave each new panel usable without a canvas.
+  const fallback = await browser.newPage();
+  await fallback.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type,...args) {
+      if (type === "webgl2" || type === "webgl") return null;
+      return getContext.call(this,type,...args);
+    };
+  });
+  for (const [name, diagram] of [
+    ["math-cone",".stage-host > svg"],
+    ["tech-gears","[data-gears-diagram] svg"],
+    ["phy-pendulum","[data-pendulum-stage='2d'] svg"],
+  ]) {
+    await fallback.goto(server.resolvedUrls.local[0]+"#"+name);
+    const panel = fallback.locator("edu-"+name);
+    await panel.locator(diagram).first().waitFor();
+    await panel.evaluate(e => {e.setMode("demo");e.seek(1);});
+    assert.equal(await panel.evaluate(e=>e.frame),1,name+" fallback playback");
+    assert.equal(await panel.locator("canvas").count(),0);
+  }
+  await fallback.close();
   const exhibits = page.locator("[data-exhibit]");
   assert.equal(await exhibits.count(),15);
   await page.locator('[data-hall="tech"]').click();
@@ -68,21 +93,27 @@ try {
     await page.locator("edu-" + name).waitFor();
   };
   await page.locator("#jump-catalog").click();
-  assert.equal(await page.locator("#cards a").count(), 66);
+  assert.equal(await page.locator("#cards a").count(), 69);
   await page.locator(".subject-filters").getByRole("button", { name: "化学" }).click();
   assert.equal(await page.locator("#cards a").count(),8);
   await page.locator(".subject-filters").getByRole("button", { name: "数学" }).click();
-  assert.equal(await page.locator("#cards a").count(), 7);
+  assert.equal(await page.locator("#cards a").count(), 8);
   await page.locator(".subject-filters").getByRole("button", { name: "通用技术" }).click();
-  assert.equal(await page.locator("#cards a").count(), 4);
+  assert.equal(await page.locator("#cards a").count(), 5);
   await page.locator(".subject-filters").getByRole("button", { name: "物理" }).click();
-  assert.equal(await page.locator("#cards a").count(), 7);
+  assert.equal(await page.locator("#cards a").count(), 8);
   await page.locator(".subject-filters").getByRole("button", { name: "科学" }).click();
   assert.equal(await page.locator("#cards a").count(), 5);
   await page.locator(".subject-filters").getByRole("button", { name: "地理" }).click();
   assert.equal(await page.locator("#cards a").count(), 6);
   await page.locator(".subject-filters").getByRole("button", { name: "全学科" }).click();
-  assert.equal(await page.locator("#cards a").count(), 66);
+  assert.equal(await page.locator("#cards a").count(), 69);
+  await page.locator(".filters").getByRole("button",{name:"3D",exact:true}).click();
+  assert.equal(await page.locator("#cards a").count(),23);
+  for (const name of newLabs) {
+    assert.equal(await page.locator(`#cards a[href="#${name}"] .art svg`).count(),1,name);
+  }
+  await page.locator(".filters").getByRole("button",{name:"全部",exact:true}).click();
   await page.getByRole("searchbox").fill("波形观察");
   assert.equal(await page.locator("#cards a").count(), 1);
   await page.locator("#cards a").click();
@@ -232,7 +263,7 @@ try {
   assert.ok(await usage.locator(".mobile-guide").isVisible());
   assert.equal(
     (await page.locator("#usage-count-mobile").textContent()).trim(),
-    "66",
+    "69",
   );
   await page.locator("#close").click();
   await page.locator("#jump-catalog").click();
@@ -962,7 +993,7 @@ try {
   console.log("O03 linked-analysis OK");
 
   const labs = await page.locator("#cards a").evaluateAll(links => links.map(link => link.hash.slice(1)));
-  assert.equal(new Set(labs).size, 66);
+  assert.equal(new Set(labs).size, 69);
   const setRange = (loc, value) => loc.evaluate((el, v) => {
     el.value = String(v);
     el.dispatchEvent(new Event("input", { bubbles: true }));
@@ -978,6 +1009,9 @@ try {
     ["phy-buoyancy", "registerPhysicsBuoyancy"],
     ["sci-heat", "registerScienceHeat"],
     ["math-cylinder", "registerMathCylinder"],
+    ["math-cone", "registerMathCone"],
+    ["phy-pendulum", "registerPhysicsPendulum"],
+    ["tech-gears", "registerTechGears"],
     ["sci-moon", "registerScienceMoon"],
     ["math-blocks", "registerMathBlocks"],
     ["geo-contour", "registerGeographyContour"],
@@ -1112,6 +1146,43 @@ try {
       assert.equal(await panel.evaluate(e=>e.params.progress),0);
       await panel.getByRole("button",{name:"重置",exact:true}).click();
       assert.equal(await panel.evaluate(e=>e.params.progress),65);
+    } else if (name === "math-cone") {
+      await panel.locator("canvas").first().waitFor();
+      const angle=panel.locator("[data-angle]");
+      assert.match(await angle.innerText(),/216.0°/);
+      await panel.getByRole("button",{name:"完全展平"}).click();
+      assert.equal(await panel.evaluate(e=>e.params.progress),100);
+      assert.match(await panel.locator("[data-total]").innerText(),/75.40/);
+      await setRange(panel.getByRole("slider",{name:"圆锥高 h"}),8);
+      assert.match(await angle.innerText(),/126.4°/);
+      assert.match(await panel.locator("[data-arc]").innerText(),/18.85/);
+      await panel.getByRole("button",{name:"重置",exact:true}).click();
+      assert.equal(await panel.evaluate(e=>e.params.progress),0);
+    } else if (name === "phy-pendulum") {
+      await panel.locator("canvas").first().waitFor();
+      assert.ok(await panel.evaluate(e=>!e.stage3d.velocityArrow.visible),"no velocity arrow at rest");
+      await setRange(panel.locator("[data-pendulum-time]"),0.40);
+      assert.ok(await panel.evaluate(e=>e.stage3d.velocityArrow.visible),"moving bob has a tangent vector");
+      await panel.locator('[data-pendulum-preset="small-angle"]').click();
+      const period=panel.locator('[data-pendulum-metric="period"]');
+      assert.match(await period.innerText(), /2.008/);
+      await panel.locator('[data-pendulum-preset="large-angle"]').click();
+      assert.ok(parseFloat(await period.innerText())>2.08);
+      await panel.locator('[data-pendulum-preset="moon"]').click();
+      assert.ok(parseFloat(await period.innerText())>4.9);
+      await panel.locator('[data-pendulum-view="2d"]').click();
+      await panel.locator('[data-pendulum-stage="2d"]').waitFor();
+    } else if (name === "tech-gears") {
+      await panel.locator("canvas").first().waitFor();
+      await setRange(panel.getByRole("slider",{name:"输入转速"}),0);
+      assert.ok(await panel.evaluate(e=>[...e.stage.arrows.values()].every(arrow=>!arrow.visible)));
+      await panel.evaluate(e=>{e.setMode("demo");e.seek(1);});
+      const summary = panel.locator("[data-gears-summary]");
+      assert.equal(await summary.getAttribute("data-gear-output-rpm"),"-45.0000");
+      assert.equal(await panel.evaluate(e=>e.snapshot().params.idlerEnabled),false);
+      await panel.evaluate(e=>e.seek(2));
+      assert.equal(await panel.evaluate(e=>e.snapshot().params.idlerEnabled),true);
+      assert.equal(await summary.getAttribute("data-gear-output-rpm"),"45.0000");
     } else if (name === "sci-moon") {
       await page.waitForFunction(()=>document.querySelector("edu-sci-moon")?.stage);
       await panel.getByRole("button",{name:"下弦月"}).click();
@@ -1148,7 +1219,16 @@ try {
       await panel.evaluate(e => e.updateComplete);
       assert.equal((await panel.locator("[data-foodweb-path-count]").textContent()).trim(), "0");
     }
-    if (["recursion", "phy-wave", "phy-forces", "geo-seasons", "sci-moon", "math-cylinder"].includes(name)) {
+    if (newLabs.includes(name)) {
+      await page.setViewportSize({width:375,height:812});
+      await panel.evaluate(async el => {
+        await el.updateComplete;
+        await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      });
+      assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),name+" mobile width");
+      await page.setViewportSize({width:1280,height:800});
+    }
+    if ([...newLabs, "recursion", "phy-wave", "phy-forces", "geo-seasons", "sci-moon", "math-cylinder"].includes(name)) {
       assert.ok(await panel.evaluate(async e => {
         const state = e.snapshot();
         const input = { version: 1, id: "controlled", kind: e.localName, config: { mode: state.mode }, data: state.params };
@@ -1306,7 +1386,7 @@ try {
     const panel = page.locator("edu-" + name);
     await page.locator("#teach").click();
     await page.locator("#lesson-start").click();
-    if (pilots.includes(name) || ["recursion", "phy-wave", "phy-forces", "geo-seasons", "math-fraction", "phy-lever", "math-transform", "phy-buoyancy", "sci-heat", "math-blocks", "geo-contour", "geo-graticule", "sci-foodweb", "sci-moon", "math-cylinder"].includes(name)) for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+    if (pilots.includes(name) || [...newLabs, "recursion", "phy-wave", "phy-forces", "geo-seasons", "math-fraction", "phy-lever", "math-transform", "phy-buoyancy", "sci-heat", "math-blocks", "geo-contour", "geo-graticule", "sci-foodweb", "sci-moon", "math-cylinder"].includes(name)) for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
       await page.setViewportSize({width, height});
       const size = await page.locator("#classroom").evaluate(e => [e.scrollWidth, e.scrollHeight]);
       assert.deepEqual(size, [width, height], name + " classroom " + width);

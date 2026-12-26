@@ -7,6 +7,12 @@ import {
   evaluateTechSystem,
   evaluateTechControl,
 } from "../packages/tech/src/kernels.ts";
+import {
+  GEAR_DEFAULT,
+  GEAR_STEPS,
+  evaluateGears,
+  toothPhase,
+} from "../packages/tech/src/gears.ts";
 import { validateTechInput } from "../packages/tech/src/contracts.ts";
 
 test("TCH01 结构受力与稳定性：三角形抗剪切、倾角越界倾倒与加宽支撑恢复", () => {
@@ -280,4 +286,226 @@ test("TCH03 控制分析反例：开环无法抗干扰、正反馈发散失控�
   });
   assert.equal(positive.diverging, true);
   assert.ok(positive.steadyError > 50);
+});
+
+test("LAB01 齿轮基础：两轮外啮合反向、三轮回向，惰轮不改变总传动比", () => {
+  const two = evaluateGears({
+    ...GEAR_DEFAULT,
+    driverTeeth: 24,
+    idlerTeeth: 16,
+    drivenTeeth: 32,
+    inputRpm: 60,
+    idlerEnabled: false,
+  });
+  assert.equal(two.direction, "opposite");
+  assert.equal(two.gears.idler, null);
+  assert.ok(Math.abs(two.outputRpm + 45) < 1e-9);
+  assert.ok(Math.abs(two.toothRatio - 32 / 24) < 1e-12);
+  assert.ok(Math.abs(two.speedRatio - 24 / 32) < 1e-12);
+
+  const three = evaluateGears({
+    ...GEAR_DEFAULT,
+    driverTeeth: 24,
+    idlerTeeth: 16,
+    drivenTeeth: 32,
+    inputRpm: 60,
+    idlerEnabled: true,
+  });
+  assert.equal(three.direction, "same");
+  assert.ok(three.gears.idler);
+  assert.ok(Math.abs(three.outputRpm - 45) < 1e-9);
+  assert.ok(Math.abs(three.gears.idler.rpm + 90) < 1e-9);
+  assert.ok(Math.abs(three.toothRatio - two.toothRatio) < 1e-12);
+  assert.ok(Math.abs(three.speedRatio - two.speedRatio) < 1e-12);
+  assert.ok(Math.abs(three.speedRatio - 0.75) < 1e-12);
+
+  const equal = evaluateGears({
+    ...GEAR_DEFAULT,
+    driverTeeth: 36,
+    idlerTeeth: 18,
+    drivenTeeth: 36,
+    inputRpm: 60,
+    idlerEnabled: true,
+  });
+  assert.equal(equal.direction, "same");
+  assert.ok(Math.abs(equal.outputRpm - 60) < 1e-9);
+  assert.ok(Math.abs(equal.toothRatio - 1) < 1e-12);
+  assert.ok(Math.abs(equal.gears.idler.rpm + 120) < 1e-9);
+});
+
+test("LAB01 相位反例：任意驱动角、奇偶惰轮下啮合相位互补，旋转比驱动角一致", () => {
+  const circularDeg = (value) => ((value % 360) + 540) % 360 - 180;
+  for (const idlerEnabled of [false, true]) {
+    for (const driverTeeth of [12, 17, 24, 47]) {
+      for (const idlerTeeth of [15, 16, 48]) {
+        for (const drivenTeeth of [13, 32, 47]) {
+          for (const driverAngleDeg of [0, 30, 90, 179, 270, 360]) {
+            const result = evaluateGears({
+              driverTeeth,
+              idlerTeeth,
+              drivenTeeth,
+              inputRpm: 60,
+              idlerEnabled,
+              driverAngleDeg,
+            });
+            assert.ok(result.contacts.length === (idlerEnabled ? 2 : 1));
+            for (const contact of result.contacts) {
+              assert.ok(
+                contact.phaseError < 1e-9,
+                `${driverTeeth}/${idlerTeeth}/${drivenTeeth} @ ${driverAngleDeg}° 相位误差 ${contact.phaseError}`,
+              );
+            }
+
+            const drivenDelta =
+              result.gears.driven.angleDeg - result.gears.driven.phaseDeg;
+            const expectedDrivenDelta =
+              (idlerEnabled ? 1 : -1) *
+              (driverTeeth / drivenTeeth) *
+              result.driverAngleDeg;
+            assert.ok(
+              Math.abs(circularDeg(drivenDelta - expectedDrivenDelta)) < 1e-8,
+            );
+            if (result.gears.idler) {
+              const idlerDelta =
+                result.gears.idler.angleDeg - result.gears.idler.phaseDeg;
+              const expectedIdlerDelta =
+                -(driverTeeth / idlerTeeth) * result.driverAngleDeg;
+              assert.ok(
+                Math.abs(circularDeg(idlerDelta - expectedIdlerDelta)) < 1e-8,
+              );
+            }
+          }
+        }
+      }
+    }
+  }
+
+  assert.ok(Math.abs(toothPhase(0, 0, 24)) < 1e-12);
+  assert.ok(
+    Math.abs(toothPhase(Math.PI / 24, 0, 24) - 0.5) < 1e-12,
+  );
+});
+
+test("LAB01 同模数几何：中心距等于半径和，整组始终落在舞台宽度与直径上限内", () => {
+  const two = evaluateGears({
+    ...GEAR_DEFAULT,
+    driverTeeth: 48,
+    idlerTeeth: 12,
+    drivenTeeth: 12,
+    idlerEnabled: false,
+  });
+  assert.equal(two.gears.idler, null);
+  const d = two.gears.driven;
+  assert.ok(
+    Math.abs(d.x - two.gears.driver.x - (two.gears.driver.radius + d.radius)) <
+      1e-9,
+  );
+  assert.ok(two.totalWidth <= 7.2000001);
+  assert.ok(
+    Math.max(two.gears.driver.outerRadius, two.gears.driven.outerRadius) <=
+      2.3000001,
+  );
+
+  const three = evaluateGears({
+    ...GEAR_DEFAULT,
+    driverTeeth: 17,
+    idlerTeeth: 48,
+    drivenTeeth: 23,
+    idlerEnabled: true,
+  });
+  const i = three.gears.idler;
+  assert.ok(i);
+  assert.ok(
+    Math.abs(i.x - three.gears.driver.x - (three.gears.driver.radius + i.radius)) <
+      1e-9,
+  );
+  assert.ok(
+    Math.abs(three.gears.driven.x - i.x - (i.radius + three.gears.driven.radius)) <
+      1e-9,
+  );
+  assert.ok(three.totalWidth <= 7.2000001);
+  assert.ok(
+    Math.max(...Object.values(three.gears).filter(Boolean).map((g) => g.outerRadius)) <=
+      2.3000001,
+  );
+  assert.ok(
+    Math.abs(three.gears.driver.radius * 2 / 17 - i.radius * 2 / 48) < 1e-12,
+  );
+});
+
+test("LAB01 反例与严格契约：非法齿数/转速/角度、未知字段及演示帧错配均拒收", () => {
+  assert.throws(
+    () => evaluateGears({ ...GEAR_DEFAULT, driverTeeth: 9 }),
+    RangeError,
+  );
+  assert.throws(
+    () => evaluateGears({ ...GEAR_DEFAULT, idlerTeeth: 24.5 }),
+    RangeError,
+  );
+  assert.throws(
+    () => evaluateGears({ ...GEAR_DEFAULT, inputRpm: -1 }),
+    RangeError,
+  );
+  assert.throws(
+    () => evaluateGears({ ...GEAR_DEFAULT, driverAngleDeg: 361 }),
+    RangeError,
+  );
+
+  const valid = {
+    version: 1,
+    id: "gears",
+    kind: "edu-tech-gears",
+    config: { mode: "interactive" },
+    data: { ...GEAR_DEFAULT },
+  };
+  assert.equal(validateTechInput(valid, "edu-tech-gears"), null);
+
+  const validDemo = {
+    ...valid,
+    config: { mode: "demo" },
+    state: { mode: "demo", frame: 1, params: { ...GEAR_STEPS[1] } },
+  };
+  assert.equal(validateTechInput(validDemo, "edu-tech-gears"), null);
+
+  const unknown = validateTechInput({
+    ...valid,
+    data: { ...GEAR_DEFAULT, extra: true },
+  });
+  assert.equal(unknown?.code, "SCHEMA");
+
+  const badTeeth = validateTechInput({
+    ...valid,
+    data: { ...GEAR_DEFAULT, drivenTeeth: 10 },
+  });
+  assert.equal(badTeeth?.code, "SCHEMA");
+
+  const mismatchedFrame = validateTechInput({
+    ...validDemo,
+    state: { ...validDemo.state, params: { ...GEAR_STEPS[0] } },
+  });
+  assert.equal(mismatchedFrame?.code, "SCHEMA");
+});
+
+test("LAB01 演示预设：五个状态覆盖反向、相位、惰轮、增速/减速与等速", () => {
+  const outputs = GEAR_STEPS.map((step) => evaluateGears(step));
+  assert.deepEqual(
+    outputs.map((r) => Math.round(r.outputRpm)),
+    [-45, -45, 45, 30, 60],
+  );
+  assert.deepEqual(
+    outputs.map((r) => r.direction),
+    ["opposite", "opposite", "same", "same", "same"],
+  );
+  assert.deepEqual(
+    outputs.map((r) => (r.gears.idler ? Math.round(r.gears.idler.rpm) : null)),
+    [null, null, -90, -90, -120],
+  );
+});
+
+test("LAB01 主动轮转满一圈，从动轮按齿数比保留累计转角", () => {
+  const result = evaluateGears({...GEAR_DEFAULT, driverTeeth:24, drivenTeeth:32, idlerEnabled:false, driverAngleDeg:360});
+  const driven = result.gears.driven;
+  const delta = (driven.angleDeg-driven.phaseDeg+360)%360;
+  assert.ok(Math.abs(delta-90)<1e-9, "顺时针 270° 等价于逆时针 90°");
+  assert.equal(result.driverAngleDeg,360);
 });

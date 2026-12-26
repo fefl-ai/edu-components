@@ -4,6 +4,171 @@
   "version": "0.2.0",
   "components": [
     {
+      "tag": "edu-tech-gears",
+      "example": {
+        "version": 1,
+        "id": "edu-tech-gears-example",
+        "kind": "edu-tech-gears",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "driverTeeth": 24,
+          "idlerTeeth": 16,
+          "drivenTeeth": 32,
+          "inputRpm": 60,
+          "idlerEnabled": true,
+          "driverAngleDeg": 0
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-tech-gears"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "driverTeeth": {
+                "type": "integer",
+                "minimum": 12,
+                "maximum": 48
+              },
+              "idlerTeeth": {
+                "type": "integer",
+                "minimum": 12,
+                "maximum": 48
+              },
+              "drivenTeeth": {
+                "type": "integer",
+                "minimum": 12,
+                "maximum": 48
+              },
+              "inputRpm": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 180
+              },
+              "idlerEnabled": {
+                "type": "boolean"
+              },
+              "driverAngleDeg": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 360
+              }
+            },
+            "required": [
+              "driverTeeth",
+              "idlerTeeth",
+              "drivenTeeth",
+              "inputRpm",
+              "idlerEnabled",
+              "driverAngleDeg"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "driverTeeth": {
+                    "type": "integer",
+                    "minimum": 12,
+                    "maximum": 48
+                  },
+                  "idlerTeeth": {
+                    "type": "integer",
+                    "minimum": 12,
+                    "maximum": 48
+                  },
+                  "drivenTeeth": {
+                    "type": "integer",
+                    "minimum": 12,
+                    "maximum": 48
+                  },
+                  "inputRpm": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 180
+                  },
+                  "idlerEnabled": {
+                    "type": "boolean"
+                  },
+                  "driverAngleDeg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 360
+                  }
+                },
+                "required": [
+                  "driverTeeth",
+                  "idlerTeeth",
+                  "drivenTeeth",
+                  "inputRpm",
+                  "idlerEnabled",
+                  "driverAngleDeg"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "mode",
+              "frame",
+              "params"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "tag": "edu-tech-structure",
       "example": {
         "version": 1,

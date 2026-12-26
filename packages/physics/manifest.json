@@ -1063,6 +1063,162 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "tag": "edu-phy-pendulum",
+      "example": {
+        "version": 1,
+        "id": "edu-phy-pendulum-example",
+        "kind": "edu-phy-pendulum",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "lengthM": 1,
+          "massKg": 0.5,
+          "amplitudeDeg": 20,
+          "gravityMps2": 9.8,
+          "timeS": 0
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-phy-pendulum"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "lengthM": {
+                "type": "number",
+                "minimum": 0.4,
+                "maximum": 2
+              },
+              "massKg": {
+                "type": "number",
+                "minimum": 0.1,
+                "maximum": 2
+              },
+              "amplitudeDeg": {
+                "type": "number",
+                "minimum": 3,
+                "maximum": 45
+              },
+              "gravityMps2": {
+                "type": "number",
+                "minimum": 1.6,
+                "maximum": 12
+              },
+              "timeS": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 6
+              }
+            },
+            "required": [
+              "lengthM",
+              "massKg",
+              "amplitudeDeg",
+              "gravityMps2",
+              "timeS"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "lengthM": {
+                    "type": "number",
+                    "minimum": 0.4,
+                    "maximum": 2
+                  },
+                  "massKg": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 2
+                  },
+                  "amplitudeDeg": {
+                    "type": "number",
+                    "minimum": 3,
+                    "maximum": 45
+                  },
+                  "gravityMps2": {
+                    "type": "number",
+                    "minimum": 1.6,
+                    "maximum": 12
+                  },
+                  "timeS": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 6
+                  }
+                },
+                "required": [
+                  "lengthM",
+                  "massKg",
+                  "amplitudeDeg",
+                  "gravityMps2",
+                  "timeS"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 120
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }

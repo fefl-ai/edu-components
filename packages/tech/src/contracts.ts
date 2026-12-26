@@ -1,6 +1,17 @@
 import { z } from "zod";
 import { describeIssue, kindError, type EduError } from "@cleverfengliang/core/errors";
 import { TECH_CONTROL_MODES } from "./control.ts";
+import {
+  GEAR_ANGLE_MAX,
+  GEAR_ANGLE_MIN,
+  GEAR_DEMO_MAX,
+  GEAR_RPM_MAX,
+  GEAR_RPM_MIN,
+  GEAR_STEPS,
+  GEAR_TEETH_MAX,
+  GEAR_TEETH_MIN,
+  type GearParams,
+} from "./gears.ts";
 
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();
@@ -29,7 +40,49 @@ const taskSchema = z.strictObject({
   deps: z.array(z.string().regex(/\S/)),
 });
 
+const gearParamsSchema = z.strictObject({
+  driverTeeth: z.int().min(GEAR_TEETH_MIN).max(GEAR_TEETH_MAX),
+  idlerTeeth: z.int().min(GEAR_TEETH_MIN).max(GEAR_TEETH_MAX),
+  drivenTeeth: z.int().min(GEAR_TEETH_MIN).max(GEAR_TEETH_MAX),
+  inputRpm: finiteNumber.min(GEAR_RPM_MIN).max(GEAR_RPM_MAX),
+  idlerEnabled: z.boolean(),
+  driverAngleDeg: finiteNumber.min(GEAR_ANGLE_MIN).max(GEAR_ANGLE_MAX),
+});
+
+function sameGearParams(left: GearParams, right: GearParams) {
+  return (
+    left.driverTeeth === right.driverTeeth &&
+    left.idlerTeeth === right.idlerTeeth &&
+    left.drivenTeeth === right.drivenTeeth &&
+    left.inputRpm === right.inputRpm &&
+    left.idlerEnabled === right.idlerEnabled &&
+    left.driverAngleDeg === right.driverAngleDeg
+  );
+}
+
+const gearsEnvelope = envelope("edu-tech-gears", gearParamsSchema)
+  .extend({
+    state: z
+      .strictObject({
+        mode: modes,
+        frame: z.int().min(0).max(GEAR_DEMO_MAX),
+        params: gearParamsSchema,
+      })
+      .optional(),
+  })
+  .superRefine(({ state }, ctx) => {
+    if (!state || state.mode !== "demo") return;
+    if (!sameGearParams(state.params, GEAR_STEPS[state.frame])) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["state", "frame"],
+        message: "帧序号与演示预设不一致",
+      });
+    }
+  });
+
 export const schemas = {
+  "edu-tech-gears": gearsEnvelope,
   "edu-tech-structure": envelope(
     "edu-tech-structure",
     z.strictObject({

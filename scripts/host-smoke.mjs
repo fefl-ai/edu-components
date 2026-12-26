@@ -9,6 +9,9 @@ import { createServer } from "vite";
 import assert from "node:assert/strict";
 
 const CASES = [
+  { name: "math", subpath: "/cone", reg: "registerMathCone", tag: "edu-math-cone", three: true, wait: "edu-math-cone canvas", json: true },
+  { name: "physics", subpath: "/pendulum", reg: "registerPhysicsPendulum", tag: "edu-phy-pendulum", three: true, wait: "edu-phy-pendulum canvas", json: true },
+  { name: "tech", subpath: "/gears", reg: "registerTechGears", tag: "edu-tech-gears", three: true, wait: "edu-tech-gears canvas", json: true },
   { name: "math", subpath: "/fraction", reg: "registerMathFraction", tag: "edu-math-fraction", three: false, wait: "edu-math-fraction [data-fraction-status][data-relation=equal]", json: true },
   { name: "physics", subpath: "/lever", reg: "registerPhysicsLever", tag: "edu-phy-lever", three: false, wait: "edu-phy-lever [data-lever-status][data-balanced=true]", json: true },
   { name: "math", subpath: "/transform", reg: "registerMathTransform", tag: "edu-math-transform", three: false, wait: "edu-math-transform [data-transform-area-preserved=true]", json: true },

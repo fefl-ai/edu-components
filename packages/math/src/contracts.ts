@@ -187,14 +187,14 @@ const blocksEnvelope = z.strictObject({
     .optional(),
 });
 
-const cylinderData=z.strictObject({
+const netData=z.strictObject({
   radius: finiteNumber.min(1).max(4),
   height: finiteNumber.min(2).max(8),
   progress: finiteNumber.min(0).max(100),
 });
-const cylinderEnvelope=envelope("edu-math-cylinder",cylinderData).extend({
+const netEnvelope = <K extends "edu-math-cylinder" | "edu-math-cone">(tag: K) => envelope(tag,netData).extend({
   state:z.strictObject({
-    mode:modes,frame:z.int().min(0).max(3),params:cylinderData
+    mode:modes,frame:z.int().min(0).max(3),params:netData
   }).optional()
 }).superRefine(({state},ctx)=>{
   if(state?.mode==="demo" && state.params.progress!==CYLINDER_STEPS[state.frame])
@@ -202,7 +202,8 @@ const cylinderEnvelope=envelope("edu-math-cylinder",cylinderData).extend({
 });
 
 export const schemas = {
-  "edu-math-cylinder": cylinderEnvelope,
+  "edu-math-cylinder": netEnvelope("edu-math-cylinder"),
+  "edu-math-cone": netEnvelope("edu-math-cone"),
   "edu-math-sampling": envelope(
     "edu-math-sampling",
     z.strictObject({

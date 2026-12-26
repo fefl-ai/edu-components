@@ -1079,6 +1079,16 @@
         overscroll-behavior: contain;
       }
       body:has(#classroom.active) { overflow: hidden; }
+      #classroom.active #preview, #preview.alt {
+        --edu-control-bg: #f6fafb;
+        --edu-control-hover: #def5f2;
+        --edu-accent-text: #075f57;
+        --edu-on-accent: #ffffff;
+        --edu-accent-gradient: #09695e;
+        --edu-stage-fg: #132830;
+        --edu-compare: #a44b09;
+        --edu-range: #1a58b6;
+      }
       #lesson, #classroom.active #preview { max-width: 1280px; margin: 0 auto 16px; }
       #classroom.active #preview {
         --edu-surface: #ffffff;
@@ -2057,7 +2067,7 @@
       <div id="index-backdrop" class="index-backdrop" hidden></div>
       <aside id="index-drawer" class="index-drawer" aria-label="组件目录索引" hidden>
         <div class="drawer-head">
-          <h2 id="drawer-title">组件目录 · 66 实验台</h2>
+          <h2 id="drawer-title">组件目录 · 69 实验台</h2>
           <div class="drawer-actions">
             <button class="outline drawer-inquiry" id="drawer-inquiry" type="button">探究导览</button>
             <button class="outline" id="close-index">关闭 ×</button>
@@ -2065,7 +2075,7 @@
         </div>
         <div class="drawer-summary">
           <span><strong>7</strong> 大学科</span>
-          <span><strong id="drawer-count">66</strong> 个交互实验台</span>
+          <span><strong id="drawer-count">69</strong> 个交互实验台</span>
           <span><strong>15</strong> 项 3D 模型 + <strong>2D 智慧大屏</strong></span>
           <span>支持 AI Skill 自动选件</span>
         </div>
@@ -2198,7 +2208,7 @@
         ><button class="outline" id="close">关闭</button>
       </div>
       <p>
-        首页为 <strong>3D 现代科学教室</strong>：现场摆放 <strong>15 件</strong>可交互模型，包括航天组合体、8 项化学实验与各学科器材，正前方超大<strong>教学智慧显示屏</strong>实时轮播 2D 学科组件画面。当前画廊有 20 个入口提供 3D 视图，其中 14 件随首页陈列，另 6 件在各自实验台内显示。点击任意器材或智慧大屏即可推近聚焦。<span class="usage-desktop">右侧面板支持实时切换大屏 2D 频道与 3D 参数。</span><span class="usage-mobile">手机上可单指拖动环顾，用底部导轨或左右按钮切换展品，再用顶部的放大镜按钮拉近或拉远。</span>
+        首页为 <strong>3D 现代科学教室</strong>：现场摆放 <strong>15 件</strong>可交互模型，包括航天组合体、8 项化学实验与各学科器材，正前方超大<strong>教学智慧显示屏</strong>实时轮播 2D 学科组件画面。当前画廊有 23 个入口提供 3D 视图，其中 14 件随首页陈列，另 9 件在各自实验台内显示。点击任意器材或智慧大屏即可推近聚焦。<span class="usage-desktop">右侧面板支持实时切换大屏 2D 频道与 3D 参数。</span><span class="usage-mobile">手机上可单指拖动环顾，用底部导轨或左右按钮切换展品，再用顶部的放大镜按钮拉近或拉远。</span>
       </p>
       <div class="guide-keys desktop-guide" aria-label="快捷键一览">
         <div><span>打开 / 关闭全库目录</span><kbd>I</kbd></div>
@@ -2213,7 +2223,7 @@
         <div><span>输入、筛选与切换模式</span><kbd>点击操作</kbd></div>
       </div>
       <p>
-        <span class="usage-desktop">点击顶栏<strong>「探究导览」</strong>可按问题串联跨学科实验，点击<strong>「组件目录」</strong>可检索全部 <strong id="usage-count">66</strong> 个交互实验台。</span><span class="usage-mobile">点击顶栏<strong>「目录」</strong>可检索全部 <strong id="usage-count-mobile">66</strong> 个交互实验台，再点<strong>「导览」</strong>按问题串联跨学科实验。</span>进入实验台后可切换「交互 / 演示」模式、「影院暗色 / 课堂浅色」主题，或一键开启<strong>课堂模式</strong>。
+        <span class="usage-desktop">点击顶栏<strong>「探究导览」</strong>可按问题串联跨学科实验，点击<strong>「组件目录」</strong>可检索全部 <strong id="usage-count">69</strong> 个交互实验台。</span><span class="usage-mobile">点击顶栏<strong>「目录」</strong>可检索全部 <strong id="usage-count-mobile">69</strong> 个交互实验台，再点<strong>「导览」</strong>按问题串联跨学科实验。</span>进入实验台后可切换「交互 / 演示」模式、「影院暗色 / 课堂浅色」主题，或一键开启<strong>课堂模式</strong>。
       </p>
       <p>
         已覆盖信息科技、数学、通用技术、物理、化学、小学科学与初中地理七大学科并发布至 npm。推荐通过宿主 AI 加载 <code>edukit</code> Skill 自动选件接入。

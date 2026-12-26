@@ -423,6 +423,40 @@ export function art(id: string) {
         .join("") +
       `<path d="M242 75l5 4-5 4" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
+  if (id === "math-cone")
+    drawing = `
+      <defs><linearGradient id="cone-ink"><stop stop-color="#086b72"/><stop offset=".65" stop-color="currentColor"/><stop offset="1" stop-color="#20878c"/></linearGradient></defs>
+      <path d="M76 20 33 108a43 13 0 0 0 86 0Z" fill="url(#cone-ink)" stroke="currentColor" stroke-width="1.6"/>
+      <ellipse cx="76" cy="108" rx="43" ry="13" fill="none" stroke="#d8fffb" stroke-dasharray="4 3"/>
+      <path d="M76 20 93 120M76 108H33" stroke="#ffb548" stroke-width="2.5"/>
+      <path d="M76 20V108" stroke="#053642" stroke-dasharray="4 3"/>
+      ${line("M120 73h22m-7-6 7 6-7 6")}
+      <path d="M201 47 151 31A52.5 52.5 0 1 0 251 31Z" fill="currentColor" fill-opacity=".16" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M151 31 201 47 251 31" stroke="#ffb548" fill="none" stroke-width="2.5"/>
+      <path d="M201 47V99" stroke="currentColor" stroke-dasharray="3 3"/>
+      <text x="207" y="79" fill="white" font-style="italic">ℓ</text>
+      <text x="201" y="119" fill="#ffc167" text-anchor="middle" font-size="14">2πr</text>`;
+  if (id === "tech-gears") {
+    const gear = (x:number,teeth:number,ink:string,phase:number) => {
+      const r=teeth*1.25;
+      return `<g transform="translate(${x} 76) rotate(${phase})" stroke="${ink}" fill="${ink}">
+        ${seq(teeth,i=>`<path transform="rotate(${i*360/teeth})" d="M-2.4 ${2-r}l.9 -4h3l.9 4Z" stroke-width=".6"/>`)}
+        <circle r="${r-3}" fill-opacity=".14" stroke-width="3"/>
+        ${seq(6,i=>`<path transform="rotate(${i*60})" d="M0 -6V${4-r}" stroke-width="3"/>`)}
+        <circle r="7" fill="#11223b" stroke-width="3"/><circle cy="${7-r}" r="2.5" fill="white" stroke="none"/>
+      </g>`;
+    };
+    drawing = gear(72,24,"#57e3ca",0)+gear(122,16,"#b2c4d9",11.25)+gear(182,32,"#ffba58",0)+
+      line("M44 46q26-25 57-2m-10 0h10l-1-10 M216 111q-34 28-68 0m10 1-10-1 1 10");
+  }
+  if (id === "phy-pendulum")
+    drawing = `
+      <defs><radialGradient id="pendulum-ball" cx=".32" cy=".24" r=".8"><stop stop-color="#fff7d4"/><stop offset=".47" stop-color="#ffb235"/><stop offset="1" stop-color="#9e4c13"/></radialGradient></defs>
+      ${line("M86 21h108M140 21l51 88")}
+      <path d="M89 109 140 21v102M89 109a102 102 0 0 0 102 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="4 4"/>
+      ${seq(5,i=>`<circle cx="${140+102*Math.sin((i-2)*Math.PI/12)}" cy="${21+102*Math.cos((i-2)*Math.PI/12)}" r="10" fill="currentColor" opacity="${.1+i*.09}"/>`)}
+      <path d="M140 58a37 37 0 0 0 18-5" stroke="#ffbd54" stroke-width="2" fill="none"/>
+      <circle cx="191" cy="109" r="12" fill="url(#pendulum-ball)"/>${dot(140,21,4)}`;
   if (id === "math-cylinder")
     drawing =
       `<ellipse cx="84" cy="38" rx="32" ry="11" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.8"/>` +

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { describeIssue, kindError, type EduError } from "@cleverfengliang/core/errors";
 import { LEVER_LIMITS } from "./lever.ts";
 import { BUOYANCY_LIMITS } from "./buoyancy.ts";
+import { PENDULUM_LIMITS } from "./pendulum.ts";
 
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();
@@ -21,7 +22,7 @@ const forcesData = z.strictObject({
   }
 });
 
-function envelope<K extends string, D extends z.ZodType>(kind: K, data: D) {
+function envelope<K extends string, D extends z.ZodType>(kind: K, data: D, frame = z.int().nonnegative()) {
   return z.strictObject({
     version: z.literal(1),
     id: z.string().regex(/\S/),
@@ -32,7 +33,7 @@ function envelope<K extends string, D extends z.ZodType>(kind: K, data: D) {
       .strictObject({
         mode: modes,
         params: data,
-        frame: z.int().nonnegative(),
+        frame,
       })
       .optional(),
   });
@@ -109,6 +110,38 @@ export const schemas = {
       superpose: z.boolean(),
     }),
   ),
+  "edu-phy-pendulum": envelope(
+    "edu-phy-pendulum",
+    z.strictObject({
+      lengthM: finiteNumber
+        .min(PENDULUM_LIMITS.lengthM.min)
+        .max(PENDULUM_LIMITS.lengthM.max),
+      massKg: finiteNumber
+        .min(PENDULUM_LIMITS.massKg.min)
+        .max(PENDULUM_LIMITS.massKg.max),
+      amplitudeDeg: finiteNumber
+        .min(PENDULUM_LIMITS.amplitudeDeg.min)
+        .max(PENDULUM_LIMITS.amplitudeDeg.max),
+      gravityMps2: finiteNumber
+        .min(PENDULUM_LIMITS.gravityMps2.min)
+        .max(PENDULUM_LIMITS.gravityMps2.max),
+      timeS: finiteNumber
+        .min(PENDULUM_LIMITS.timeS.min)
+        .max(PENDULUM_LIMITS.timeS.max),
+    }),
+    z.int().min(0).max(120),
+  ).superRefine((value, ctx) => {
+    if (
+      value.state?.mode === "demo" &&
+      Math.abs(value.state.params.timeS - value.state.frame * 0.05) > 1e-6
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["state", "params", "timeS"],
+        message: "演示时间须为帧号 × 0.05 s",
+      });
+    }
+  }),
 };
 
 export type PhysicsKind = keyof typeof schemas;
