@@ -8,6 +8,7 @@ import {
   mkdtempSync,
   readdirSync,
   copyFileSync,
+  cpSync,
   existsSync,
 } from "node:fs";
 import { resolve } from "node:path";
@@ -60,6 +61,15 @@ runTsc([
   dir,
   ...roots,
 ]);
+
+for (const entry of readdirSync(resolve(pkgDir, "src"), { withFileTypes: true })) {
+  if (!entry.isDirectory()) continue;
+  cpSync(
+    resolve(pkgDir, "src", entry.name),
+    resolve(dir, entry.name),
+    { recursive: true },
+  );
+}
 
 for (const file of readdirSync(dir)) {
   const path = resolve(dir, file);

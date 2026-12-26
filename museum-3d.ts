@@ -1,3 +1,6 @@
+import { circuitBench } from "./packages/physics/src/circuit-model";
+import { evaluateCircuit } from "./packages/physics/src/circuit";
+import physicsExamples from "./packages/physics/examples.json";
 import { displayStation } from "./examples/station";
 import * as T from "three";
 import { createEarthMapTexture } from "./packages/geography/src/earth-texture.ts";
@@ -77,7 +80,6 @@ const SUBJECT_CSS = {
 const DARK_METAL = 0x171d20;
 const GRAPHITE = 0x22292c;
 const STEEL = 0x8e9ba0;
-const TEAL = 0x2dd4bf;
 const AMBER = 0xf5b84b;
 
 /** Offline procedural maps: the museum never requests external textures. */
@@ -659,16 +661,34 @@ function chemExhibit(name: ChemName, index: number): MuseumExhibit {
     radius: featured ? 2.15 : 1.45,
     build: (g) => {
       let paint: ReturnType<Build> | null = null;
-      void CHEM_SCENES[name]()
-        .then((module) => {
-          paint = module.build(g, () => {});
-        })
-        .catch(() => {});
-      return (sec) => {
+      let started=false;
+      let disposed=false;
+      const tick:MuseumTick=(sec)=>{
+        if(!started){
+          started=true;
+          void CHEM_SCENES[name]().then(module=>{
+            if(disposed)return;
+            paint=module.build(g,()=>{});
+            // A small museum preview does not need to refract the whole room.
+            // The full lab retains its optical materials.
+            g.traverse(obj=>{
+              if(!(obj instanceof T.Mesh))return;
+              for(const mat of Array.isArray(obj.material)?obj.material:[obj.material]){
+                if(!(mat instanceof T.MeshPhysicalMaterial)||!mat.transmission)continue;
+                mat.opacity=Math.max(.15,mat.opacity*(1-mat.transmission));
+                mat.transparent=true;
+                mat.depthWrite=false;
+                mat.transmission=0;
+              }
+            });
+          }).catch(()=>{started=false;});
+        }
         if (!paint) return;
         const t = (sec % 9) / 9;
         paint(params, t, experiment.evaluate(params, t).values);
       };
+      tick.dispose=()=>{disposed=true;paint=null;};
+      return tick;
     },
   };
 }
@@ -761,29 +781,22 @@ export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
     name: "phy-circuit",
     tag: "edu-phy-circuit",
     title: "闭合电路与最大功率",
-    desc: "铜线回路与发光电子珠流动。",
+    desc: "观察从电源正极经外电阻回到负极的电流方向。",
     subject: "physics",
     mode: "3d",
     pos: [-15.2, -2.4],
     display: "case",
     scale: 1.55,
     radius: 1.35,
-    build: (g, color) => {
-      const board = new T.Mesh(new T.BoxGeometry(1.32, 0.08, 0.98), matTex(getTex().pcb));
-      board.position.y = 0.08;
-      g.add(board);
-      const curve = new T.CatmullRomCurve3([
-        new T.Vector3(-0.55, 0.25, 0.42),
-        new T.Vector3(-0.55, 0.25, -0.42),
-        new T.Vector3(0.55, 0.25, -0.42),
-        new T.Vector3(0.55, 0.25, 0.42),
-      ], true);
-      g.add(new T.Mesh(new T.TubeGeometry(curve, 36, 0.032, 10, true), matTex(getTex().brushedMetal, 0xd4b476, 0.42, 0.85)));
-      addBox(g, 0.28, 0.22, 0.22, color, -0.25, 0.3, -0.42, 0.3);
-      addBox(g, 0.34, 0.18, 0.18, 0x38bdf8, 0.28, 0.28, -0.42, 0.25);
-      addBox(g, 0.26, 0.22, 0.20, 0x2dd4bf, 0, 0.28, 0.42, 0.45);
-      const dots = Array.from({ length: 6 }, () => addBall(g, 0.055, TEAL, 0, 0.25, 0, 0.7));
-      return (sec) => dots.forEach((dot, i) => curve.getPointAt((i / 6 + sec * 0.2) % 1, dot.position));
+    build: (g) => {
+      const group=new T.Group();
+      group.scale.setScalar(.198);
+      group.position.y=.045;
+      g.add(group);
+      const {emf,internalR,r1,r2}=physicsExamples["edu-phy-circuit"].data;
+      const bench=circuitBench(group,"closed",true);
+      bench.update(evaluateCircuit({topology:"closed",emf,internalR,r1,r2}),r1,r2);
+      return bench.tick;
     },
   },
   {
@@ -920,6 +933,14 @@ export class ScienceMuseum3D {
   private lastY = 0;
   private lastSec = 0;
   private rafId = 0;
+  private covered=false;
+  private frameFence: WebGLSync | null = null;
+  private pixelLimit=2;
+  private slowFrames=0;
+  setCovered(covered:boolean) {
+    this.covered=covered;
+    if(covered)this.keys.clear();
+  }
   private disposed = false;
   private pmrem?: T.PMREMGenerator;
   private envRT?: T.WebGLRenderTarget;
@@ -963,7 +984,7 @@ export class ScienceMuseum3D {
     this.scene.fog = new T.FogExp2(0x161f24, 0.011);
 
     this.renderer = new T.WebGLRenderer({ antialias: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelLimit));
     this.renderer.setSize(width, height);
     this.renderer.toneMapping = T.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.14;
@@ -1010,11 +1031,33 @@ export class ScienceMuseum3D {
     this.bindEvents(this.renderer.domElement);
     this.motionQuery.addEventListener("change", this.onMotionChange);
 
+    // Keep input responsive on projection PCs. Never queue another costly museum
+    // frame while the GPU is still drawing the last one.
+    const gl=this.renderer.getContext() as WebGL2RenderingContext;
+    this.renderer.transmissionResolutionScale=.5;
+    let previous=0;
     const loop = () => {
       if (this.disposed) return;
       this.rafId = requestAnimationFrame(loop);
-      this.step(performance.now() * 0.001);
+      if(this.covered || document.hidden){ previous=0;return; }
+      if(this.frameFence){
+        if(gl.clientWaitSync(this.frameFence,0,0)===gl.TIMEOUT_EXPIRED)return;
+        gl.deleteSync(this.frameFence);
+        this.frameFence=null;
+      }
+      const now=performance.now();
+      if(previous && now-previous>120 && this.pixelLimit>.65){
+        if(++this.slowFrames>=3){
+          this.pixelLimit=Math.max(.65,Math.min(window.devicePixelRatio||1,this.pixelLimit)*.7);
+          this.renderer.setPixelRatio(this.pixelLimit);
+          this.slowFrames=0;
+        }
+      }else this.slowFrames=0;
+      previous=now;
+      this.step(now*.001);
       this.renderer.render(this.scene, this.camera);
+      this.frameFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+      gl.flush();
     };
     this.rafId = requestAnimationFrame(loop);
   }
@@ -1522,7 +1565,7 @@ export class ScienceMuseum3D {
     const height = Math.max(200, container.clientHeight || 600);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.pixelLimit));
     this.renderer.setSize(width, height);
   }
 
@@ -2049,6 +2092,7 @@ export class ScienceMuseum3D {
     if (this.disposed) return;
     this.disposed = true;
     cancelAnimationFrame(this.rafId);
+    if(this.frameFence)(this.renderer.getContext() as WebGL2RenderingContext).deleteSync(this.frameFence);
     this.ro.disconnect();
     const dom = this.renderer.domElement;
     dom.removeEventListener("pointerdown", this.onPointerDown);

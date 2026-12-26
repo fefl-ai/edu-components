@@ -13,6 +13,7 @@
     "./function": "./src/function-panel.ts",
     "./fraction": "./src/fraction-panel.ts",
     "./transform": "./src/transform-panel.ts",
+    "./cylinder": "./src/cylinder-panel.ts",
     "./blocks": "./src/blocks-panel.ts",
     "./kernels": "./src/kernels.ts",
     "./contracts": "./src/contracts.ts"

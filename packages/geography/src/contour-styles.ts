@@ -297,6 +297,15 @@ export const contourStyles = css`
     padding: 8px 12px;
     gap: 6px;
   }
+  :host([data-classroom]) .right-stack {
+    gap: 5px;
+  }
+  :host([data-classroom]) .profile-shell {
+    padding: 6px 9px;
+  }
+  :host([data-classroom]) .metric {
+    padding: 5px 9px;
+  }
   :host([data-classroom]) .scene-title {
     font-size: 21px;
   }

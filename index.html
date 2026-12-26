@@ -710,7 +710,7 @@
         color: #0b1215;
       }
 
-      /* Index Slide-Over Drawer (All 64 Components) */
+      /* Index Slide-Over Drawer (All Components) */
       .index-backdrop {
         position: fixed;
         inset: 0;
@@ -757,6 +757,20 @@
         font-size: 20px;
         font-weight: 650;
         color: var(--ink);
+      }
+      .drawer-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .drawer-actions .outline {
+        min-height: 32px;
+        padding: 0 10px;
+        color: #dce6e8;
+      }
+      .drawer-inquiry {
+        border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+        color: #9cefe5;
       }
       .drawer-summary {
         display: flex;
@@ -979,7 +993,47 @@
         border-color: color-mix(in srgb, var(--subj) 36%, transparent);
       }
       #detail h1 { font-size: 31px; margin: 8px 0 6px; }
+      @media (min-width: 960px) and (max-height: 900px) {
+        main #detail { padding-top: 5px; }
+        #detail .actions { margin: 4px 0 8px; }
+        #detail .meta-row { float: right; margin: 7px 0 0 10px; }
+        main #detail h1 { font-size: 26px; margin: 0 0 4px; }
+        #detail #hint { margin-bottom: 8px; clear: both; }
+        #classroom:not(.active) #preview { margin-top: 6px; }
+        #detail .inquiry-links { margin-bottom: 5px; }
+      }
       #hint { margin: 0 0 16px; color: var(--muted); }
+      .inquiry-links {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: -4px 0 12px;
+        font-size: 12.5px;
+        color: var(--dim);
+      }
+      .inquiry-links-label { color: var(--muted); }
+      .inquiry-links button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 30px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(24, 34, 39, 0.78);
+        color: #dce6e8;
+        font-size: 12px;
+      }
+      .inquiry-links button:hover {
+        border-color: color-mix(in srgb, var(--subj) 58%, transparent);
+        background: color-mix(in srgb, var(--subj) 14%, transparent);
+        color: #ffffff;
+      }
+      .inquiry-links button span {
+        color: var(--subj);
+        font: 600 11px/1 Consolas, monospace;
+      }
       #preview {
         margin: 18px 0 22px;
         border-radius: 12px;
@@ -1088,13 +1142,323 @@
         font: 13px/1.65 Consolas, monospace;
       }
       .copy-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-      dialog { max-width: min(560px, 92%); padding: 24px 26px; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.8); }
+      #usage-dialog { max-width: min(560px, 92%); padding: 24px 26px; box-shadow: 0 28px 70px rgba(0, 0, 0, 0.8); }
       dialog::backdrop { background: rgba(7, 11, 14, 0.78); backdrop-filter: blur(6px); }
       dialog p { margin: 12px 0; color: var(--muted); font-size: 13.5px; line-height: 1.65; }
       .guide-keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
       .guide-keys div { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 11px; border-radius: 8px; background: rgba(24, 34, 39, 0.82); border: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
       .guide-keys kbd { font: 600 11.5px/1 Consolas, monospace; color: var(--ink); background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line-strong); border-radius: 5px; padding: 3px 7px; }
 
+      /* Cross-Subject Inquiry Guide */
+      .inquiry-dialog {
+        width: min(1080px, calc(100vw - 48px));
+        height: min(820px, calc(100dvh - 48px));
+        max-width: none;
+        max-height: none;
+        margin: auto;
+        padding: 0;
+        overflow: hidden;
+        border: 1px solid var(--line-strong);
+        border-radius: 14px;
+        background: #0f181c;
+        color: var(--ink);
+        box-shadow: 0 32px 90px rgba(0, 0, 0, 0.82);
+      }
+      .inquiry-dialog::backdrop {
+        background: rgba(5, 10, 13, 0.84);
+        backdrop-filter: blur(10px);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .inquiry-dialog[open] {
+          animation: inquiry-enter 200ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes inquiry-enter {
+          from { opacity: 0; transform: translateY(10px) scale(0.985); }
+          to { opacity: 1; transform: none; }
+        }
+      }
+      .inquiry-shell {
+        height: 100%;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+      .inquiry-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 20px 24px 18px;
+        border-bottom: 1px solid var(--line);
+        background: #111c21;
+      }
+      .inquiry-eyebrow {
+        margin: 0 0 5px;
+        color: #5ad9c7;
+        font: 700 11px/1.2 Consolas, monospace;
+      }
+      .inquiry-head h2 {
+        margin: 0;
+        color: #f6f8f7;
+        font-size: 25px;
+        line-height: 1.25;
+      }
+      .inquiry-head p:last-child {
+        margin: 6px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.55;
+      }
+      .inquiry-head .outline { min-height: 34px; padding: 0 12px; }
+      .inquiry-layout {
+        min-height: 0;
+        display: grid;
+        grid-template-columns: 264px minmax(0, 1fr);
+      }
+      .inquiry-rail {
+        min-height: 0;
+        padding: 16px 12px;
+        overflow-y: auto;
+        border-right: 1px solid var(--line);
+        background: #0b1317;
+      }
+      .inquiry-rail-label {
+        margin: 0 8px 10px;
+        color: var(--dim);
+        font-size: 11.5px;
+        font-weight: 650;
+      }
+      .inquiry-tabs { display: grid; gap: 6px; }
+      .inquiry-tab {
+        --guide-accent: #5ad9c7;
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr);
+        gap: 8px 10px;
+        width: 100%;
+        min-height: 76px;
+        padding: 11px 10px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        text-align: left;
+        white-space: normal;
+      }
+      .inquiry-tab:hover {
+        border-color: var(--line);
+        background: rgba(255, 255, 255, 0.035);
+        color: var(--ink);
+      }
+      .inquiry-tab[aria-pressed="true"] {
+        border-color: color-mix(in srgb, var(--guide-accent) 48%, transparent);
+        background: color-mix(in srgb, var(--guide-accent) 11%, #101b20);
+        color: #f5f8f7;
+      }
+      .inquiry-tab[data-guide="earth-light"] { --guide-accent: #5ad9c7; }
+      .inquiry-tab[data-guide="data-evidence"] { --guide-accent: #7cc7ff; }
+      .inquiry-tab[data-guide="circuit-feedback"] { --guide-accent: #f5b84b; }
+      .inquiry-tab[data-guide="force-balance"] { --guide-accent: #f48b6b; }
+      .inquiry-tab[data-guide="terrain-climate"] { --guide-accent: #72d999; }
+      .inquiry-tab-index {
+        color: var(--guide-accent);
+        font: 700 11px/1.5 Consolas, monospace;
+      }
+      .inquiry-tab-copy { display: grid; gap: 4px; min-width: 0; }
+      .inquiry-tab-copy strong {
+        color: inherit;
+        font-size: 13.5px;
+        line-height: 1.35;
+      }
+      .inquiry-tab-copy span {
+        color: var(--dim);
+        font-size: 11px;
+        line-height: 1.4;
+      }
+      .inquiry-tab-progress {
+        grid-column: 2;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--dim);
+        font: 600 10.5px/1 Consolas, monospace;
+      }
+      .inquiry-tab-progress .track {
+        flex: 1;
+        height: 3px;
+        overflow: hidden;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.09);
+      }
+      .inquiry-tab-progress .track span {
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--guide-accent);
+      }
+      .inquiry-main {
+        --guide-accent: #5ad9c7;
+        min-width: 0;
+        min-height: 0;
+        padding: 24px 28px 28px;
+        overflow-y: auto;
+      }
+      .inquiry-main[data-guide="earth-light"] { --guide-accent: #5ad9c7; }
+      .inquiry-main[data-guide="data-evidence"] { --guide-accent: #7cc7ff; }
+      .inquiry-main[data-guide="circuit-feedback"] { --guide-accent: #f5b84b; }
+      .inquiry-main[data-guide="force-balance"] { --guide-accent: #f48b6b; }
+      .inquiry-main[data-guide="terrain-climate"] { --guide-accent: #72d999; }
+      .inquiry-intro { padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+      .inquiry-meta {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+        color: var(--dim);
+        font-size: 12px;
+      }
+      .inquiry-meta .lead {
+        color: var(--guide-accent);
+        font: 700 11px/1.2 Consolas, monospace;
+      }
+      .inquiry-question {
+        margin: 0 0 9px;
+        color: #f7f9f8;
+        font-size: 26px;
+        line-height: 1.3;
+      }
+      .inquiry-summary {
+        max-width: 720px;
+        margin: 0;
+        color: var(--muted);
+        font-size: 13.5px;
+        line-height: 1.65;
+      }
+      .inquiry-steps { margin: 0; padding: 0; list-style: none; }
+      .inquiry-step {
+        display: grid;
+        grid-template-columns: 38px minmax(0, 1fr);
+        gap: 14px;
+        padding: 19px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .inquiry-step-node {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border: 1px solid color-mix(in srgb, var(--guide-accent) 48%, transparent);
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--guide-accent) 9%, transparent);
+        color: var(--guide-accent);
+        font: 700 11px/1 Consolas, monospace;
+      }
+      .inquiry-step[data-visited="true"] .inquiry-step-node {
+        background: var(--guide-accent);
+        color: #081014;
+      }
+      .inquiry-step-body { min-width: 0; }
+      .inquiry-step-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .inquiry-step-head h4 {
+        margin: 0 4px 0 0;
+        color: #eef4f2;
+        font-size: 15.5px;
+        line-height: 1.4;
+      }
+      .inquiry-subject-pill,
+      .inquiry-mode-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 7px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font-size: 10.5px;
+        font-weight: 650;
+        line-height: 1.35;
+      }
+      .inquiry-subject-pill { color: var(--pill, #8ee8dc); }
+      .inquiry-subject-pill[data-subject="it"] { --pill: #2dd4bf; }
+      .inquiry-subject-pill[data-subject="math"] { --pill: #8f9cff; }
+      .inquiry-subject-pill[data-subject="physics"] { --pill: #f5b84b; }
+      .inquiry-subject-pill[data-subject="tech"] { --pill: #34d399; }
+      .inquiry-subject-pill[data-subject="science"] { --pill: #fb7185; }
+      .inquiry-subject-pill[data-subject="geography"] { --pill: #4ade80; }
+      .inquiry-mode-pill { color: var(--dim); font-family: Consolas, monospace; }
+      .inquiry-step-action {
+        margin: 0 0 9px;
+        color: #cddadd;
+        font-size: 13px;
+        line-height: 1.65;
+      }
+      .inquiry-evidence {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        margin: 0 0 12px;
+        padding: 9px 11px;
+        border-left: 2px solid var(--guide-accent);
+        border-radius: 0 6px 6px 0;
+        background: rgba(255, 255, 255, 0.035);
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.6;
+      }
+      .inquiry-evidence strong {
+        flex: 0 0 auto;
+        color: var(--guide-accent);
+        font-weight: 650;
+      }
+      .inquiry-step-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+      }
+      .inquiry-step-link {
+        display: inline-flex;
+        align-items: center;
+        min-height: 34px;
+        padding: 0 12px;
+        border: 1px solid color-mix(in srgb, var(--guide-accent) 58%, transparent);
+        border-radius: 7px;
+        background: color-mix(in srgb, var(--guide-accent) 14%, transparent);
+        color: #f4f8f7;
+        font-size: 12.5px;
+        font-weight: 650;
+      }
+      .inquiry-step-link:hover {
+        background: var(--guide-accent);
+        color: #081014;
+      }
+      .inquiry-state { color: var(--dim); font-size: 11.5px; }
+      .inquiry-step[data-visited="true"] .inquiry-state { color: var(--guide-accent); }
+      .inquiry-takeaway {
+        margin-top: 20px;
+        padding: 16px 18px;
+        border: 1px solid color-mix(in srgb, var(--guide-accent) 36%, var(--line));
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--guide-accent) 7%, #10191e);
+      }
+      .inquiry-takeaway strong {
+        display: block;
+        margin-bottom: 5px;
+        color: var(--guide-accent);
+        font-size: 12px;
+      }
+      .inquiry-takeaway p {
+        margin: 0;
+        color: #d5e0e2;
+        font-size: 13px;
+        line-height: 1.65;
+      }
+      @media (max-width: 960px) {
+        #open-inquiry { display: none; }
+      }
       @media (max-width: 1024px) {
         body.is-museum {
           --theater-left: 204px;
@@ -1119,6 +1483,16 @@
           bottom: 10px;
         }
       }
+      @media (max-width: 860px) {
+        .inquiry-dialog { width: calc(100vw - 20px); height: calc(100dvh - 20px); }
+        .inquiry-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+        .inquiry-rail { padding: 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+        .inquiry-rail-label { display: none; }
+        .inquiry-tabs { display: flex; overflow-x: auto; }
+        .inquiry-tab { flex: 0 0 190px; min-height: 68px; }
+        .inquiry-main { padding: 18px 18px 22px; }
+        .inquiry-question { font-size: 21px; }
+      }
     </style>
   </head>
   <body class="is-museum">
@@ -1136,6 +1510,7 @@
           <a href="#gallery" id="nav-theater" aria-current="page">科学剧场</a>
           <button type="button" id="focus-smartboard" class="scene-only" aria-pressed="false">2D 智慧大屏</button>
           <a href="#spacecraft" class="scene-only">宇宙飞船</a>
+          <button type="button" id="open-inquiry">探究导览</button>
           <button type="button" id="jump-catalog">组件目录</button>
           <a href="docs/index.html" target="_blank" rel="noopener">文档中心</a>
           <button type="button" id="guide">使用指南</button>
@@ -1296,12 +1671,15 @@
       <div id="index-backdrop" class="index-backdrop" hidden></div>
       <aside id="index-drawer" class="index-drawer" aria-label="组件目录索引" hidden>
         <div class="drawer-head">
-          <h2 id="drawer-title">组件目录 · 64 实验台</h2>
-          <button class="outline" id="close-index">关闭 ×</button>
+          <h2 id="drawer-title">组件目录 · 66 实验台</h2>
+          <div class="drawer-actions">
+            <button class="outline drawer-inquiry" id="drawer-inquiry" type="button">探究导览</button>
+            <button class="outline" id="close-index">关闭 ×</button>
+          </div>
         </div>
         <div class="drawer-summary">
           <span><strong>7</strong> 大学科</span>
-          <span><strong>64</strong> 个交互实验台</span>
+          <span><strong id="drawer-count">66</strong> 个交互实验台</span>
           <span><strong>15</strong> 项 3D 模型 + <strong>2D 智慧大屏</strong></span>
           <span>支持 AI Skill 自动选件</span>
         </div>
@@ -1352,6 +1730,7 @@
         </div>
         <h1 id="title"></h1>
         <p id="hint"></p>
+        <div id="inquiry-links" class="inquiry-links" hidden></div>
         <section id="classroom" aria-label="课堂实验" tabindex="-1">
           <div id="lesson" hidden>
             <div class="lesson-tools">
@@ -1394,13 +1773,46 @@
         </details>
       </section>
     </main>
-    <dialog>
+    <dialog id="inquiry-dialog" class="inquiry-dialog" aria-labelledby="inquiry-title">
+      <div class="inquiry-shell">
+        <header class="inquiry-head">
+          <div>
+            <p class="inquiry-eyebrow">CROSS-SUBJECT INQUIRY</p>
+            <h2 id="inquiry-title">探究导览</h2>
+            <p>从一个可验证的问题出发，沿着不同实验台收集证据。</p>
+          </div>
+          <button class="outline" id="close-inquiry" type="button">关闭 ×</button>
+        </header>
+        <div class="inquiry-layout">
+          <nav class="inquiry-rail" aria-label="探究路径">
+            <p class="inquiry-rail-label">5 条问题路径</p>
+            <div class="inquiry-tabs" id="inquiry-tabs"></div>
+          </nav>
+          <article class="inquiry-main" id="inquiry-main" data-guide="earth-light" aria-live="polite">
+            <div class="inquiry-intro">
+              <div class="inquiry-meta">
+                <span class="lead" id="inquiry-lead"></span>
+                <span id="inquiry-progress-label"></span>
+              </div>
+              <h3 class="inquiry-question" id="inquiry-question"></h3>
+              <p class="inquiry-summary" id="inquiry-summary"></p>
+            </div>
+            <ol class="inquiry-steps" id="inquiry-steps"></ol>
+            <footer class="inquiry-takeaway">
+              <strong>归纳</strong>
+              <p id="inquiry-takeaway"></p>
+            </footer>
+          </article>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="usage-dialog">
       <div class="line">
         <strong>使用指南</strong
         ><button class="outline" id="close">关闭</button>
       </div>
       <p>
-        首页为 <strong>3D 现代科学教室</strong>：前景与两侧摆放 <strong>15 项</strong>真实可交互 3D 学科实验台，正前方超大<strong>教学智慧显示屏</strong>实时轮播 2D 学科组件画面。点击任意器材或智慧大屏即可推近聚焦，右侧面板支持实时切换大屏 2D 频道与 3D 参数。
+        首页为 <strong>3D 现代科学教室</strong>：现场摆放 <strong>15 件</strong>可交互模型，包括航天组合体、8 项化学实验与各学科器材，正前方超大<strong>教学智慧显示屏</strong>实时轮播 2D 学科组件画面。当前画廊有 20 个入口提供 3D 视图，其中 14 件随首页陈列，另 6 件在各自实验台内显示。点击任意器材或智慧大屏即可推近聚焦，右侧面板支持实时切换大屏 2D 频道与 3D 参数。
       </p>
       <div class="guide-keys" aria-label="快捷键一览">
         <div><span>打开 / 关闭全库目录</span><kbd>I</kbd></div>
@@ -1409,7 +1821,7 @@
         <div><span>关闭弹窗 / 退出课堂</span><kbd>Esc</kbd></div>
       </div>
       <p>
-        点击顶栏<strong>「组件目录」</strong>可检索全部 <strong>64 个</strong>交互实验台；进入实验台后可切换「交互 / 演示」模式、「影院暗色 / 课堂浅色」主题，或一键开启大字号<strong>课堂模式</strong>。
+        点击顶栏<strong>「探究导览」</strong>可按问题串联跨学科实验，点击<strong>「组件目录」</strong>可检索全部 <strong id="usage-count">66</strong> 个交互实验台；进入实验台后可切换「交互 / 演示」模式、「影院暗色 / 课堂浅色」主题，或一键开启大字号<strong>课堂模式</strong>。
       </p>
       <p>
         已覆盖信息科技、数学、通用技术、物理、化学、小学科学与初中地理七大学科并发布至 npm。推荐通过宿主 AI 加载 <code>edukit</code> Skill 自动选件接入。

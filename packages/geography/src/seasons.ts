@@ -56,8 +56,12 @@ export function validateSeasonsParams(params: SeasonsParams): SeasonsParams {
 const rad = (degrees: number) => (degrees * Math.PI) / 180;
 const deg = (radians: number) => (radians * 180) / Math.PI;
 
+export function orbitAngle(dayOfYear: number) {
+  return (2 * Math.PI * (dayOfYear - 80)) / 365 - Math.PI / 2;
+}
+
 export function solarDeclinationDeg(dayOfYear: number, tiltMode: SeasonsParams["tiltMode"]): number {
-  return tiltMode === "upright" ? 0 : 23.44 * Math.sin((2 * Math.PI * (dayOfYear - 80)) / 365);
+  return tiltMode === "upright" ? 0 : deg(Math.asin(Math.sin(rad(23.44)) * Math.cos(orbitAngle(dayOfYear))));
 }
 
 export function evaluateSeasons(input: SeasonsParams): SeasonsResult {
@@ -68,8 +72,13 @@ export function evaluateSeasons(input: SeasonsParams): SeasonsResult {
   const hourAngleDeg = 15 * (params.hour - 12);
   const hourAngle = rad(hourAngleDeg);
   const sinAltitude = Math.sin(latitude) * Math.sin(declination) + Math.cos(latitude) * Math.cos(declination) * Math.cos(hourAngle);
-  const solarAltitudeDeg = deg(Math.asin(Math.max(-1, Math.min(1, sinAltitude))));
+  const rawSolarAltitudeDeg = deg(Math.asin(Math.max(-1, Math.min(1, sinAltitude))));
+  const solarAltitudeDeg = Math.abs(rawSolarAltitudeDeg) < 1e-12
+    ? 0
+    : rawSolarAltitudeDeg;
 
+  const poleAtHorizon =
+    params.tiltMode === "upright" && Math.abs(params.latitudeDeg) === 90;
   let polarDay = false;
   let polarNight = false;
   let daylightHours: number;
@@ -83,18 +92,31 @@ export function evaluateSeasons(input: SeasonsParams): SeasonsResult {
     polarNight = cosSunrise > 1;
     daylightHours = polarDay ? 24 : polarNight ? 0 : (2 * deg(Math.acos(Math.max(-1, Math.min(1, cosSunrise))))) / 15;
   }
-  const sunriseHour = polarDay || polarNight ? null : 12 - daylightHours / 2;
-  const sunsetHour = polarDay || polarNight ? null : 12 + daylightHours / 2;
+  const sunriseHour =
+    polarDay || polarNight || poleAtHorizon ? null : 12 - daylightHours / 2;
+  const sunsetHour =
+    polarDay || polarNight || poleAtHorizon ? null : 12 + daylightHours / 2;
   const directLatitudeLabel = Math.abs(declinationDeg) < 0.005
     ? "赤道"
     : `${declinationDeg > 0 ? "北纬" : "南纬"} ${Math.abs(declinationDeg).toFixed(1)}°`;
-  const seasonLabel = Math.abs(declinationDeg) < 0.005
-    ? "全球近似昼夜等长"
-    : declinationDeg > 0
-      ? "北半球昼长偏长 · 南半球昼长偏短"
-      : "北半球昼长偏短 · 南半球昼长偏长";
-  const summary = params.tiltMode === "upright"
-    ? "直立地轴对照：太阳终年直射赤道，理想模型中各纬度每天都是 12 小时昼夜。"
-    : `太阳直射${directLatitudeLabel}，当地昼长约 ${daylightHours.toFixed(1)} 小时；季节差异来自地轴倾斜与公转。`;
+  let seasonLabel: string;
+  if (poleAtHorizon) {
+    seasonLabel = "极点太阳中心位于地平线";
+  } else if (Math.abs(declinationDeg) < 0.005) {
+    seasonLabel = "全球近似昼夜等长";
+  } else {
+    seasonLabel =
+      declinationDeg > 0
+        ? "北半球昼长偏长 · 南半球昼长偏短"
+        : "北半球昼长偏短 · 南半球昼长偏长";
+  }
+  let summary: string;
+  if (params.tiltMode !== "upright") {
+    summary = `太阳直射${directLatitudeLabel}，当地昼长约 ${daylightHours.toFixed(1)} 小时；季节差异来自地轴倾斜与公转。`;
+  } else if (poleAtHorizon) {
+    summary = "直立地轴对照：极点处太阳中心终日位于理想地平线上；按太阳中心高于地平线才计入白昼的约定，昼长为 0 小时。";
+  } else {
+    summary = "直立地轴对照：太阳终年直射赤道，理想模型中各纬度每天都是 12 小时昼夜。";
+  }
   return { params, declinationDeg, solarAltitudeDeg, hourAngleDeg, daylightHours, sunriseHour, sunsetHour, polarDay, polarNight, directLatitudeLabel, seasonLabel, summary };
 }

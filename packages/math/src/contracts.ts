@@ -1,3 +1,4 @@
+import { CYLINDER_STEPS } from "./cylinder.ts";
 import { z } from "zod";
 import { describeIssue, kindError, type EduError } from "@cleverfengliang/core/errors";
 import {
@@ -186,7 +187,22 @@ const blocksEnvelope = z.strictObject({
     .optional(),
 });
 
+const cylinderData=z.strictObject({
+  radius: finiteNumber.min(1).max(4),
+  height: finiteNumber.min(2).max(8),
+  progress: finiteNumber.min(0).max(100),
+});
+const cylinderEnvelope=envelope("edu-math-cylinder",cylinderData).extend({
+  state:z.strictObject({
+    mode:modes,frame:z.int().min(0).max(3),params:cylinderData
+  }).optional()
+}).superRefine(({state},ctx)=>{
+  if(state?.mode==="demo" && state.params.progress!==CYLINDER_STEPS[state.frame])
+    ctx.addIssue({code:"custom",path:["state","frame"],message:"帧序号与展开程度不一致"});
+});
+
 export const schemas = {
+  "edu-math-cylinder": cylinderEnvelope,
   "edu-math-sampling": envelope(
     "edu-math-sampling",
     z.strictObject({

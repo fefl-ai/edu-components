@@ -2,6 +2,7 @@ import * as T from "three";
 import { Edu3DStage, type Edu3DTheme } from "@cleverfengliang/core/3d";
 import {
   CONTOUR_GRID_SIZE,
+  profileCurtain,
   CONTOUR_PROFILE_SEGMENTS,
   type ContourPoint,
   type ContourResult,
@@ -19,7 +20,8 @@ export interface ContourStageCallbacks {
 const WORLD_SIZE = 6.4;
 const WORLD_HALF = WORLD_SIZE / 2;
 const CELL_SIZE = WORLD_SIZE / (CONTOUR_GRID_SIZE - 1);
-const HEIGHT_SCALE = 2.35;
+const HEIGHT_SCALE = WORLD_SIZE / 2.3;
+const DATUM = 0.29;
 const HANDLE_RADIUS = 0.105;
 const MAX_GRID_INDEX = CONTOUR_GRID_SIZE - 1;
 
@@ -31,7 +33,7 @@ function gridToWorldX(index: number) {
 }
 
 function heightToWorldY(heightM: number) {
-  return (heightM / 1000) * HEIGHT_SCALE;
+  return DATUM + (heightM / 1000) * HEIGHT_SCALE;
 }
 
 function disposeGeometry(geometry: T.BufferGeometry | undefined) {
@@ -68,6 +70,12 @@ export class Contour3DStage extends Edu3DStage {
   private readonly matrix = new T.Matrix4();
   private readonly currentColor = new T.Color();
   private contourLines?: T.LineSegments;
+  private readonly section = new T.Mesh(new T.BufferGeometry(), new T.MeshBasicMaterial({
+    color:0xff8b26, transparent:true, opacity:.46, side:T.DoubleSide, depthTest:false, depthWrite:false, toneMapped:false,
+  }));
+  private readonly walls = new T.Mesh(new T.BufferGeometry(), new T.MeshStandardMaterial({
+    vertexColors:true, side:T.DoubleSide, roughness:.81,
+  }));
   private sceneKey = "";
   private surfaceDrag:
     | {
@@ -88,15 +96,15 @@ export class Contour3DStage extends Edu3DStage {
     super(container, {
       theme,
       on2D: callbacks.on2D,
-      cameraPos: [-5.5, 4.9, 6.5],
-      target: [0, 0.9, 0],
+      cameraPos: [2.3, 7.4, 10.2],
+      target: [0, 1.1, 0],
       fov: 38,
       gridSize: 16,
       floorRadius: 9,
-      hint: "拖动 A / B 端点改剖面 · 切换等高距观察线密度",
+      hint: "拖动 A / B · 暖色表示高处 · 橙色剖面可透视",
       views: [
-        { label: "俯视", pos: [0, 8.8, 0.05], target: [0, 0, 0] },
-        { label: "剖面侧", pos: [0, 2.7, 8.2], target: [0, 0.9, 0] },
+        { label: "俯视", pos: [0, 12.7, 0.05], target: [0, 0, 0] },
+        { label: "剖面侧", pos: [0, 3.7, 10.8], target: [0, 1.1, 0] },
       ],
     });
     this.callbacks = callbacks;
@@ -125,6 +133,22 @@ export class Contour3DStage extends Edu3DStage {
       envMapIntensity: 0.32,
     });
 
+    const base=new T.Mesh(new T.BoxGeometry(6.6,.225,6.6),new T.MeshStandardMaterial({color:0x172b3e,metalness:.52,roughness:.44}));
+    base.position.y=.12;
+    const trim=new T.Mesh(new T.BoxGeometry(6.54,.055,6.54),new T.MeshStandardMaterial({color:0xb59958,metalness:.58,roughness:.42}));
+    trim.position.y=.252;
+    this.section.renderOrder=5;
+    this.section.frustumCulled=false;
+    this.section.userData.noShadow=true;
+    const indicesSection:number[]=[];
+    for(let i=0;i<CONTOUR_PROFILE_SEGMENTS;i++){
+      const k=2*i;
+      indicesSection.push(k,k+1,k+2,k+2,k+1,k+3);
+    }
+    this.section.geometry.setIndex(indicesSection);
+    this.section.geometry.setAttribute("position",new T.BufferAttribute(new Float32Array((CONTOUR_PROFILE_SEGMENTS+1)*6),3));
+    this.world.add(base,trim,this.walls,this.section);
+    this.profileMaterial.depthTest=false;
     const vertexCount = CONTOUR_GRID_SIZE * CONTOUR_GRID_SIZE;
     const positions = new Float32Array(vertexCount * 3);
     for (let y = 0; y < CONTOUR_GRID_SIZE; y++) {
@@ -214,8 +238,8 @@ export class Contour3DStage extends Edu3DStage {
       result.params.profileEnd[0],
       result.params.profileEnd[1],
     ];
-    this.contourMaterial.color.setHex(p.focus);
-    this.profileMaterial.color.setHex(p.signal);
+    this.contourMaterial.color.setHex(0xfff6d5);
+    this.profileMaterial.color.setHex(0xff5021);
     this.handleMaterial.emissive.setHex(p.focus);
     this.handleMaterial.emissiveIntensity =
       this.theme === "dark" ? 0.2 : 0.08;
@@ -238,15 +262,16 @@ export class Contour3DStage extends Edu3DStage {
     const color = this.terrainGeometry.getAttribute(
       "color",
     ) as T.BufferAttribute;
-    const p = this.palette;
-    const low = new T.Color(p.structure).lerp(new T.Color(p.floor), 0.36);
-    const high = new T.Color(p.object);
+    const ramp=[0x07475b,0x09715e,0x417540,0x977634,0xc1842d,0xffdfa7].map(c=>new T.Color(c));
+    const peak=Math.max(1,result.maxElevationM);
     for (let y = 0; y < CONTOUR_GRID_SIZE; y++) {
       for (let x = 0; x < CONTOUR_GRID_SIZE; x++) {
         const vertex = y * CONTOUR_GRID_SIZE + x;
         const height = result.heights[y][x];
         position.setY(vertex, heightToWorldY(height));
-        this.currentColor.copy(low).lerp(high, height / 1000);
+        const value=Math.min(ramp.length-1,height/peak*(ramp.length-1));
+        const step=Math.min(ramp.length-2,Math.floor(value));
+        this.currentColor.copy(ramp[step]).lerp(ramp[step+1],value-step);
         color.setXYZ(
           vertex,
           this.currentColor.r,
@@ -257,7 +282,30 @@ export class Contour3DStage extends Edu3DStage {
     }
     position.needsUpdate = true;
     color.needsUpdate = true;
+    this.terrainGeometry.computeBoundingSphere();
     this.terrainGeometry.computeVertexNormals();
+    // Close the vertical sides with the actual boundary elevations; no inferred rock strata.
+    const edge:number[]=[];
+    const n=CONTOUR_GRID_SIZE;
+    for(let i=0;i<n-1;i++)edge.push(i);
+    for(let i=0;i<n-1;i++)edge.push(i*n+n-1);
+    for(let i=0;i<n-1;i++)edge.push(n*n-1-i);
+    for(let i=0;i<n-1;i++)edge.push((n-1-i)*n);
+    const sides:number[]=[],colors:number[]=[],faces:number[]=[];
+    edge.push(0);
+    edge.forEach((v,i)=>{
+      const x=position.getX(v),z=position.getZ(v);
+      sides.push(x,position.getY(v),z,x,DATUM-.011,z);
+      colors.push(color.getX(v)*.55,color.getY(v)*.55,color.getZ(v)*.55,.015,.038,.052);
+      const j=i*2;
+      if(i)faces.push(j-2,j-1,j,j,j-1,j+1);
+    });
+    this.walls.geometry.dispose();
+    this.walls.geometry=new T.BufferGeometry();
+    this.walls.geometry.setAttribute("position",new T.Float32BufferAttribute(sides,3));
+    this.walls.geometry.setAttribute("color",new T.Float32BufferAttribute(colors,3));
+    this.walls.geometry.setIndex(faces);
+    this.walls.geometry.computeVertexNormals();
     const normal = this.terrainGeometry.getAttribute("normal");
     if (normal) normal.needsUpdate = true;
   }
@@ -294,7 +342,15 @@ export class Contour3DStage extends Edu3DStage {
     this.world.add(this.contourLines);
   }
 
+  showSection(visible:boolean){
+    this.section.visible=visible;
+    this.invalidate();
+  }
+
   private updateProfile(result: ContourResult) {
+    const curtain=this.section.geometry.getAttribute("position");
+    profileCurtain(result.profile).forEach(([x,y,h],i)=>curtain.setXYZ(i,gridToWorldX(x),heightToWorldY(h)+.01,gridToWorldX(y)));
+    curtain.needsUpdate=true;
     const position = this.profileGeometry.getAttribute(
       "position",
     ) as T.BufferAttribute;
@@ -349,8 +405,7 @@ export class Contour3DStage extends Edu3DStage {
           heightToWorldY(startHeight) + 0.34,
           gridToWorldX(start[1]),
         ),
-        title: "剖面 A",
-        sub: `格点 (${start[0]}, ${start[1]}) · ${startHeight.toFixed(0)} m`,
+        title: "A · "+startHeight.toFixed(0)+" m",
         accent: p.signalCss,
         level: "secondary",
       },
@@ -360,8 +415,7 @@ export class Contour3DStage extends Edu3DStage {
           heightToWorldY(endHeight) + 0.34,
           gridToWorldX(end[1]),
         ),
-        title: "剖面 B",
-        sub: `格点 (${end[0]}, ${end[1]}) · ${endHeight.toFixed(0)} m`,
+        title: "B · "+endHeight.toFixed(0)+" m",
         accent: p.focusCss,
         level: "secondary",
       },

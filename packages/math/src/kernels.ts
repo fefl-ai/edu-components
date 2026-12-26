@@ -4,3 +4,4 @@ export * from "./function.ts";
 export * from "./fraction.ts";
 export * from "./transform.ts";
 export * from "./blocks.ts";
+export * from "./cylinder.ts";

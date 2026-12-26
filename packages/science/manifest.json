@@ -4,6 +4,110 @@
   "version": "0.2.0",
   "components": [
     {
+      "tag": "edu-sci-moon",
+      "example": {
+        "version": 1,
+        "id": "edu-sci-moon-example",
+        "kind": "edu-sci-moon",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "angleDeg": 90
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-sci-moon"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "angleDeg": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 360
+              }
+            },
+            "required": [
+              "angleDeg"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 8
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "angleDeg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 360
+                  }
+                },
+                "required": [
+                  "angleDeg"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "mode",
+              "frame",
+              "params"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "tag": "edu-sci-heat",
       "example": {
         "version": 1,

@@ -1,6 +1,8 @@
 import * as T from "three";
 import { Edu3DStage, type Edu3DTheme } from "@cleverfengliang/core/3d";
-import type { SeasonsResult } from "./seasons.ts";
+import { createEarthMapTexture } from "./earth-texture.ts";
+import { buildOrrery, solarSurface } from "./orrery.ts";
+import { orbitAngle, type SeasonsResult } from "./seasons.ts";
 
 export interface SeasonsStageCallbacks {
   on2D?: () => void;
@@ -13,96 +15,8 @@ const EARTH_RADIUS = 0.82;
 const SUN_RADIUS = 1.18;
 const AXIS_EXTENT = 1.4;
 const AXIAL_TILT_DEG = 23.44;
-const SOLSTICE_DAY = 80 + 365 / 4;
 const SUN_POSITION = new T.Vector3(0, ORBIT_Y, 0);
 const DEG = Math.PI / 180;
-
-const LAND_MASSES: [number, number][][] = [
-  [
-    [-168, 71],
-    [-140, 70],
-    [-124, 58],
-    [-122, 48],
-    [-117, 32],
-    [-105, 20],
-    [-90, 15],
-    [-78, 18],
-    [-82, 30],
-    [-60, 48],
-    [-55, 62],
-    [-80, 76],
-    [-120, 78],
-  ],
-  [
-    [-81, 12],
-    [-65, 10],
-    [-50, -5],
-    [-35, -8],
-    [-40, -24],
-    [-53, -55],
-    [-70, -54],
-    [-75, -20],
-    [-81, 0],
-  ],
-  [
-    [-10, 36],
-    [0, 48],
-    [-8, 58],
-    [10, 70],
-    [35, 72],
-    [70, 72],
-    [110, 68],
-    [160, 65],
-    [178, 52],
-    [150, 42],
-    [130, 30],
-    [110, 12],
-    [90, 8],
-    [75, 22],
-    [55, 25],
-    [42, 12],
-    [30, 30],
-    [15, 44],
-    [5, 40],
-  ],
-  [
-    [-17, 35],
-    [10, 37],
-    [32, 30],
-    [50, 12],
-    [43, -15],
-    [32, -34],
-    [18, -35],
-    [8, -20],
-    [-10, 4],
-    [-17, 16],
-  ],
-  [
-    [113, -11],
-    [153, -12],
-    [154, -38],
-    [136, -44],
-    [114, -32],
-  ],
-  [
-    [-55, 83],
-    [-20, 80],
-    [-18, 65],
-    [-42, 60],
-    [-62, 68],
-  ],
-  [
-    [-180, -72],
-    [-120, -68],
-    [-60, -75],
-    [0, -70],
-    [60, -72],
-    [120, -67],
-    [180, -74],
-    [180, -88],
-    [-180, -88],
-  ],
-];
 
 const EARTH_NIGHT_VERTEX = `
 varying vec3 vWorldNormal;
@@ -119,7 +33,7 @@ uniform float uNightStrength;
 varying vec3 vWorldNormal;
 void main() {
   float facing = dot(normalize(vWorldNormal), normalize(uSunDir));
-  float night = smoothstep(0.10, -0.30, facing);
+  float night = 1.0 - smoothstep(-0.08, 0.08, facing);
   if (night <= 0.004) discard;
   gl_FragColor = vec4(uNightColor, night * uNightStrength);
   #include <tonemapping_fragment>
@@ -192,12 +106,15 @@ function createLatitudeRing() {
  * 昼夜由太阳方向与地表法线实时决定，所有读数由 SeasonsPanel 的内核结果驱动。
  */
 export class Seasons3DStage extends Edu3DStage {
-  private readonly earthCanvas = document.createElement("canvas");
-  private readonly earthTexture: T.CanvasTexture;
+  private earthTexture?: T.CanvasTexture;
+  private textureTheme?: Edu3DTheme;
+  private readonly arm:T.Group;
+  private readonly closeup: {pos:[number,number,number];target:[number,number,number]};
+  private following=false;
   private readonly earthMaterial: T.MeshStandardMaterial;
   private readonly nightMaterial: T.ShaderMaterial;
   private readonly atmosphereMaterial: T.MeshBasicMaterial;
-  private readonly sunMaterial: T.MeshStandardMaterial;
+  private readonly sunMaterial = solarSurface();
   private readonly sunLight: T.PointLight;
   private readonly orbitMaterial: T.LineDashedMaterial;
   private readonly orbitDotMaterial: T.PointsMaterial;
@@ -221,37 +138,33 @@ export class Seasons3DStage extends Edu3DStage {
     theme: Edu3DTheme = "dark",
     callbacks: SeasonsStageCallbacks = {},
   ) {
+    const closeup={label:"晨昏线",pos:[0,0,0] as [number,number,number],target:[0,0,0] as [number,number,number]};
     super(container, {
       theme,
       on2D: callbacks.on2D,
-      cameraPos: [6.2, 5.5, 8.2],
-      target: [0, ORBIT_Y + 0.05, 0],
+      cameraPos: [2.6, 5.9, -12.4],
+      target: [0, ORBIT_Y - 0.57, 0],
       fov: 35,
       gridSize: 16,
       floorRadius: 9,
-      hint: "均匀公转教学近似 · 拖拽旋转 · 季节由地轴倾斜产生",
+      hint: "金轴指北 · 青环为观察纬线 · 地轴方向保持不变",
       views: [
         {
           label: "侧视",
-          pos: [8.8, 4.4, 3.8],
-          target: [0, ORBIT_Y + 0.05, 0],
+          pos: [9.8, 5.8, 6.5],
+          target: [0, ORBIT_Y - 0.57, 0],
         },
         {
           label: "俯视",
-          pos: [0, 10.8, 0.8],
+          pos: [0, 20.7, 0.1],
           target: [0, ORBIT_Y, 0],
         },
+        closeup,
       ],
     });
-
-    this.earthCanvas.width = 512;
-    this.earthCanvas.height = 256;
-    this.earthTexture = new T.CanvasTexture(this.earthCanvas);
-    this.earthTexture.colorSpace = T.SRGBColorSpace;
-    this.earthTexture.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
-
+    this.closeup=closeup;
+    this.arm=buildOrrery(this.world,SUN_POSITION,ORBIT_RADIUS);
     this.earthMaterial = new T.MeshStandardMaterial({
-      map: this.earthTexture,
       roughness: 0.72,
       metalness: 0.02,
       envMapIntensity: 0.42,
@@ -273,11 +186,6 @@ export class Seasons3DStage extends Edu3DStage {
       side: T.BackSide,
       depthWrite: false,
       toneMapped: false,
-    });
-    this.sunMaterial = new T.MeshStandardMaterial({
-      roughness: 0.5,
-      metalness: 0,
-      envMapIntensity: 0.28,
     });
     this.sunLight = new T.PointLight(0xffffff, 22, 18, 2);
     this.orbitMaterial = new T.LineDashedMaterial({
@@ -332,7 +240,7 @@ export class Seasons3DStage extends Edu3DStage {
     });
 
     const sun = new T.Mesh(
-      new T.SphereGeometry(SUN_RADIUS, 36, 24),
+      new T.SphereGeometry(SUN_RADIUS, 80, 48),
       this.sunMaterial,
     );
     sun.position.copy(SUN_POSITION);
@@ -399,6 +307,7 @@ export class Seasons3DStage extends Edu3DStage {
     );
     earth.castShadow = true;
     earth.receiveShadow = true;
+    earth.rotation.y=-Math.PI/2;
     this.spinGroup.add(earth);
 
     const nightCap = new T.Mesh(
@@ -435,7 +344,7 @@ export class Seasons3DStage extends Edu3DStage {
     this.spinGroup.add(this.latitudeRing);
 
     this.observationMarker = new T.Mesh(
-      new T.SphereGeometry(0.12, 20, 14),
+      new T.SphereGeometry(0.063, 20, 14),
       this.markerMaterial,
     );
     this.observationMarker.renderOrder = 8;
@@ -476,20 +385,24 @@ export class Seasons3DStage extends Edu3DStage {
     const p = this.palette;
     const dark = this.theme === "dark";
 
-    this.paintEarthTexture();
+    if(this.textureTheme!==this.theme){
+      this.earthTexture?.dispose();
+      this.earthTexture=createEarthMapTexture(this.theme)??undefined;
+      this.earthMaterial.map=this.earthTexture??null;
+      this.earthMaterial.needsUpdate=true;
+      this.textureTheme=this.theme;
+    }
     this.earthMaterial.envMapIntensity = dark ? 0.42 : 0.65;
     this.nightMaterial.uniforms.uNightColor.value
-      .set(p.bg)
-      .lerp(new T.Color(p.floor), 0.35);
-    this.nightMaterial.uniforms.uNightStrength.value = dark ? 0.68 : 0.55;
+      .set(0x041024);
+    this.nightMaterial.uniforms.uNightStrength.value = dark ? 0.88 : 0.84;
     this.atmosphereMaterial.color.setHex(p.signal);
     this.atmosphereMaterial.opacity = dark ? 0.085 : 0.045;
-    this.sunMaterial.color.setHex(p.focus);
-    this.sunMaterial.emissive.setHex(p.focus);
-    this.sunMaterial.emissiveIntensity = dark ? 0.58 : 0.2;
-    this.sunLight.color.setHex(p.focus);
+    this.sunLight.color.setHex(0xffe8bc);
     this.sunLight.intensity = dark ? 24 : 14;
-    this.orbitMaterial.color.setHex(p.gridLine);
+    this.orbitMaterial.color.setHex(p.object);
+    this.orbitMaterial.dashSize=.14;
+    this.orbitMaterial.gapSize=.1;
     this.orbitDotMaterial.color.setHex(p.structure);
     this.sunRayMaterial.color.setHex(p.focus);
     this.axisMaterial.color.setHex(p.focus);
@@ -502,8 +415,8 @@ export class Seasons3DStage extends Edu3DStage {
     this.markerMaterial.emissiveIntensity = dark ? 0.46 : 0.18;
     this.graticuleMaterial.color.setHex(p.signal2);
 
-    const phase =
-      (Math.PI * 2 * (result.params.dayOfYear - SOLSTICE_DAY)) / 365;
+    const phase = orbitAngle(result.params.dayOfYear);
+    this.arm.rotation.y=phase;
     const earthPosition = new T.Vector3(
       -Math.cos(phase) * ORBIT_RADIUS,
       ORBIT_Y,
@@ -524,6 +437,9 @@ export class Seasons3DStage extends Edu3DStage {
             0,
           ).normalize();
 
+    this.closeup.target=earthPosition.toArray();
+    this.closeup.pos=earthPosition.clone().add(new T.Vector3(-sunDirection.z,.1,sunDirection.x).multiplyScalar(4.55)).toArray();
+    if(this.following && !earthPosition.equals(this.earthGroup.position)) this.flyTo(3,0);
     this.earthGroup.position.copy(earthPosition);
     this.tiltGroup.quaternion.setFromUnitVectors(
       Y_AXIS,
@@ -540,7 +456,7 @@ export class Seasons3DStage extends Edu3DStage {
       localSunDirection.z,
     );
     const hourAngle = ((result.params.hour - 12) * 15) * DEG;
-    this.spinGroup.rotation.y = noonSpin - hourAngle;
+    this.spinGroup.rotation.y = noonSpin + hourAngle;
     this.spinGroup.updateMatrixWorld(true);
 
     this.nightMaterial.uniforms.uSunDir.value.copy(sunDirection);
@@ -572,8 +488,8 @@ export class Seasons3DStage extends Edu3DStage {
 
     this.labels = [
       {
-        pos: SUN_POSITION.clone().add(new T.Vector3(1.95, 0.12, 0)),
-        title: "太阳",
+        pos: SUN_POSITION.clone().add(new T.Vector3(0,1.25,0)),
+        title: `太阳 · ${result.params.tiltMode==="earth"?"地轴倾角 23.44°":"地轴直立"}`,
         sub: `直射${result.directLatitudeLabel}`,
         accent: p.focusCss,
         level: "secondary",
@@ -581,53 +497,9 @@ export class Seasons3DStage extends Edu3DStage {
     ];
   }
 
-  private paintEarthTexture() {
-    const context = this.earthCanvas.getContext("2d");
-    if (!context) return;
-    const p = this.palette;
-    const dark = this.theme === "dark";
-    const ocean = new T.Color(p.floor)
-      .lerp(new T.Color(p.signal2), dark ? 0.68 : 0.52)
-      .getStyle();
-    const oceanDeep = new T.Color(p.bg)
-      .lerp(new T.Color(p.signal2), dark ? 0.34 : 0.26)
-      .getStyle();
-    const land = new T.Color(p.structure)
-      .lerp(new T.Color(p.object), dark ? 0.54 : 0.62)
-      .getStyle();
-    const coastline = new T.Color(p.object)
-      .lerp(new T.Color(p.signal), dark ? 0.2 : 0.1)
-      .getStyle();
-
-    const width = this.earthCanvas.width;
-    const height = this.earthCanvas.height;
-    const gradient = context.createLinearGradient(0, 0, 0, height);
-    gradient.addColorStop(0, oceanDeep);
-    gradient.addColorStop(0.5, ocean);
-    gradient.addColorStop(1, oceanDeep);
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, width, height);
-
-    const point = (longitude: number, latitude: number): [number, number] => [
-      ((longitude + 180) / 360) * width,
-      ((90 - latitude) / 180) * height,
-    ];
-    context.fillStyle = land;
-    context.strokeStyle = coastline;
-    context.lineWidth = 1.2;
-    context.lineJoin = "round";
-    for (const landMass of LAND_MASSES) {
-      context.beginPath();
-      landMass.forEach(([longitude, latitude], index) => {
-        const [x, y] = point(longitude, latitude);
-        if (index === 0) context.moveTo(x, y);
-        else context.lineTo(x, y);
-      });
-      context.closePath();
-      context.fill();
-      context.stroke();
-    }
-    this.earthTexture.needsUpdate = true;
+  override flyTo(index:number, ms=800) {
+    this.following=index===3;
+    super.flyTo(index, this.following?0:ms);
   }
 
   /** 绕教学场景目标旋转观察方位，供面板或宿主快捷键调用。 */
@@ -650,7 +522,7 @@ export class Seasons3DStage extends Edu3DStage {
   dispose() {
     if (this.runtimeDisposed) return;
     this.runtimeDisposed = true;
-    this.earthTexture.dispose();
+    this.earthTexture?.dispose();
     super.dispose();
   }
 }

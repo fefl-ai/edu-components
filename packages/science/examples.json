@@ -1,4 +1,11 @@
 {
+  "edu-sci-moon": {
+    "version": 1,
+    "id": "edu-sci-moon-example",
+    "kind": "edu-sci-moon",
+    "config": { "mode": "interactive" },
+    "data": { "angleDeg": 90 }
+  },
   "edu-sci-heat": {
     "version": 1,
     "id": "edu-sci-heat-example",

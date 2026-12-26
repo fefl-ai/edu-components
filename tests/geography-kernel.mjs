@@ -448,3 +448,43 @@ test("GEO06 板块运动反例：张裂形成裂谷新海而非山脉，板块�
     null,
   );
 });
+
+test("沙盘剖切幕上下边界来自同一条 A–B 采样，反向后首尾对调", async()=>{
+  const {evaluateContour,CONTOUR_DEFAULT_PARAMS,profileCurtain}=await import("../packages/geography/src/contour.ts");
+  for(const reverse of [false,true]){
+    const {profileStart,profileEnd}=CONTOUR_DEFAULT_PARAMS;
+    const {profile}=evaluateContour({...CONTOUR_DEFAULT_PARAMS,...(reverse?{profileStart:profileEnd,profileEnd:profileStart}:{})});
+    const edges=profileCurtain(profile);
+    assert.equal(edges.length,profile.samples.length*2);
+    profile.samples.forEach(({x,y,elevationM},i)=>{
+      assert.deepEqual(edges[i*2],[x,y,elevationM]);
+      assert.deepEqual(edges[i*2+1],[x,y,0]);
+    });
+  }
+});
+test("3D 地轴与日地连线夹角推得的赤纬与面板相同",async()=>{
+  const {orbitAngle,solarDeclinationDeg}=await import("../packages/geography/src/seasons.ts");
+  for(let day=0;day<365;day++){
+    const dec=Math.asin(Math.sin(23.44*Math.PI/180)*Math.cos(orbitAngle(day)))*180/Math.PI;
+    assert.ok(Math.abs(dec-solarDeclinationDeg(day,"earth"))<1e-7);
+  }
+});
+
+test("直立地轴在极点按太阳中心地平线约定报告零昼长",async()=>{
+  const {evaluateSeasons}=await import("../packages/geography/src/seasons.ts");
+  for(const latitudeDeg of [-90,90]){
+    const result=evaluateSeasons({dayOfYear:172,latitudeDeg,hour:12,tiltMode:"upright"});
+    assert.equal(result.solarAltitudeDeg,0);
+    assert.equal(result.daylightHours,0);
+    assert.equal(result.sunriseHour,null);
+    assert.equal(result.sunsetHour,null);
+    assert.equal(result.polarDay,false);
+    assert.equal(result.polarNight,false);
+    assert.equal(result.seasonLabel,"极点太阳中心位于地平线");
+    assert.match(result.summary,/太阳中心高于地平线才计入白昼/);
+  }
+  const midLatitude=evaluateSeasons({dayOfYear:172,latitudeDeg:40,hour:12,tiltMode:"upright"});
+  assert.equal(midLatitude.daylightHours,12);
+  assert.equal(midLatitude.sunriseHour,6);
+  assert.equal(midLatitude.sunsetHour,18);
+});

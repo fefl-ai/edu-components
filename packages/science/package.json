@@ -8,6 +8,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./moon": "./src/moon-panel.ts",
     "./heat": "./src/heat-panel.ts",
     "./foodweb": "./src/foodweb-panel.ts",
     "./circuit": "./src/sci-circuit-panel.ts",
@@ -15,6 +16,8 @@
     "./kernels": "./src/kernels.ts",
     "./contracts": "./src/contracts.ts"
   },
+  "peerDependencies": { "three": "0.180.0" },
+  "peerDependenciesMeta": { "three": { "optional": true } },
   "dependencies": {
     "@cleverfengliang/core": "workspace:^",
     "lit": "^3.3.1",

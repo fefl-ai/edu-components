@@ -540,3 +540,28 @@ test("HF13 浮力越界参数给出结构化错误，严格契约支持快照并
     "SCHEMA",
   );
 });
+
+test("三维接线与负载功率分别遵从串并联和单负载模型", async () => {
+  const {evaluateCircuit,circuitLoads}=await import("../packages/physics/src/circuit.ts");
+  for(const topology of ["series","parallel","closed"]){
+    const result=evaluateCircuit({topology,emf:12,r1:6,r2:12,internalR:6});
+    const loads=circuitLoads(result,6,12);
+    assert.equal(loads.length,topology==="closed"?1:2);
+    assert.ok(Math.abs(loads.reduce((sum,l)=>sum+l.power,0)-result.outputPower)<.002);
+    if(topology==="parallel") assert.deepEqual(loads.map(l=>l.current),[2,1]);
+    if(topology==="series") assert.equal(loads[0].current,loads[1].current);
+    if(topology==="closed") assert.equal(loads[0].power,6);
+  }
+});
+
+test("闭合电路 r=0 保留理想电源语义且不虚构最大功率点", async () => {
+  const {evaluateCircuit}=await import("../packages/physics/src/circuit.ts");
+  const ideal=evaluateCircuit({topology:"closed",emf:12,internalR:0,r1:4,r2:10});
+  assert.match(ideal.summary,/闭合电路（理想电源 r=0）/);
+  assert.doesNotMatch(ideal.summary,/串联电路/);
+  assert.equal(ideal.current,3);
+  assert.equal(ideal.terminalVoltage,12);
+  assert.equal(ideal.outputPower,36);
+  assert.equal(ideal.maxOutputPower,null);
+  assert.equal(ideal.atMaxPower,false);
+});

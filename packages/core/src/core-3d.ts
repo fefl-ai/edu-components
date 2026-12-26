@@ -801,6 +801,7 @@ export class Edu3DStage {
     this.setActiveView(index);
     const to: [T.Vector3, T.Vector3] = [new T.Vector3(...v.pos), new T.Vector3(...v.target)];
     if (this.reducedMotion || ms <= 0) {
+      this.flight = undefined;
       this.camera.position.copy(to[0]);
       this.controls.target.copy(to[1]);
       this.controls.update();

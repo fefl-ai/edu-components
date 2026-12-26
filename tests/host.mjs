@@ -110,7 +110,10 @@ execFileSync(
   { cwd: root, stdio: "inherit" },
 );
 const channel = process.env.EDU_BROWSER_CHANNEL || (process.env.CI ? "chromium" : "msedge");
-const browser = await chromium.launch(channel === "chromium" ? {} : { channel });
+const browser = await chromium.launch({
+  channel,
+  args: ["--enable-unsafe-swiftshader"],
+});
 try {
   for (const three of [false, true]) {
     if (three) {

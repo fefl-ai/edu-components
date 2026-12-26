@@ -35,6 +35,7 @@ const sources: Record<string, string> = {
   "math-transform": "数学 · 图形运动",
   "phy-buoyancy": "物理 · 浮力",
   "sci-heat": "科学 · 热传递与热平衡",
+  "math-cylinder": "数学 · 圆柱",
   "math-blocks": "数学 · 观察物体",
   "geo-contour": "地理 · 地形判读",
   "geo-graticule": "地理 · 经纬网",
@@ -52,6 +53,7 @@ const sources: Record<string, string> = {
   "phy-circuit": "物理 欧姆定律 / 必修3",
   "phy-optics": "物理 透镜 / 选修1",
   "sci-circuit": "科学 · 简单电路",
+  "sci-moon": "科学 · 地球与宇宙",
   "sci-shadow": "科学 · 光与影",
   "tech-system": "通用技术 · 系统分析",
   "tech-control": "通用技术 · 控制与反馈",
@@ -226,6 +228,11 @@ const examples: Record<string, [string, string, string]> = {
     "播放到 1 分钟，铜块领先说明什么？能说明它最终更热吗？",
     "播放到 30 分钟，核对三块温度都趋近同一环境温度。",
   ],
+  "math-cylinder": [
+    "找到两个全等的圆和连接它们的侧面。",
+    "沿橙色母线剪开，展开后的矩形哪一边等于底面周长？",
+    "对照长方形和两个圆，说明为什么总表面积还要加两个底面积。",
+  ],
   "math-blocks": [
     "观察积木原物与正、侧、俯三个方向的投影。",
     "移走一个被遮挡的后排方块，正视图会变吗？俯视图呢？",
@@ -311,10 +318,15 @@ const examples: Record<string, [string, string, string]> = {
     "断开支路 2 或接入绝缘体时，支路 1 的灯泡还会亮吗？",
     "对比正常闭合与电源短路时的电流路径和灯泡状态。",
   ],
+  "sci-moon": [
+    "新月时月球在向阳一侧，从地球看，亮面朝向哪里？",
+    "月球向前走到上弦时，右边的亮面会变大还是变小？",
+    "比较上弦与下弦。两次都只看到一半亮面，亮边方向相反。",
+  ],
   "sci-shadow": [
     "观察光源高度角、方位角与标杆影子的关系。",
     "太阳高度角越高时，影长和影子方向分别会怎样变化？",
-    "验证影子方向始终与光源照射方向相反。",
+    "验证影子指向与太阳所在的水平方位相反。",
   ],
   "tech-system": [
     "查看串联节点与各子系统的负载评分。",

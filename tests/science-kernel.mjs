@@ -637,3 +637,26 @@ test("SCI14 影长与方位反例：正午高角度影子更短，影子方向�
   assert.ok(err);
   assert.equal(err.path, "data.sunAltitudeDeg");
 });
+
+test("月相：朔望、上下弦方向、闭合周期与错误输入", async () => {
+  const {evaluateMoon} = await import("../packages/science/src/moon.ts");
+  const input = {version:1,id:"luna",kind:"edu-sci-moon",config:{},data:{angleDeg:90}};
+  assert.equal(validateScienceInput(input),null);
+  for (const angleDeg of [-1,361,Infinity,NaN,"45"]) {
+    assert.throws(()=>evaluateMoon(angleDeg),RangeError);
+    assert.ok(validateScienceInput({...input,data:{angleDeg}}));
+  }
+  assert.ok(validateScienceInput({...input,state:{frame:9,mode:"demo",params:input.data}}));
+  for(const [angle,lit,name] of [[0,0,"新月"],[90,.5,"上弦月"],[180,1,"满月"],[270,.5,"下弦月"],[360,0,"新月"]]){
+    const m=evaluateMoon(angle);
+    assert.ok(Math.abs(m.illuminated-lit)<1e-9);
+    assert.equal(m.name,name);
+  }
+  assert.equal(evaluateMoon(90).lightX,1);
+  assert.equal(evaluateMoon(270).lightX,-1);
+  assert.ok(Math.abs(evaluateMoon(360).days-29.53)<.01);
+  for(let i=1;i<=180;i++){
+    assert.ok(evaluateMoon(i).illuminated>evaluateMoon(i-1).illuminated);
+    assert.ok(Math.abs(evaluateMoon(i).illuminated-evaluateMoon(360-i).illuminated)<1e-9);
+  }
+});

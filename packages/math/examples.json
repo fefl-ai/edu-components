@@ -61,6 +61,13 @@
       "translation": { "dx": 1, "dy": 0 }
     }
   },
+  "edu-math-cylinder": {
+    "version": 1,
+    "id": "edu-math-cylinder-example",
+    "kind": "edu-math-cylinder",
+    "config": { "mode": "interactive" },
+    "data": { "radius": 2, "height": 5, "progress": 65 }
+  },
   "edu-math-blocks": {
     "version": 1,
     "id": "edu-math-blocks-example",

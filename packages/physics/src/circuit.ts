@@ -63,10 +63,12 @@ export function evaluateCircuit(opts: CircuitOptions): CircuitResult {
     topology === "closed" && rUsed > 0 && Math.abs(effectiveR - rUsed) < 1e-4;
 
   let summary: string;
-  if (topology === "closed" && rUsed > 0) {
-    summary = atMaxPower
-      ? `达到最大输出功率：外电阻 R1=${r1} Ω 等于内阻 r=${rUsed} Ω，P_out=${outputPower.toFixed(2)} W，效率 ${(efficiency * 100).toFixed(1)}%。`
-      : `闭合电路：I=${current.toFixed(2)} A，U=${terminalVoltage.toFixed(2)} V，P_out=${outputPower.toFixed(2)} W（最大功率在 R1=r=${rUsed} Ω 时为 ${maxOutputPower?.toFixed(2)} W）。`;
+  if (topology === "closed") {
+    summary = rUsed === 0
+      ? `闭合电路（理想电源 r=0）：I=${current.toFixed(2)} A，U=${terminalVoltage.toFixed(2)} V，P_out=${outputPower.toFixed(2)} W；此时不存在随外电阻变化的有限最大功率点。`
+      : atMaxPower
+        ? `达到最大输出功率：外电阻 R1=${r1} Ω 等于内阻 r=${rUsed} Ω，P_out=${outputPower.toFixed(2)} W，效率 ${(efficiency * 100).toFixed(1)}%。`
+        : `闭合电路：I=${current.toFixed(2)} A，U=${terminalVoltage.toFixed(2)} V，P_out=${outputPower.toFixed(2)} W（最大功率在 R1=r=${rUsed} Ω 时为 ${maxOutputPower?.toFixed(2)} W）。`;
   } else if (topology === "parallel") {
     summary = `并联电路：总电阻 R_并=${effectiveR.toFixed(2)} Ω（严格小于任一支路 ${Math.min(r1, r2)} Ω），总电流 ${current.toFixed(2)} A。`;
   } else {
@@ -84,4 +86,12 @@ export function evaluateCircuit(opts: CircuitOptions): CircuitResult {
     atMaxPower,
     summary,
   };
+}
+
+/** 分别计算实际接入的负载，闭合电路模式只使用 R₁。 */
+export function circuitLoads(result: CircuitResult, r1: number, r2: number) {
+  return (result.topology === "closed" ? [r1] : [r1, r2]).map(resistance => {
+    const current = result.topology === "parallel" ? result.terminalVoltage / resistance : result.current;
+    return { resistance, current, power: current ** 2 * resistance };
+  });
 }

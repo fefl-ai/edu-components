@@ -902,3 +902,40 @@ test("HF14 积木严格契约：最小示例通过，未知字段、重复坐标
   assert.equal(badFrame?.path, "state.frame");
   assert.deepEqual(badFrame?.expected, { max: 3, inclusive: true });
 });
+
+test("圆柱剪展：首尾、中间帧的弧长、铰接点、直母线及面积保持", async()=>{
+  const {cylinderNet,sidePoint,capPoint}=await import("../packages/math/src/cylinder.ts");
+  const {validateMathInput}=await import("../packages/math/src/contracts.ts");
+  const input={version:1,kind:"edu-math-cylinder",id:"paper",config:{},data:{radius:2,height:5,progress:60}};
+  assert.equal(validateMathInput(input),null);
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`);
+  const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
+  for(const [radius,height] of [[1,8],[2,5],[4,2]]){
+    for(const progress of [0,15,30,45,65,85,99.99,100]){
+      const m=cylinderNet({radius,height,progress});
+      near(m.sideArea,2*Math.PI*radius*height);
+      near(m.totalArea,2*Math.PI*radius*(height+radius));
+      let length=0;
+      for(let i=0;i<192;i++){
+        const u=i/192;
+        length+=dist(sidePoint(m,u,1),sidePoint(m,u+1/192,1));
+        near(dist(sidePoint(m,u,-1),sidePoint(m,u,1)),height);
+      }
+      assert.ok(Math.abs(length/m.perimeter-1)<.00005);
+      for(const sign of [-1,1]){
+        near(dist(sidePoint(m,.5,sign),capPoint(m,sign,0)),0);
+        near(dist(capPoint(m,sign,0),capPoint(m,sign,2)),radius*2);
+        assert.ok(sign*capPoint(m,sign,1)[1]>=height/2-1e-7);
+      }
+      const gap=dist(sidePoint(m,0,1),sidePoint(m,1,1));
+      if(progress<=30)near(gap,0);
+      else if(progress===100)near(gap,m.perimeter);
+      else assert.ok(gap>0&&gap<m.perimeter);
+    }
+  }
+  for(const invalid of [{radius:0},{progress:101},{height:9},{radius:NaN},{foo:true}]){
+    const data={...input.data,...invalid};
+    assert.ok(validateMathInput({...input,data}));
+    assert.throws(()=>cylinderNet(data));
+  }
+});

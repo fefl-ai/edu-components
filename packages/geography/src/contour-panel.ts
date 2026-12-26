@@ -29,7 +29,6 @@ import {
   MAP_PAD,
   MAP_PLOT,
   MAP_SIZE,
-  mapCoordinate,
   renderContourDemoStrip,
   renderContourMap,
   renderContourProfile,
@@ -159,6 +158,7 @@ export class ContourPanel extends withErrorCard(LitElement) {
   private seq = 0;
   private waitingForHost = false;
   private pendingFrame: number | null = null;
+  private showCut = true;
   private stage3d?: Contour3DStage;
   private themeObs?: MutationObserver;
   private lastResult?: ContourResult;
@@ -332,9 +332,11 @@ export class ContourPanel extends withErrorCard(LitElement) {
     const frame = this.frame + 1;
     const params = cloneContourParams(DEMO_FRAMES[frame].params);
     if (this.controlled) {
+      // Let a synchronous host restart playback after it writes the next frame.
+      this.playback.pause();
       this.setWaitingForHost(frame);
       this.emit("intent", "seek", { mode: "demo", frame, params });
-      return false;
+      return this.playback.playing;
     }
     this.commit("seek", { mode: "demo", frame, params });
     return frame < LAST_DEMO_FRAME;
@@ -661,6 +663,7 @@ export class ContourPanel extends withErrorCard(LitElement) {
       }
     }
     if (this.lastResult) this.stage3d.setData(this.lastResult);
+    this.stage3d.showSection(this.showCut);
   }
 
   protected firstUpdated() {
@@ -877,6 +880,8 @@ export class ContourPanel extends withErrorCard(LitElement) {
             <section class="stage-card">
               <div class="stage-head">
                 <span class="stage-title">地形与贴地等高线</span>
+                ${this.view3d && !this.webglFailed ? html`<button data-show-cut aria-pressed=${this.showCut}
+                  @click=${()=>{this.showCut=!this.showCut;this.requestUpdate();}}>剖面透视</button>` : ""}
                 <div class="seg" role="group" aria-label="视图切换">
                   <button
                     data-contour-view="3d"
@@ -945,7 +950,7 @@ export class ContourPanel extends withErrorCard(LitElement) {
               <strong>等高距 ${viewParams.contourIntervalM} m</strong>
               · 高差 ${profile.riseM.toFixed(0)} m ÷ 水平距离
               ${profile.horizontalDistanceM.toFixed(0)} m =
-              ${profile.slopePercent.toFixed(1)}%。改变等高距只改变线段数量。
+              ${profile.slopePercent.toFixed(1)}%。同一地形改变等高距会改变线密度，坡度不变。
             </div>
           </div>
         </div>

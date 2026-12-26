@@ -27,6 +27,19 @@ import {
 } from "./packages/it/src/kernels";
 import { art } from "./art";
 import { bindLesson } from "./lesson";
+import {
+  INQUIRY_GUIDES,
+  INQUIRY_GRADE_NAMES,
+  INQUIRY_SUBJECT_NAMES,
+  guidesForComponent,
+  inquiryGuide,
+  isTrackedInquiryComponent,
+  normalizeVisited,
+  parseVisited,
+  progressFor,
+  serializeVisited,
+  type InquiryGuide,
+} from "./inquiry-guides";
 register2D();
 registerMath();
 registerTech();
@@ -372,6 +385,14 @@ const entries = [
     "#d9480f",
   ],
   [
+    "math-cylinder",
+    "圆柱展开与表面积",
+    "沿母线剪开展平侧面，找出矩形的长和宽。",
+    "先翻出两个底面，再拉开橙色切口。改变半径，比较圆周长和侧面展开后的长度。",
+    "#112a3c",
+    "#47e4d2",
+  ],
+  [
     "math-blocks",
     "积木三视图",
     "搭积木并切换正/侧/俯视图，理解相同正视图的不同搭法。",
@@ -434,6 +455,14 @@ const entries = [
     "接入橡皮观察断路熄灭，切到并联断开支路2验证互不影响，再试短接告警。",
     "#fff4e6",
     "#d9480f",
+  ],
+  [
+    "sci-moon",
+    "月相观察台",
+    "从太空和地球同时看月相，比较上弦月与下弦月。",
+    "沿轨道拖动月球，找出两次亮面各占一半的位置。它们的亮面朝向有什么区别？",
+    "#09182b",
+    "#60dded",
   ],
   [
     "sci-shadow",
@@ -517,7 +546,7 @@ const RETAINED_3D_NAMES = [
 ] as const;
 const RETAINED_3D = new Set<string>(RETAINED_3D_NAMES);
 /** 面板内嵌 3D 舞台的新组件（不进美术馆，画廊标记 3D 并按子路径加载）。 */
-const EMBEDDED_3D = new Set<string>(["math-blocks", "geo-contour", "geo-graticule", "geo-seasons", "phy-forces"]);
+const EMBEDDED_3D = new Set<string>(["sci-moon", "math-cylinder", "math-blocks", "geo-contour", "geo-graticule", "geo-seasons", "phy-forces"]);
 const retained3DEntries = RETAINED_3D_NAMES.map(
   (name) => entries.find((it) => it.name === name)!,
 );
@@ -526,15 +555,7 @@ function cardArt(name:string){
  const src=chemistryPreviews["./docs/chemistry/previews/"+name+"-panel.png"];
  return src ? '<img loading="lazy" alt="" src="'+src+'">' : art(name);
 }
-const SUBJECT_NAMES: Record<string, string> = {
-  it: "信息科技",
-  math: "数学",
-  chemistry:"化学",
-  physics: "物理",
-  tech: "通用技术",
-  science: "科学",
-  geography: "地理",
-};
+const SUBJECT_NAMES: Record<string, string> = INQUIRY_SUBJECT_NAMES;
 const has3D = (name: string) => RETAINED_3D.has(name) || EMBEDDED_3D.has(name);
 
 /** 展示层收口：非保留件在详情页/美术馆弹窗中只呈现 2D 实验台。 */
@@ -645,18 +666,20 @@ function initFxCanvas() {
 
 initFxCanvas();
 
-// 全库目录抽屉：从 3D 科学教室随时检索全部 64 个组件。
+// 全库目录抽屉：从 3D 科学教室随时检索全部组件。
 const indexDrawer = document.getElementById("index-drawer");
 const indexBackdrop = document.getElementById("index-backdrop");
 const openIndex = () => {
   if (!indexDrawer || !indexBackdrop) return;
   indexBackdrop.hidden = false;
   indexDrawer.hidden = false;
+  activeMuseum?.setCovered(true);
 };
 const closeIndex = () => {
   if (!indexDrawer || !indexBackdrop) return;
   indexBackdrop.hidden = true;
   indexDrawer.hidden = true;
+  activeMuseum?.setCovered(false);
 };
 document.getElementById("jump-catalog")?.addEventListener("click", openIndex);
 document.getElementById("close-index")?.addEventListener("click", closeIndex);
@@ -664,8 +687,151 @@ indexBackdrop?.addEventListener("click", closeIndex);
 document.getElementById("cards")?.addEventListener("click", (e) => {
   if ((e.target as HTMLElement).closest("a")) closeIndex();
 });
+
+const INQUIRY_STORAGE_KEY = "edukit.inquiry.visited.v1";
+function loadInquiryVisited() {
+  try {
+    return parseVisited(window.localStorage.getItem(INQUIRY_STORAGE_KEY));
+  } catch {
+    return new Set<string>();
+  }
+}
+let inquiryVisited = loadInquiryVisited();
+let activeGuideId = INQUIRY_GUIDES[0].id;
+let activeDetailName = "";
+const inquiryDialog = document.getElementById("inquiry-dialog") as HTMLDialogElement | null;
+const inquiryTabs = document.getElementById("inquiry-tabs");
+const inquiryMain = document.getElementById("inquiry-main");
+const inquirySteps = document.getElementById("inquiry-steps");
+const inquiryLinks = document.getElementById("inquiry-links");
+
+function renderInquiryTabs() {
+  if (!inquiryTabs) return;
+  inquiryTabs.innerHTML = INQUIRY_GUIDES.map((guide, index) => {
+    const progress = progressFor(guide, inquiryVisited);
+    return `<button type="button" class="inquiry-tab" data-guide="${guide.id}" aria-pressed="${guide.id === activeGuideId}" aria-label="${guide.title}，已探索 ${progress.completed} / ${progress.total} 步">
+      <span class="inquiry-tab-index">${String(index + 1).padStart(2, "0")}</span>
+      <span class="inquiry-tab-copy"><strong>${guide.title}</strong><span>${guide.subjects.map((subject) => SUBJECT_NAMES[subject]).join(" × ")}</span></span>
+      <span class="inquiry-tab-progress" aria-hidden="true"><span class="track"><span style="width:${progress.percent}%"></span></span>${progress.completed}/${progress.total}</span>
+    </button>`;
+  }).join("");
+}
+
+function renderInquiryGuide(guide: InquiryGuide) {
+  if (inquiryMain) inquiryMain.dataset.guide = guide.id;
+  const lead = document.getElementById("inquiry-lead");
+  if (lead) {
+    lead.textContent = `${guide.subjects.map((subject) => SUBJECT_NAMES[subject]).join(" × ")} · ${guide.grades.map((grade) => INQUIRY_GRADE_NAMES[grade]).join(" / ")}`;
+  }
+  const question = document.getElementById("inquiry-question");
+  if (question) question.textContent = guide.question;
+  const summary = document.getElementById("inquiry-summary");
+  if (summary) summary.textContent = guide.summary;
+  const progress = progressFor(guide, inquiryVisited);
+  const progressLabel = document.getElementById("inquiry-progress-label");
+  if (progressLabel) progressLabel.textContent = `已探索 ${progress.completed} / ${progress.total} 步`;
+  if (inquirySteps) {
+    inquirySteps.innerHTML = guide.steps.map((step, index) => {
+      const item = entries.find((entry) => entry.name === step.component);
+      const subject = item?.subject ?? "science";
+      const title = item?.title ?? step.title;
+      const visited = inquiryVisited.has(step.component);
+      return `<li class="inquiry-step" data-visited="${visited}">
+        <span class="inquiry-step-node">${String(index + 1).padStart(2, "0")}</span>
+        <div class="inquiry-step-body">
+          <div class="inquiry-step-head">
+            <h4>${step.title}</h4>
+            <span class="inquiry-subject-pill" data-subject="${subject}">${SUBJECT_NAMES[subject] ?? subject}</span>
+            <span class="inquiry-mode-pill">${has3D(step.component) ? "3D" : "2D"}</span>
+          </div>
+          <p class="inquiry-step-action">${step.action}</p>
+          <p class="inquiry-evidence"><strong>观察证据</strong><span>${step.evidence}</span></p>
+          <div class="inquiry-step-actions">
+            <a class="inquiry-step-link" data-inquiry-link href="#${step.component}">打开「${title}」 →</a>
+            <span class="inquiry-state">${visited ? "已探索" : "待验证"}</span>
+          </div>
+        </div>
+      </li>`;
+    }).join("");
+  }
+  const takeaway = document.getElementById("inquiry-takeaway");
+  if (takeaway) takeaway.textContent = guide.takeaway;
+}
+
+function renderInquiry() {
+  const guide =
+    inquiryGuide(activeGuideId) ?? INQUIRY_GUIDES[0];
+  renderInquiryTabs();
+  renderInquiryGuide(guide);
+}
+
+function closeInquiry() {
+  if (inquiryDialog?.open) inquiryDialog.close();
+}
+
+function openInquiry(guideId?: string) {
+  closeIndex();
+  const related = activeDetailName ? guidesForComponent(activeDetailName) : [];
+  const selected =
+    (guideId ? inquiryGuide(guideId) : undefined) ??
+    related[0] ??
+    inquiryGuide(activeGuideId) ??
+    INQUIRY_GUIDES[0];
+  activeGuideId = selected.id;
+  renderInquiry();
+  if (inquiryDialog && !inquiryDialog.open) inquiryDialog.showModal();
+}
+
+function renderInquiryLinks(name: string) {
+  if (!inquiryLinks) return;
+  const related = guidesForComponent(name);
+  inquiryLinks.hidden = !related.length;
+  inquiryLinks.innerHTML = related.length
+    ? `<span class="inquiry-links-label">关联探究</span>${related.map((guide) => {
+        const progress = progressFor(guide, inquiryVisited);
+        return `<button type="button" data-guide="${guide.id}">${guide.title}<span>${progress.completed}/${progress.total}</span></button>`;
+      }).join("")}`
+    : "";
+}
+
+function recordInquiryVisit(name: string) {
+  if (!isTrackedInquiryComponent(name)) return;
+  const next = normalizeVisited([...inquiryVisited, name]);
+  if (next.size === inquiryVisited.size) return;
+  inquiryVisited = next;
+  try {
+    window.localStorage.setItem(
+      INQUIRY_STORAGE_KEY,
+      serializeVisited(inquiryVisited),
+    );
+  } catch {
+    // Storage can be unavailable in hardened embedding hosts; progress stays in memory.
+  }
+  if (inquiryDialog?.open) renderInquiry();
+}
+
+document.getElementById("open-inquiry")?.addEventListener("click", () => openInquiry());
+document.getElementById("drawer-inquiry")?.addEventListener("click", () => openInquiry());
+document.getElementById("close-inquiry")?.addEventListener("click", closeInquiry);
+inquiryDialog?.addEventListener("click", (event) => {
+  if (event.target === inquiryDialog) closeInquiry();
+});
+inquiryTabs?.addEventListener("click", (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-guide]");
+  if (!button?.dataset.guide) return;
+  activeGuideId = button.dataset.guide;
+  renderInquiry();
+});
+inquirySteps?.addEventListener("click", (event) => {
+  if ((event.target as HTMLElement).closest("[data-inquiry-link]")) closeInquiry();
+});
+inquiryLinks?.addEventListener("click", (event) => {
+  const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-guide]");
+  if (button?.dataset.guide) openInquiry(button.dataset.guide);
+});
 window.addEventListener("keydown", (e) => {
   if (document.activeElement?.tagName === "INPUT") return;
+  if (document.querySelector("dialog[open]")) return;
   if ((e.key === "i" || e.key === "I") && !el("gallery").hidden) {
     if (indexDrawer?.hidden) openIndex();
     else closeIndex();
@@ -714,6 +880,7 @@ const GRADE_MAP: Record<string, string[]> = {
   "math-transform": ["primary", "junior"],
   "phy-buoyancy": ["junior"],
   "sci-heat": ["primary"],
+  "math-cylinder": ["primary", "junior"],
   "math-blocks": ["primary", "junior"],
   "geo-contour": ["junior"],
   "geo-graticule": ["junior"],
@@ -723,6 +890,7 @@ const GRADE_MAP: Record<string, string[]> = {
   "recursion": ["junior", "senior"],
   "sci-foodweb": ["primary", "junior"],
   "sci-circuit": ["primary"],
+  "sci-moon": ["primary", "junior"],
   "sci-shadow": ["primary"],
   "tech-system": ["senior"],
   "tech-control": ["senior"],
@@ -765,6 +933,10 @@ function list() {
         .toLowerCase()
         .includes(q),
   );
+  const drawerCount = document.getElementById("drawer-count");
+  if (drawerCount) drawerCount.textContent = String(entries.length);
+  const usageCount = document.getElementById("usage-count");
+  if (usageCount) usageCount.textContent = String(entries.length);
   const drawerTitle = document.getElementById("drawer-title");
   if (drawerTitle) {
     drawerTitle.textContent =
@@ -811,9 +983,12 @@ el("empty").querySelector("button")!.onclick = () => {
   filters[0].click();
 };
 list();
-const dialog = document.querySelector("dialog")!;
-el("guide").onclick = () => dialog.showModal();
-el("close").onclick = () => dialog.close();
+const usageDialog = el("usage-dialog") as HTMLDialogElement;
+el("guide").onclick = () => usageDialog.showModal();
+el("close").onclick = () => usageDialog.close();
+usageDialog.addEventListener("click", (event) => {
+  if (event.target === usageDialog) usageDialog.close();
+});
 const preview = el("preview");
 const applyPreviewTheme = () => {
   const isLight = preview.classList.contains("alt");
@@ -821,6 +996,7 @@ const applyPreviewTheme = () => {
   const child = preview.firstElementChild as (HTMLElement & { refreshTheme?: () => void }) | null;
   if (child) {
     child.dataset.theme = isLight ? "light" : "dark";
+    child.setAttribute("theme", child.dataset.theme);
     child.refreshTheme?.();
   }
 };
@@ -891,6 +1067,17 @@ async function route() {
   }
   el("gallery").hidden = !!it || flight;
   el("detail").hidden = !it;
+  if (it) {
+    activeDetailName = it.name;
+    recordInquiryVisit(it.name);
+    renderInquiryLinks(it.name);
+  } else {
+    activeDetailName = "";
+    if (inquiryLinks) {
+      inquiryLinks.hidden = true;
+      inquiryLinks.innerHTML = "";
+    }
+  }
   document.body.classList.toggle("is-museum", !it);
   const navTheater = document.getElementById("nav-theater");
   if (navTheater) {
@@ -947,6 +1134,8 @@ async function route() {
           ? { path: "/buoyancy", register: "registerPhysicsBuoyancy", example: physicsExamples["edu-phy-buoyancy"] }
           : it.name === "sci-heat"
             ? { path: "/heat", register: "registerScienceHeat", example: scienceExamples["edu-sci-heat"] }
+            : it.name === "math-cylinder"
+              ? { path: "/cylinder", register: "registerMathCylinder", example: mathExamples["edu-math-cylinder"] }
             : it.name === "math-blocks"
               ? { path: "/blocks", register: "registerMathBlocks", example: mathExamples["edu-math-blocks"] }
               : it.name === "geo-contour"
@@ -957,6 +1146,8 @@ async function route() {
                     ? { path: "/foodweb", register: "registerScienceFoodweb", example: scienceExamples["edu-sci-foodweb"] }
                     : it.name === "sci-circuit"
                       ? { path: "/circuit", register: "registerScienceCircuit", example: scienceExamples["edu-sci-circuit"] }
+                      : it.name === "sci-moon"
+                        ? { path: "/moon", register: "registerScienceMoon", example: scienceExamples["edu-sci-moon"] }
                       : it.name === "sci-shadow"
                         ? { path: "/shadow", register: "registerScienceShadow", example: scienceExamples["edu-sci-shadow"] }
                         : it.name === "tech-system"
@@ -1137,12 +1328,12 @@ async function route() {
                                                           : it.name === "phy-kinematics"
                                                             ? { v0: 8, a: -2, duration: 10, t: 4 }
                                                             : it.name === "phy-circuit"
-                                                              ? { topology: "closed", emf: 12, internalR: 4, r1: 4, r2: 10 }
+                                                              ? physicsExamples["edu-phy-circuit"].data
                                                               : it.name === "phy-optics"
                                                                 ? { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false }
                                                                 : {},
   };
-  const availability = local ? "已发布至 npmjs.org，安装对应包后即可使用。" : "";
+  const availability = local ? "工作区示例，接入前核对所用包版本的导出路径。" : "";
   const esmCode =
     `${availability ? "// " + availability + "\n" : ""}${hasModel3D ? "// 需要 three 0.180.0 和 WebGL2\n" : ""}import { ${register} } from '${pkg}${path}'
 ${register}()
@@ -1194,6 +1385,7 @@ type ViewMode = "curated" | "roam";
 type FocalLength = 10 | 12 | 15;
 const FOCAL_LENGTHS: readonly FocalLength[] = [10, 12, 15];
 type MuseumHandle = {
+  setCovered: (value:boolean)=>void;
   teleportZone: (z: "center" | "it" | "chemistry" | "physics" | "tech" | "geography") => void;
   focusByName: (name: string) => void;
   resetView: () => void;
@@ -1209,6 +1401,10 @@ type MuseumHandle = {
   dispose: () => void;
 };
 let activeMuseum: MuseumHandle | undefined;
+for(const dialog of document.querySelectorAll("dialog")){
+  new MutationObserver(()=>activeMuseum?.setCovered(Boolean(!indexDrawer?.hidden || document.querySelector("dialog[open]"))))
+    .observe(dialog,{attributes:true,attributeFilter:["open"]});
+}
 
 const MUSEUM_HALLS = ["physics", "it", "tech", "chemistry", "geography"] as const;
 type Hall = (typeof MUSEUM_HALLS)[number];
@@ -1574,6 +1770,7 @@ async function openMuseum() {
         }
       },
     });
+    activeMuseum.setCovered(Boolean(!indexDrawer?.hidden || document.querySelector('dialog[open]')));
     const restoreName = selectedName;
     if (currentHall !== "all") activeMuseum.teleportZone(currentHall);
     if (restoreName === museumCatalog[0].name && currentHall === "all") {

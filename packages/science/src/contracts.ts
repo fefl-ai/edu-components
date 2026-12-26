@@ -234,7 +234,18 @@ const sciShadowData = z.strictObject({
     .max(SCI_SHADOW_LIMITS.objectHeightCm.max),
 });
 
+const moonData = z.strictObject({angleDeg: finiteNumber.min(0).max(360)});
+const moonEnvelope = envelope("edu-sci-moon", moonData).extend({
+  state: z.strictObject({
+    mode: modes, frame: z.int().min(0).max(8), params: moonData,
+  }).optional(),
+}).superRefine(({state}, ctx) => {
+  if (state?.mode === "demo" && state.frame * 45 !== state.params.angleDeg)
+    ctx.addIssue({code:"custom",path:["state","frame"],message:"演示帧与月相角不一致，每步应相隔 45°"});
+});
+
 export const schemas = {
+  "edu-sci-moon": moonEnvelope,
   "edu-sci-heat": envelope("edu-sci-heat", heatData),
   "edu-sci-foodweb": foodwebEnvelope,
   "edu-sci-circuit": envelope("edu-sci-circuit", sciCircuitData),

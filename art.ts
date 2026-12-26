@@ -346,5 +346,187 @@ export function art(id: string) {
       `<ellipse cx="140" cy="74" rx="8" ry="44" fill="none" stroke="currentColor" stroke-width="2.2"/>` +
       line("M64 74V44M216 74V104") +
       line("M64 44H140L216 104").replace("currentColor", "#f59e0b");
+  if (id === "scatter") {
+    const points: [number, number, number, number][] = [
+      [60, 105, 3.2, 0.32],
+      [72, 90, 3.4, 0.32],
+      [57, 72, 3.2, 0.32],
+      [70, 48, 3.4, 0.32],
+      [112, 39, 3.4, 0.32],
+      [129, 31, 3.2, 0.32],
+      [239, 40, 3.4, 0.32],
+      [247, 67, 3.2, 0.32],
+      [228, 89, 3.4, 0.32],
+      [208, 103, 3.2, 0.32],
+      [242, 104, 3.4, 0.32],
+      [98, 72, 3.8, 0.96],
+      [108, 59, 3.8, 0.96],
+      [119, 79, 3.8, 0.96],
+      [133, 65, 3.8, 0.96],
+      [143, 84, 3.8, 0.96],
+      [128, 89, 3.8, 0.96],
+      [99, 86, 3.8, 0.96],
+      [152, 75, 3.8, 0.96],
+      [146, 57, 3.8, 0.96],
+    ];
+    drawing =
+      seq(
+        4,
+        (i) =>
+          line(`M${52 + i * 52} 22V118`).replace(
+            'stroke-width="2.3"',
+            'stroke-width="1" opacity=".12"',
+          ) +
+          line(`M42 ${34 + i * 24}H252`).replace(
+            'stroke-width="2.3"',
+            'stroke-width="1" opacity=".12"',
+          ),
+      ) +
+      line("M42 20V120H254").replace(
+        'stroke-width="2.3"',
+        'stroke-width="1.5" opacity=".5"',
+      ) +
+      `<rect x="86" y="45" width="88" height="57" rx="4" fill="#f59e0b" fill-opacity=".08" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="5 4"/>` +
+      points
+        .map(
+          ([x, y, r, opacity]) =>
+            `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" fill-opacity="${opacity}" stroke="white" stroke-opacity="${opacity > 0.8 ? 0.9 : 0.25}" stroke-width="1.5"/>`,
+        )
+        .join("") +
+      `<circle cx="133" cy="65" r="10" fill="none" stroke="#f59e0b" stroke-width="1.4"/>` +
+      `<circle cx="133" cy="65" r="5.5" fill="#f59e0b" stroke="white" stroke-width="2"/>` +
+      line("M42 114h6M42 90h4M42 66h4M42 42h6M70 120v-6M120 120v-4M170 120v-4M220 120v-6").replace(
+        'stroke-width="2.3"',
+        'stroke-width="1.3" opacity=".55"',
+      );
+  }
+  if (id === "record-table") {
+    const rows: [string, string, string, string][] = [
+      ["r1", "甲", "10", "20"],
+      ["r2", "乙", "30", "40"],
+      ["r3", "甲", "52", "28"],
+      ["r4", "乙", "68", "74"],
+    ];
+    drawing =
+      `<rect x="24" y="22" width="232" height="104" rx="10" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-opacity=".42" stroke-width="1.5"/>` +
+      `<path d="M34 22h212a10 10 0 0 1 10 10v18H24V32a10 10 0 0 1 10-10Z" fill="currentColor" opacity=".9"/>` +
+      `<path d="M88 50v76M144 50v76M194 50v76" stroke="currentColor" stroke-width="1" opacity=".16"/>` +
+      `<rect x="24" y="70" width="232" height="19" fill="#f59e0b" fill-opacity=".14"/><rect x="24" y="70" width="3" height="19" fill="#f59e0b"/>` +
+      `<text x="36" y="40" fill="white" fill-opacity=".92" font-family="Consolas,monospace" font-size="11" font-weight="700">ID</text><text x="102" y="40" fill="white" fill-opacity=".92" font-family="Consolas,monospace" font-size="11" font-weight="700">类别</text><text x="159" y="40" fill="white" fill-opacity=".92" font-family="Consolas,monospace" font-size="11" font-weight="700">x</text><text x="209" y="40" fill="white" fill-opacity=".92" font-family="Consolas,monospace" font-size="11" font-weight="700">y</text>` +
+      rows
+        .map(([rowId, category, x, y], index) => {
+          const baseline = 64 + index * 19;
+          const active = index === 1;
+          const ink = active ? "#ffffff" : "rgba(255,255,255,.62)";
+          return `<circle cx="36" cy="${baseline - 4}" r="${active ? 3.4 : 2}" fill="${active ? "#f59e0b" : "currentColor"}" opacity="${active ? 1 : 0.45}"/><text x="45" y="${baseline}" fill="${ink}" font-family="Consolas,monospace" font-size="11.5">${rowId}</text><text x="108" y="${baseline}" fill="${ink}" font-family="Consolas,monospace" font-size="11.5">${category}</text><text x="171" y="${baseline}" fill="${ink}" font-family="Consolas,monospace" font-size="11.5">${x}</text><text x="220" y="${baseline}" fill="${ink}" font-family="Consolas,monospace" font-size="11.5">${y}</text>`;
+        })
+        .join("") +
+      `<path d="M242 75l5 4-5 4" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+  if (id === "math-cylinder")
+    drawing =
+      `<ellipse cx="84" cy="38" rx="32" ry="11" fill="currentColor" fill-opacity=".2" stroke="currentColor" stroke-width="1.8"/>` +
+      `<path d="M52 38v61c0 7 14 12 32 12s32-5 32-12V38" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="1.8"/>` +
+      `<path d="M114 43c3 19 3 39 0 57" fill="none" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>` +
+      line("M126 76h22m-7-6 7 6-7 6").replace("currentColor", "#f59e0b") +
+      `<circle cx="196" cy="31" r="15" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="1.7"/><rect x="162" y="47" width="68" height="51" rx="2" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.7"/><circle cx="196" cy="113" r="15" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="1.7"/>` +
+      `<path d="M162 47h68M162 98h68" stroke="currentColor" stroke-width="1" stroke-dasharray="4 4" opacity=".45"/>` +
+      `<text x="196" y="77" fill="white" fill-opacity=".68" font-family="Consolas,monospace" font-size="12" text-anchor="middle">2πr</text>`;
+  if (id === "sci-circuit")
+    drawing =
+      `<path d="M54 40h172v66H54V80M54 52V40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M54 60v10M54 78v11" stroke="currentColor" stroke-width="2.5"/>` +
+      line("M42 65H66").replace("currentColor", "#f59e0b") +
+      line("M47 78H61").replace("currentColor", "#f59e0b").replace('stroke-width="2.3"', 'stroke-width="4.2"') +
+      line("M82 40h32").replace("currentColor", "#f59e0b") +
+      `<circle cx="82" cy="40" r="3.5" fill="#f59e0b"/><circle cx="114" cy="40" r="3.5" fill="#f59e0b"/>` +
+      `<path d="M150 40v19M150 87v19M202 40v19M202 87v19" stroke="currentColor" stroke-width="2.5"/>` +
+      `<circle cx="150" cy="73" r="20" fill="#f59e0b" fill-opacity=".07"/><circle cx="202" cy="73" r="20" fill="#f59e0b" fill-opacity=".07"/><circle cx="150" cy="73" r="14" fill="#f59e0b" fill-opacity=".16" stroke="#fbbf24" stroke-width="2.2"/><circle cx="202" cy="73" r="14" fill="#f59e0b" fill-opacity=".16" stroke="#fbbf24" stroke-width="2.2"/>` +
+      `<path d="M143 73q3.5-9 7 0t7 0M195 73q3.5-9 7 0t7 0" fill="none" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round"/>` +
+      seq(
+        3,
+        (i) =>
+          `<circle cx="${122 + i * 32}" cy="106" r="3.2" fill="#fbbf24" stroke="#0d1418" stroke-width="1.2"/>`,
+      );
+  if (id === "sci-moon")
+    drawing =
+      `<ellipse cx="126" cy="75" rx="98" ry="43" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 5" opacity=".55"/>` +
+      `<circle cx="64" cy="80" r="19" fill="#164e63" stroke="#67e8f9" stroke-width="1.7"/>` +
+      `<path d="M52 71q8-8 17-3l5 7-7 5-2 10-9-5Zm16 15 8-2 4 6-9 4Z" fill="#4ade80" fill-opacity=".82"/>` +
+      `<circle cx="190" cy="70" r="36" fill="#132231" stroke="#dbeafe" stroke-opacity=".38" stroke-width="1.7"/>` +
+      `<path d="M190 34a36 36 0 0 1 0 72Z" fill="#e2edf5"/>` +
+      `<circle cx="205" cy="58" r="6" fill="#cbd5e1" opacity=".82"/><circle cx="215" cy="78" r="4" fill="#cbd5e1" opacity=".78"/><circle cx="198" cy="91" r="3" fill="#cbd5e1" opacity=".7"/>` +
+      `<path d="M92 110c28 13 66 12 96-3m-8-2 9 1-4 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity=".78"/>` +
+      `<circle cx="255" cy="31" r="7" fill="#fbbf24"/><path d="M255 18v5M255 39v5M242 31h5M263 31h5M246 22l4 4M260 36l4 4M264 22l-4 4M250 36l-4 4" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round" opacity=".85"/>` +
+      `<circle cx="28" cy="28" r="1.7" fill="white" opacity=".55"/><circle cx="112" cy="22" r="1.4" fill="white" opacity=".45"/><circle cx="151" cy="35" r="1.6" fill="white" opacity=".5"/><path d="M36 50v8m-4-4h8" stroke="white" stroke-width="1.2" opacity=".42"/>`;
+  if (id === "sci-shadow")
+    drawing =
+      `<circle cx="46" cy="35" r="14" fill="#fbbf24"/><path d="M46 11v7M46 52v7M22 35h7M63 35h7M29 18l5 5M58 47l5 5M63 18l-5 5M34 47l-5 5" stroke="#fbbf24" stroke-width="1.8" stroke-linecap="round" opacity=".82"/>` +
+      line("M22 120H258").replace('stroke-width="2.3"', 'stroke-width="1.6" opacity=".45"') +
+      `<path d="M108 120L228 120L214 127L108 124Z" fill="#f59e0b" fill-opacity=".25" stroke="#f59e0b" stroke-opacity=".7" stroke-width="1.3"/>` +
+      `<path d="M108 52V120" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="108" cy="52" r="5" fill="currentColor" stroke="white" stroke-width="1.7"/>` +
+      `<path d="M56 42L108 54" stroke="#fbbf24" stroke-width="1.8" opacity=".85"/><path d="M108 54L223 119" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="6 4" opacity=".85"/>` +
+      `<path d="M128 54a20 20 0 0 1-4 12" fill="none" stroke="white" stroke-width="1.4" opacity=".65"/>` +
+      `<text x="89" y="90" fill="white" fill-opacity=".6" font-family="Consolas,monospace" font-size="11">h</text><text x="167" y="114" fill="white" fill-opacity=".72" font-family="Consolas,monospace" font-size="11" font-style="italic">L</text>`;
+  if (id === "tech-system")
+    drawing =
+      line("M64 62h20m-5-4 5 4-5 4M124 62h20m-5-4 5 4-5 4M184 62h28m-5-4 5 4-5 4").replace(
+        'stroke-width="2.3"',
+        'stroke-width="1.8" opacity=".72"',
+      ) +
+      `<circle cx="44" cy="62" r="21" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.7"/><path d="M44 46c-6 8-10 13-10 19a10 10 0 0 0 20 0c0-6-4-11-10-19Z" fill="currentColor" fill-opacity=".8"/>` +
+      `<circle cx="104" cy="62" r="21" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.7"/><path d="M92 54l24 16v-16L92 70Z" fill="currentColor" fill-opacity=".72" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>` +
+      `<circle cx="164" cy="62" r="21" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.7"/><circle cx="164" cy="62" r="5" fill="currentColor"/><path d="M164 49v8M164 67v8M151 62h8M169 62h8M155 53l6 6M167 65l6 6M173 53l-6 6M161 65l-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>` +
+      `<circle cx="232" cy="62" r="18" fill="#f59e0b" fill-opacity=".12" stroke="#f59e0b" stroke-width="1.7"/><path d="M224 70v-8M232 70V52M240 70V60" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>` +
+      `<path d="M164 83v15" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3 3" opacity=".55"/><circle cx="164" cy="109" r="10" fill="currentColor" fill-opacity=".06" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3 2" opacity=".65"/><path d="M164 104v10M159 109h10" stroke="currentColor" stroke-width="1.4" opacity=".7"/>` +
+      `<rect x="38" y="130" width="204" height="7" rx="3.5" fill="white" fill-opacity=".08"/><rect x="38" y="130" width="158" height="7" rx="3.5" fill="currentColor"/><rect x="196" y="130" width="24" height="7" rx="3.5" fill="#f59e0b"/>`;
+  if (id === "tech-control")
+    drawing =
+      line("M20 68h22m-6-4 6 4-6 4M64 68h15m-5-4 5 4-5 4M142 68h23m-6-4 6 4-6 4M236 68h29m-6-4 6 4-6 4").replace(
+        'stroke-width="2.3"',
+        'stroke-width="1.8" opacity=".78"',
+      ) +
+      `<circle cx="54" cy="68" r="12" fill="currentColor" fill-opacity=".12" stroke="currentColor" stroke-width="1.8"/><path d="M54 60v16M46 68h16" stroke="currentColor" stroke-width="1.6"/>` +
+      `<rect x="80" y="44" width="62" height="48" rx="8" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.7"/><rect x="166" y="44" width="70" height="48" rx="8" fill="currentColor" fill-opacity=".1" stroke="currentColor" stroke-width="1.7"/>` +
+      `<text x="111" y="72" fill="white" fill-opacity=".76" font-family="sans-serif" font-size="12" text-anchor="middle">控制器</text><text x="201" y="72" fill="white" fill-opacity=".76" font-family="sans-serif" font-size="11.5" text-anchor="middle">被控对象</text>` +
+      `<path d="M246 92v31H54v-13m-4 6 4-6 4 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="5 4" stroke-linejoin="round" stroke-linecap="round" opacity=".78"/>` +
+      `<path d="M202 14v25m-4-6 4 6 4-6" fill="none" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><text x="212" y="27" fill="#fbbf24" font-family="Consolas,monospace" font-size="11">d</text>` +
+      `<text x="27" y="57" fill="white" fill-opacity=".55" font-family="Consolas,monospace" font-size="11">r</text><text x="248" y="57" fill="white" fill-opacity=".55" font-family="Consolas,monospace" font-size="11">y</text>`;
+  if (id === "geo-climate") {
+    const rain = [47, 43, 36, 28, 18, 8, 4, 7, 15, 28, 42, 50];
+    drawing =
+      `<path d="M36 22V116H252" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".45"/>` +
+      rain
+        .map((height, index) => {
+          const x = 43 + index * 17.2;
+          return `<rect x="${x.toFixed(1)}" y="${116 - height}" width="11" height="${height}" rx="2" fill="currentColor" opacity="${0.34 + height / 125}"/>`;
+        })
+        .join("") +
+      seq(
+        6,
+        (i) =>
+          `<path d="M${36 + i * 43} 116v4" stroke="currentColor" stroke-width="1.1" opacity=".35"/>`,
+      ) +
+      `<path d="M49 85C77 88 94 38 139 27C175 18 206 57 227 79C235 87 240 86 245 83" fill="none" stroke="#f59e0b" stroke-width="2.8" stroke-linecap="round"/>` +
+      `<circle cx="49" cy="85" r="3.2" fill="#f59e0b"/><circle cx="139" cy="27" r="3.2" fill="#f59e0b"/><circle cx="245" cy="83" r="3.2" fill="#f59e0b"/>` +
+      `<rect x="164" y="10" width="9" height="5" rx="1" fill="currentColor" opacity=".72"/><text x="177" y="15" fill="white" fill-opacity=".58" font-family="sans-serif" font-size="9.5">降水</text><path d="M207 13h11" stroke="#f59e0b" stroke-width="2"/><text x="222" y="15" fill="white" fill-opacity=".58" font-family="sans-serif" font-size="9.5">气温</text>`;
+  }
+  if (id === "geo-wind")
+    drawing =
+      `<path d="M102 122L151 45L174 73L194 52L258 122Z" fill="currentColor" fill-opacity=".11" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>` +
+      `<path d="M151 45l10 16-18 2Z" fill="white" fill-opacity=".34"/>` +
+      `<path d="M24 109q8-5 16 0t16 0M46 119q8-5 16 0t16 0" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".48"/>` +
+      `<path d="M22 79c28 0 51-4 75 2m-7-5 7 5-7 5M26 96c33 0 53-7 83 7m-7-6 7 6-7 5" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".78"/>` +
+      `<path d="M119 45c0-9 7-14 16-14 8 0 14 4 17 10 8 0 14 5 14 12H113c0-4 2-7 6-8Z" fill="white" fill-opacity=".15" stroke="white" stroke-opacity=".52" stroke-width="1.4" transform="translate(6 -2)"/>` +
+      `<path d="M132 60l-4 10M143 59l-4 10M154 60l-4 10" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/>` +
+      `<circle cx="236" cy="36" r="10" fill="#fbbf24"/><path d="M236 19v5M236 48v5M219 36h5M248 36h5M224 24l4 4M244 44l4 4M248 24l-4 4M228 44l-4 4" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round" opacity=".84"/>`;
+  if (id === "geo-plate")
+    drawing =
+      `<path d="M20 82h92q22 1 39 25l22 25h-34l-26-27q-13-13-31-13H20Z" fill="currentColor" fill-opacity=".15" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>` +
+      `<path d="M116 82l46-3 34-48 42 49h22v22h-119q-9-10-25-20Z" fill="currentColor" fill-opacity=".28" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>` +
+      `<path d="M178 46l8 12-15 5-6-8Z" fill="white" fill-opacity=".35"/>` +
+      `<path d="M34 56h62m-8-6 8 6-8 6M230 56h-58m8-6-8 6 8 6" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="M113 84q20 5 34 24" fill="none" stroke="white" stroke-width="1.4" stroke-dasharray="4 4" opacity=".55"/>` +
+      `<circle cx="141" cy="109" r="3" fill="#fbbf24"/><circle cx="141" cy="109" r="8" fill="none" stroke="#fbbf24" stroke-width="1.2" opacity=".58"/><circle cx="141" cy="109" r="13" fill="none" stroke="#fbbf24" stroke-width="1" opacity=".3"/>`;
   return `<svg viewBox="0 0 280 148" aria-hidden="true">${drawing}</svg>`;
 }

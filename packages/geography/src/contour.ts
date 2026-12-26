@@ -483,3 +483,8 @@ export function evaluateContour(params: ContourParams): ContourResult {
     summary,
   };
 }
+
+/** 剖切面沿测线逐列连接实测高程与 0 m 基准面。 */
+export function profileCurtain(profile: ContourProfile) {
+  return profile.samples.flatMap(({x,y,elevationM}) => [[x,y,elevationM],[x,y,0]]);
+}

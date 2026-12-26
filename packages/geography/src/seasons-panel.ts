@@ -245,9 +245,11 @@ export class SeasonsPanel extends withErrorCard(LitElement) {
     const frame = this.frame + 1;
     const params = cloneSeasonsParams(DEMO_FRAMES[frame].params);
     if (this.controlled) {
+      // Let a synchronous host restart playback after it writes the next frame.
+      this.playback.pause();
       this.setWaitingForHost(frame);
       this.emit("intent", "seek", { mode: "demo", frame, params });
-      return false;
+      return this.playback.playing;
     }
     this.commit("seek", { mode: "demo", frame, params });
     return frame < LAST_DEMO_FRAME;

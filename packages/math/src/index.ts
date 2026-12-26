@@ -15,7 +15,11 @@ import { registerMathFraction } from "./fraction-panel.ts";
 import { registerMathTransform } from "./transform-panel.ts";
 import { registerMathBlocks } from "./blocks-panel.ts";
 
+import { registerMathCylinder } from "./cylinder-panel.ts";
+export { MathCylinderPanel, registerMathCylinder } from "./cylinder-panel.ts";
+
 export function registerMath() {
+  registerMathCylinder();
   registerMathSampling();
   registerMathSimpson();
   registerMathFunction();

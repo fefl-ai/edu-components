@@ -1,5 +1,5 @@
 // 发布前干净宿主冒烟：node scripts/host-smoke.mjs
-// 对 math/physics/tech/chemistry 分别安装 dist tarball，挂载代表组件，确认零运行时错误。
+// 对各学科包分别安装 dist tarball，挂载代表组件并确认零运行时错误。
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -16,7 +16,9 @@ const CASES = [
   { name: "physics", subpath: "/wave", reg: "registerPhysicsWave", tag: "edu-phy-wave", three: false, wait: "edu-phy-wave [data-wave-speed]", json: true },
   { name: "physics", subpath: "/forces", reg: "registerPhysicsForces", tag: "edu-phy-forces", three: true, wait: "edu-phy-forces [data-forces-status]", json: true },
   { name: "science", subpath: "/heat", reg: "registerScienceHeat", tag: "edu-sci-heat", three: false, wait: "edu-sci-heat [data-heat-curve='0:copper']", json: true },
+  { name: "science", subpath: "/moon", reg: "registerScienceMoon", tag: "edu-sci-moon", three: true, wait: "edu-sci-moon .numbers", json: true },
   { name: "math", subpath: "/blocks", reg: "registerMathBlocks", tag: "edu-math-blocks", three: true, wait: "edu-math-blocks [data-blocks-status]", json: true },
+  { name: "math", subpath: "/cylinder", reg: "registerMathCylinder", tag: "edu-math-cylinder", three: true, wait: "edu-math-cylinder [data-total]", json: true },
   { name: "geography", subpath: "/contour", reg: "registerGeographyContour", tag: "edu-geo-contour", three: true, wait: "edu-geo-contour [data-contour-slope]", json: true },
   { name: "geography", subpath: "/graticule", reg: "registerGeographyGraticule", tag: "edu-geo-graticule", three: true, wait: "edu-geo-graticule [data-graticule-longitude-diff]", json: true },
   { name: "geography", subpath: "/seasons", reg: "registerGeographySeasons", tag: "edu-geo-seasons", three: true, wait: "edu-geo-seasons [data-seasons-daylight]", json: true },
@@ -37,7 +39,7 @@ const CASES = [
 const { file: coreFile } = JSON.parse(readFileSync("dist/core-release.json", "utf8"));
 const channel = process.env.EDU_BROWSER_CHANNEL || (process.env.CI ? "chromium" : "msedge");
 const browser = await chromium.launch({
-  ...(channel === "chromium" ? {} : { channel }),
+  channel,
   args: ["--enable-unsafe-swiftshader"],
 });
 try {

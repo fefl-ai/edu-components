@@ -10,9 +10,8 @@ const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
 let browser;
 try {
   const channel =
-    process.env.EDU_BROWSER_CHANNEL === "chromium"
-      ? undefined
-      : (process.env.EDU_BROWSER_CHANNEL ?? (process.env.CI ? undefined : "msedge"));
+    process.env.EDU_BROWSER_CHANNEL ??
+    (process.env.CI ? "chromium" : "msedge");
   browser = await chromium.launch({
     ...(channel ? { channel } : {}),
     args: ["--enable-unsafe-swiftshader"],
@@ -64,27 +63,26 @@ try {
   await exhibit.waitFor({timeout:galleryTimeout});
   assert.equal(await page.locator("#museum-enter").getAttribute("href"),"#"+chosen);
   await page.locator('[data-hall="all"]').click();
-  page.setDefaultTimeout(15000);
   const open = async (name) => {
     await page.evaluate((id) => (location.hash = id), name);
     await page.locator("edu-" + name).waitFor();
   };
   await page.locator("#jump-catalog").click();
-  assert.equal(await page.locator("#cards a").count(), 64);
+  assert.equal(await page.locator("#cards a").count(), 66);
   await page.locator(".subject-filters").getByRole("button", { name: "化学" }).click();
   assert.equal(await page.locator("#cards a").count(),8);
   await page.locator(".subject-filters").getByRole("button", { name: "数学" }).click();
-  assert.equal(await page.locator("#cards a").count(), 6);
+  assert.equal(await page.locator("#cards a").count(), 7);
   await page.locator(".subject-filters").getByRole("button", { name: "通用技术" }).click();
   assert.equal(await page.locator("#cards a").count(), 4);
   await page.locator(".subject-filters").getByRole("button", { name: "物理" }).click();
   assert.equal(await page.locator("#cards a").count(), 7);
   await page.locator(".subject-filters").getByRole("button", { name: "科学" }).click();
-  assert.equal(await page.locator("#cards a").count(), 4);
+  assert.equal(await page.locator("#cards a").count(), 5);
   await page.locator(".subject-filters").getByRole("button", { name: "地理" }).click();
   assert.equal(await page.locator("#cards a").count(), 6);
   await page.locator(".subject-filters").getByRole("button", { name: "全学科" }).click();
-  assert.equal(await page.locator("#cards a").count(), 64);
+  assert.equal(await page.locator("#cards a").count(), 66);
   await page.getByRole("searchbox").fill("波形观察");
   assert.equal(await page.locator("#cards a").count(), 1);
   await page.locator("#cards a").click();
@@ -96,13 +94,58 @@ try {
   assert.equal(await page.locator("#cards a").count(), 3);
   await page.getByRole("button", { name: "全部" }).click();
   await page.locator("#close-index").click();
+  await page.locator("#open-inquiry").click();
+  const inquiryDialog = page.locator("#inquiry-dialog");
+  await inquiryDialog.waitFor({ state: "visible" });
+  assert.equal(await page.locator(".inquiry-tab").count(), 5);
+  assert.equal(await page.locator(".inquiry-tab").first().getAttribute("aria-pressed"), "true");
+  assert.match(await page.locator("#inquiry-question").textContent(), /太阳高度/);
+  const catalogHrefs = new Set(
+    await page.locator("#cards a").evaluateAll((links) =>
+      links.map((link) => link.hash),
+    ),
+  );
+  const guideIds = ["earth-light", "data-evidence", "circuit-feedback", "force-balance", "terrain-climate"];
+  let guideSteps = 0;
+  for (const id of guideIds) {
+    await page.locator(`.inquiry-tab[data-guide="${id}"]`).click();
+    const links = await page.locator("#inquiry-steps a").evaluateAll((items) => items.map((item) => item.hash));
+    assert.ok(links.length >= 3, id);
+    guideSteps += links.length;
+    for (const href of links) assert.ok(catalogHrefs.has(href), `${id}: ${href}`);
+  }
+  assert.equal(guideSteps, 16);
+  await page.locator('.inquiry-tab[data-guide="data-evidence"]').click();
+  assert.match(await page.locator("#inquiry-question").textContent(), /样本更多/);
+  await page.locator('#inquiry-steps a[href="#signal"]').click();
+  await page.locator("edu-signal").waitFor();
+  assert.equal(await inquiryDialog.isVisible(), false);
+  assert.equal(await page.locator("#inquiry-links").isVisible(), true);
+  assert.match(await page.locator("#inquiry-links").innerText(), /从样本到结论/);
+  await page.locator('#inquiry-links button[data-guide="data-evidence"]').click();
+  await inquiryDialog.waitFor({ state: "visible" });
+  assert.equal(await page.locator('.inquiry-tab[data-guide="data-evidence"]').getAttribute("aria-pressed"), "true");
+  assert.match(await page.locator("#inquiry-progress-label").textContent(), /1 \/ 3/);
+  assert.equal(await page.locator('#inquiry-steps .inquiry-step[data-visited="true"]').count(), 1);
+  await page.locator("#close-inquiry").click();
+  await inquiryDialog.waitFor({ state: "hidden" });
+  await page.locator("#detail a[href='#gallery']").click();
+  await exhibit.waitFor({ timeout: galleryTimeout });
   await page.screenshot({ path: "dist/gallery.png", fullPage: true });
   await page.setViewportSize({ width: 375, height: 800 });
   assert.ok(
     await page.evaluate(() => document.documentElement.scrollWidth <= 375),
   );
+  await page.locator("#jump-catalog").click();
+  await page.locator("#drawer-inquiry").click();
+  await inquiryDialog.waitFor({ state: "visible" });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= 375));
+  const inquiryBox = await inquiryDialog.boundingBox();
+  assert.ok(inquiryBox && inquiryBox.width <= 375);
+  await page.locator("#close-inquiry").click();
   await page.setViewportSize({ width: 1100, height: 840 });
   await open("signal");
+  page.setDefaultTimeout(15000);
   await checkControls(page);
   const { checkWaveform } = await import("./waveform.mjs");
   await checkWaveform(page);
@@ -783,7 +826,7 @@ try {
   console.log("O03 linked-analysis OK");
 
   const labs = await page.locator("#cards a").evaluateAll(links => links.map(link => link.hash.slice(1)));
-  assert.equal(new Set(labs).size, 64);
+  assert.equal(new Set(labs).size, 66);
   const setRange = (loc, value) => loc.evaluate((el, v) => {
     el.value = String(v);
     el.dispatchEvent(new Event("input", { bubbles: true }));
@@ -798,6 +841,8 @@ try {
     ["math-transform", "registerMathTransform"],
     ["phy-buoyancy", "registerPhysicsBuoyancy"],
     ["sci-heat", "registerScienceHeat"],
+    ["math-cylinder", "registerMathCylinder"],
+    ["sci-moon", "registerScienceMoon"],
     ["math-blocks", "registerMathBlocks"],
     ["geo-contour", "registerGeographyContour"],
     ["geo-graticule", "registerGeographyGraticule"],
@@ -920,6 +965,27 @@ try {
         await panel.evaluate(e => e.updateComplete);
       }
       assert.equal(await panel.locator("[data-heat-final-relation]").getAttribute("data-heat-final-relation"), "equal");
+    } else if (name === "math-cylinder") {
+      await panel.locator("[data-edu-3d] canvas").first().waitFor();
+      const total = panel.locator("[data-total]");
+      assert.match(await total.innerText(), /87.96/);
+      await panel.getByRole("button",{name:"完全展平"}).click();
+      assert.equal(await panel.evaluate(e=>e.params.progress),100);
+      assert.match(await total.innerText(), /87.96/);
+      await panel.getByRole("button",{name:"完整圆柱"}).click();
+      assert.equal(await panel.evaluate(e=>e.params.progress),0);
+      await panel.getByRole("button",{name:"重置",exact:true}).click();
+      assert.equal(await panel.evaluate(e=>e.params.progress),65);
+    } else if (name === "sci-moon") {
+      await page.waitForFunction(()=>document.querySelector("edu-sci-moon")?.stage);
+      await panel.getByRole("button",{name:"下弦月"}).click();
+      assert.equal(await panel.evaluate(e=>e.params.angleDeg),270);
+      assert.match(await panel.locator(".numbers").innerText(), /50.0%/);
+      await panel.getByRole("button",{name:"俯视"}).click();
+      await panel.getByRole("button",{name:"满月"}).click();
+      assert.match(await panel.locator(".numbers").innerText(), /100.0%/);
+      await panel.getByRole("button",{name:"重置",exact:true}).click();
+      assert.equal(await panel.evaluate(e=>e.params.angleDeg),90);
     } else if (name === "math-blocks") {
       assert.ok(await panel.locator("[data-blocks-cell]").count() > 0);
       const frontCells = await panel.locator("[data-blocks-cell]").count();
@@ -946,7 +1012,7 @@ try {
       await panel.evaluate(e => e.updateComplete);
       assert.equal((await panel.locator("[data-foodweb-path-count]").textContent()).trim(), "0");
     }
-    if (["recursion", "phy-wave", "phy-forces", "geo-seasons"].includes(name)) {
+    if (["recursion", "phy-wave", "phy-forces", "geo-seasons", "sci-moon", "math-cylinder"].includes(name)) {
       assert.ok(await panel.evaluate(async e => {
         const state = e.snapshot();
         const input = { version: 1, id: "controlled", kind: e.localName, config: { mode: state.mode }, data: state.params };
@@ -981,6 +1047,46 @@ try {
       return !e.shadowRoot.querySelector("[data-edu-error]") &&
         JSON.stringify(e.snapshot()) === JSON.stringify(state);
     }), name + " snapshot round trip");
+  }
+  for (const [name, lastFrame] of [["geo-seasons", 3], ["geo-contour", 3], ["phy-circuit", 2]]) {
+    await open(name);
+    const panel = page.locator("edu-" + name);
+    const playback = await panel.evaluate(async (el, target) => {
+      el.pause();
+      const params = el.snapshot().params;
+      const input = {
+        version: 1,
+        id: "controlled-playback",
+        kind: el.localName,
+        config: { mode: "demo" },
+        data: params,
+      };
+      let intents = 0;
+      const echo = (event) => {
+        if (event.detail.action !== "seek") return;
+        intents += 1;
+        el.input = { ...input, state: event.detail.payload };
+      };
+      el.addEventListener("edu:intent", echo);
+      el.input = {
+        ...input,
+        state: { mode: "demo", frame: 0, params },
+      };
+      el.play();
+      const deadline = Date.now() + 5000;
+      while ((el.frame < target || el.playing) && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 80));
+      }
+      const result = { frame: el.frame, intents, playing: el.playing };
+      el.removeEventListener("edu:intent", echo);
+      el.pause();
+      return result;
+    }, lastFrame);
+    assert.deepEqual(
+      playback,
+      { frame: lastFrame, intents: lastFrame, playing: false },
+      name + " controlled demo follows synchronous host write-back",
+    );
   }
   await open("tech-structure");
   const cards = page.locator("edu-tech-structure .e3d-card:visible");
@@ -1064,7 +1170,7 @@ try {
     const panel = page.locator("edu-" + name);
     await page.locator("#teach").click();
     await page.locator("#lesson-start").click();
-    if (pilots.includes(name) || ["recursion", "phy-wave", "phy-forces", "geo-seasons", "math-fraction", "phy-lever", "math-transform", "phy-buoyancy", "sci-heat", "math-blocks", "geo-contour", "geo-graticule", "sci-foodweb"].includes(name)) for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
+    if (pilots.includes(name) || ["recursion", "phy-wave", "phy-forces", "geo-seasons", "math-fraction", "phy-lever", "math-transform", "phy-buoyancy", "sci-heat", "math-blocks", "geo-contour", "geo-graticule", "sci-foodweb", "sci-moon", "math-cylinder"].includes(name)) for (const [width, height] of [[1280, 720], [1366, 768], [1920, 1080]]) {
       await page.setViewportSize({width, height});
       const size = await page.locator("#classroom").evaluate(e => [e.scrollWidth, e.scrollHeight]);
       assert.deepEqual(size, [width, height], name + " classroom " + width);
