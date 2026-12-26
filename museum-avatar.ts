@@ -28,8 +28,8 @@ const ROBOT_RADIUS = 0.62;
  * robot never clips into any apparatus.
  */
 const BOX_OBSTACLES: readonly ObstacleBox[] = [
-  // Central optical bench (pos [1.2, 3.0], ~8.4 x 2.2)
-  { minX: -3.2, maxX: 5.6, minZ: 1.5, maxZ: 4.5 },
+  // Optical bench in the right aisle. The suspended station has no floor plinth.
+  { minX: 8.2, maxX: 15.6, minZ: 7.3, maxZ: 9.9 },
   // Chemistry wet-lab bench cluster on the right & back-right
   { minX: 9.2, maxX: 18.8, minZ: -12.2, maxZ: 2.8 },
   // Front smartboard credenza & teaching platform
@@ -50,7 +50,8 @@ const CIRCLE_OBSTACLES: readonly ObstacleCircle[] = [
  * Every segment stays cleanly inside open classroom aisles.
  */
 const DEFAULT_PATROL: readonly AvatarWaypoint[] = [
-  { pos: [-3.2, 7.2], lookAt: [1.2, 3.0], pauseSec: 6.0 },   // Optical bench (phy-optics)
+  { pos: [0, 7.5], lookAt: [1.2, 3.0], pauseSec: 6.0 },   // Spacecraft
+  { pos: [6.3, 8.4], lookAt: [11.9, 8.6], pauseSec: 6.0 }, // Optical bench
   { pos: [7.6, 5.4], lookAt: [11.6, 1.4], pauseSec: 1.5 },   // Turn into right aisle
   { pos: [7.6, 1.2], lookAt: [11.6, 1.4], pauseSec: 6.0 },   // Chemistry station (chem-filtration)
   { pos: [4.2, 7.2], lookAt: [1.2, 3.0], pauseSec: 1.2 },    // Return to front aisle

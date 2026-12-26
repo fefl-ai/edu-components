@@ -1994,6 +1994,725 @@ function createSideScreenPainter(kind: "periodic" | "formulas"): {
   return { texture: tex, draw };
 }
 
+interface HallPortrait {
+  name: string;
+  line: string;
+  sky: [string, string];
+  accent: string;
+  skin: string;
+  hair: string;
+  coat: string;
+  shirt: string;
+  hairstyle: "short" | "bun" | "crop" | "side" | "long" | "hat";
+  glasses?: boolean;
+}
+
+const HALL_PORTRAITS: HallPortrait[] = [
+  {
+    name: "张桂梅",
+    line: "点亮大山女孩的梦",
+    sky: ["#174a45", "#0b1d22"],
+    accent: "#5eead4",
+    skin: "#e8bb9a",
+    hair: "#252b2e",
+    coat: "#3f3738",
+    shirt: "#e9e3d5",
+    hairstyle: "short",
+    glasses: true,
+  },
+  {
+    name: "袁隆平",
+    line: "一粒种子改变世界",
+    sky: ["#6d5a24", "#16211f"],
+    accent: "#f0c96a",
+    skin: "#d9a377",
+    hair: "#aab0ad",
+    coat: "#4b5c54",
+    shirt: "#e8e2d3",
+    hairstyle: "hat",
+  },
+  {
+    name: "屠呦呦",
+    line: "青蒿一握，济世苍生",
+    sky: ["#1d4a3a", "#0b1c1b"],
+    accent: "#6ee7b7",
+    skin: "#e6b593",
+    hair: "#2b2a2c",
+    coat: "#255e57",
+    shirt: "#f0eadc",
+    hairstyle: "bun",
+    glasses: true,
+  },
+  {
+    name: "钟南山",
+    line: "逆行出征的医者",
+    sky: ["#1d3a54", "#0b1720"],
+    accent: "#7dd3fc",
+    skin: "#dfb08e",
+    hair: "#b3b9b8",
+    coat: "#e6e6df",
+    shirt: "#3a7ca5",
+    hairstyle: "side",
+    glasses: true,
+  },
+  {
+    name: "黄文秀",
+    line: "把青春献给扶贫路",
+    sky: ["#59402c", "#1a1918"],
+    accent: "#f6c177",
+    skin: "#e8bb9a",
+    hair: "#2e2a29",
+    coat: "#4f6b5b",
+    shirt: "#f1eadb",
+    hairstyle: "long",
+  },
+];
+
+function drawStar(
+  c: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  outer: number,
+  inner: number,
+  color: string,
+) {
+  c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? inner : outer;
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const x = cx + Math.cos(a) * r;
+    const y = cy + Math.sin(a) * r;
+    if (i) c.lineTo(x, y);
+    else c.moveTo(x, y);
+  }
+  c.closePath();
+  c.fillStyle = color;
+  c.fill();
+}
+
+function createHallPortraitTexture(p: HallPortrait): T.CanvasTexture {
+  const cv = document.createElement("canvas");
+  cv.width = 512;
+  cv.height = 720;
+  const c = cv.getContext("2d")!;
+  const sans = '"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+
+  const bg = c.createLinearGradient(0, 0, 0, 720);
+  bg.addColorStop(0, p.sky[0]);
+  bg.addColorStop(1, p.sky[1]);
+  c.fillStyle = bg;
+  c.fillRect(0, 0, 512, 720);
+  const halo = c.createRadialGradient(256, 220, 20, 256, 230, 280);
+  halo.addColorStop(0, "rgba(255,255,255,0.2)");
+  halo.addColorStop(1, "rgba(255,255,255,0)");
+  c.fillStyle = halo;
+  c.fillRect(0, 0, 512, 540);
+  c.strokeStyle = "rgba(255,255,255,0.07)";
+  c.lineWidth = 2;
+  for (let r = 88; r <= 230; r += 46) {
+    c.beginPath();
+    c.arc(446, 64, r, 0, Math.PI * 2);
+    c.stroke();
+  }
+
+  if (p.hairstyle === "bun") {
+    c.fillStyle = p.hair;
+    c.beginPath();
+    c.arc(256, 108, 30, 0, Math.PI * 2);
+    c.fill();
+  }
+  if (p.hairstyle === "long") {
+    c.fillStyle = p.hair;
+    c.beginPath();
+    c.moveTo(184, 210);
+    c.bezierCurveTo(162, 306, 164, 414, 182, 470);
+    c.lineTo(330, 470);
+    c.bezierCurveTo(348, 414, 350, 306, 328, 210);
+    c.closePath();
+    c.fill();
+  }
+
+  c.fillStyle = p.shirt;
+  c.beginPath();
+  c.moveTo(188, 350);
+  c.lineTo(324, 350);
+  c.lineTo(344, 540);
+  c.lineTo(168, 540);
+  c.closePath();
+  c.fill();
+
+  const neck = c.createLinearGradient(0, 292, 0, 382);
+  neck.addColorStop(0, p.skin);
+  neck.addColorStop(1, "rgba(0,0,0,0.18)");
+  c.fillStyle = p.skin;
+  c.fillRect(226, 292, 60, 76);
+  c.fillStyle = neck;
+  c.fillRect(226, 292, 60, 76);
+
+  c.fillStyle = p.coat;
+  c.beginPath();
+  c.moveTo(46, 540);
+  c.bezierCurveTo(54, 432, 112, 372, 202, 346);
+  c.lineTo(238, 372);
+  c.lineTo(256, 454);
+  c.lineTo(238, 540);
+  c.closePath();
+  c.fill();
+  c.beginPath();
+  c.moveTo(466, 540);
+  c.bezierCurveTo(458, 432, 400, 372, 310, 346);
+  c.lineTo(274, 372);
+  c.lineTo(256, 454);
+  c.lineTo(274, 540);
+  c.closePath();
+  c.fill();
+  c.strokeStyle = "rgba(0,0,0,0.22)";
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(238, 372);
+  c.lineTo(256, 454);
+  c.lineTo(274, 372);
+  c.stroke();
+  c.strokeStyle = "rgba(255,255,255,0.08)";
+  c.beginPath();
+  c.moveTo(150, 420);
+  c.quadraticCurveTo(176, 470, 184, 540);
+  c.moveTo(362, 420);
+  c.quadraticCurveTo(336, 470, 328, 540);
+  c.stroke();
+
+  c.fillStyle = p.skin;
+  c.beginPath();
+  c.ellipse(188, 238, 12, 20, 0, 0, Math.PI * 2);
+  c.ellipse(324, 238, 12, 20, 0, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = p.skin;
+  c.beginPath();
+  c.ellipse(256, 232, 68, 84, 0, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "rgba(120,70,50,0.1)";
+  c.beginPath();
+  c.ellipse(256, 292, 42, 18, 0, 0, Math.PI * 2);
+  c.fill();
+
+  const hair = (): void => {
+    c.fillStyle = p.hair;
+    if (p.hairstyle === "crop" || p.hairstyle === "hat") {
+      c.beginPath();
+      c.moveTo(188, 222);
+      c.bezierCurveTo(184, 168, 212, 134, 256, 132);
+      c.bezierCurveTo(302, 130, 330, 164, 324, 218);
+      c.bezierCurveTo(312, 186, 288, 170, 256, 170);
+      c.bezierCurveTo(222, 170, 200, 184, 188, 222);
+      c.closePath();
+    } else if (p.hairstyle === "side") {
+      c.beginPath();
+      c.moveTo(184, 230);
+      c.bezierCurveTo(176, 162, 212, 120, 272, 122);
+      c.bezierCurveTo(318, 124, 342, 164, 330, 226);
+      c.bezierCurveTo(322, 190, 306, 178, 282, 162);
+      c.bezierCurveTo(252, 182, 218, 190, 184, 230);
+      c.closePath();
+    } else {
+      c.beginPath();
+      c.moveTo(182, 236);
+      c.bezierCurveTo(174, 166, 204, 122, 256, 122);
+      c.bezierCurveTo(310, 120, 340, 164, 330, 236);
+      c.bezierCurveTo(322, 194, 300, 170, 256, 168);
+      c.bezierCurveTo(212, 168, 192, 192, 182, 236);
+      c.closePath();
+    }
+    c.fill();
+  };
+  hair();
+
+  if (p.hairstyle === "hat") {
+    c.fillStyle = "#d8b264";
+    c.beginPath();
+    c.ellipse(256, 174, 126, 26, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "#e7c77d";
+    c.beginPath();
+    c.moveTo(194, 172);
+    c.bezierCurveTo(194, 122, 214, 102, 256, 102);
+    c.bezierCurveTo(298, 102, 318, 122, 318, 172);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = "rgba(110,80,35,0.3)";
+    c.lineWidth = 2;
+    for (const y of [124, 140, 156]) {
+      c.beginPath();
+      c.moveTo(200 + (y - 124) * 0.5, y);
+      c.quadraticCurveTo(256, y + 9, 312 - (y - 124) * 0.5, y);
+      c.stroke();
+    }
+    c.fillStyle = "#8e6744";
+    c.beginPath();
+    c.ellipse(256, 168, 62, 9, 0, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  c.strokeStyle = p.hair;
+  c.lineWidth = 4;
+  c.lineCap = "round";
+  c.beginPath();
+  c.moveTo(210, 214);
+  c.quadraticCurveTo(226, 205, 243, 212);
+  c.moveTo(302, 214);
+  c.quadraticCurveTo(286, 205, 269, 212);
+  c.stroke();
+  for (const ex of [226, 286]) {
+    c.fillStyle = "#f7f1e8";
+    c.beginPath();
+    c.ellipse(ex, 238, 14, 8.5, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "#2b2421";
+    c.beginPath();
+    c.arc(ex + (ex < 256 ? 2 : -2), 238, 6, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "rgba(255,255,255,0.85)";
+    c.beginPath();
+    c.arc(ex + (ex < 256 ? 0 : -4), 236, 2, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.strokeStyle = "rgba(140,88,68,0.55)";
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(256, 244);
+  c.quadraticCurveTo(249, 262, 260, 264);
+  c.stroke();
+  c.strokeStyle = "#a86052";
+  c.lineWidth = 4;
+  c.beginPath();
+  c.moveTo(234, 282);
+  c.quadraticCurveTo(256, 298, 278, 282);
+  c.stroke();
+  c.fillStyle = "rgba(214,120,100,0.18)";
+  c.beginPath();
+  c.ellipse(202, 266, 22, 12, 0, 0, Math.PI * 2);
+  c.ellipse(310, 266, 22, 12, 0, 0, Math.PI * 2);
+  c.fill();
+
+  if (p.glasses) {
+    c.strokeStyle = p.hairstyle === "short" ? "#c9a45c" : "#3c4042";
+    c.lineWidth = 4;
+    for (const ex of [226, 286]) {
+      c.beginPath();
+      c.arc(ex, 238, 23, 0, Math.PI * 2);
+      c.fillStyle = "rgba(255,255,255,0.06)";
+      c.fill();
+      c.stroke();
+    }
+    c.beginPath();
+    c.moveTo(249, 236);
+    c.lineTo(263, 236);
+    c.moveTo(203, 234);
+    c.lineTo(188, 232);
+    c.moveTo(309, 234);
+    c.lineTo(324, 232);
+    c.stroke();
+  }
+
+  c.fillStyle = "rgba(240,201,106,0.92)";
+  c.beginPath();
+  c.arc(342, 440, 17, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = "#6b4e22";
+  drawStar(c, 342, 440, 9, 4, "#6b4e22");
+
+  const band = c.createLinearGradient(0, 520, 0, 720);
+  band.addColorStop(0, "rgba(7,15,19,0)");
+  band.addColorStop(0.2, "rgba(7,15,19,0.9)");
+  band.addColorStop(1, "#071014");
+  c.fillStyle = band;
+  c.fillRect(0, 520, 512, 200);
+  c.fillStyle = p.accent;
+  c.fillRect(40, 556, 44, 4);
+  c.font = `600 20px ${sans}`;
+  c.textAlign = "left";
+  c.fillStyle = p.accent;
+  c.fillText("感动中国人物", 96, 565);
+  c.font = `700 48px ${sans}`;
+  c.fillStyle = "#f7f4ec";
+  c.fillText(p.name, 40, 636);
+  c.font = `500 22px ${sans}`;
+  c.fillStyle = "#c9d9d8";
+  c.fillText(p.line, 40, 682);
+  c.strokeStyle = "rgba(240,201,106,0.72)";
+  c.lineWidth = 2;
+  c.strokeRect(432, 600, 42, 60);
+  c.font = `600 18px ${sans}`;
+  c.textAlign = "center";
+  c.fillStyle = "rgba(240,201,106,0.92)";
+  c.fillText("榜", 453, 626);
+  c.fillText("样", 453, 650);
+  c.textAlign = "left";
+
+  c.strokeStyle = "rgba(245,243,235,0.22)";
+  c.lineWidth = 2;
+  c.strokeRect(10, 10, 492, 700);
+
+  const tex = new T.CanvasTexture(cv);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+type SpacePosterKind = "station" | "moon" | "mars";
+
+interface SpacePosterSpec {
+  kind: SpacePosterKind;
+  title: string;
+  subtitle: string;
+  tag: string;
+  sky: [string, string];
+  accent: string;
+}
+
+const SPACE_POSTERS: SpacePosterSpec[] = [
+  {
+    kind: "station",
+    title: "天宫空间站",
+    subtitle: "长期驻留 · 在轨科学实验",
+    tag: "载人航天",
+    sky: ["#123f45", "#07161b"],
+    accent: "#5eead4",
+  },
+  {
+    kind: "moon",
+    title: "嫦娥探月",
+    subtitle: "月面采样 · 深空回传",
+    tag: "月球探测",
+    sky: ["#1b3048", "#0a121c"],
+    accent: "#9ecfe8",
+  },
+  {
+    kind: "mars",
+    title: "天问一号",
+    subtitle: "绕、落、巡一次完成",
+    tag: "火星探测",
+    sky: ["#45291f", "#160f0f"],
+    accent: "#f0a36a",
+  },
+];
+
+function createSpacePosterTexture(p: SpacePosterSpec): T.CanvasTexture {
+  const cv = document.createElement("canvas");
+  cv.width = 720;
+  cv.height = 800;
+  const c = cv.getContext("2d")!;
+  const sans = '"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+  const cream = "#f5f3eb";
+
+  const bg = c.createLinearGradient(0, 0, 0, 800);
+  bg.addColorStop(0, p.sky[0]);
+  bg.addColorStop(1, p.sky[1]);
+  c.fillStyle = bg;
+  c.fillRect(0, 0, 720, 800);
+  const halo = c.createRadialGradient(360, 420, 30, 360, 430, 360);
+  halo.addColorStop(0, "rgba(255,255,255,0.16)");
+  halo.addColorStop(1, "rgba(255,255,255,0)");
+  c.fillStyle = halo;
+  c.fillRect(0, 0, 720, 700);
+  for (let i = 0; i < 70; i++) {
+    const x = (i * 197 + 53) % 720;
+    const y = (i * 113 + 31) % 560 + 20;
+    const r = 0.7 + (i % 4) * 0.45;
+    c.fillStyle = `rgba(245,243,235,${0.18 + (i % 5) * 0.09})`;
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.strokeStyle = "rgba(255,255,255,0.07)";
+  c.lineWidth = 2;
+  for (let r = 120; r <= 340; r += 70) {
+    c.beginPath();
+    c.arc(650, 70, r, 0, Math.PI * 2);
+    c.stroke();
+  }
+
+  c.fillStyle = p.accent;
+  c.fillRect(52, 64, 36, 4);
+  c.font = `600 19px ${sans}`;
+  c.fillText(`${p.tag} · 航天探索`, 100, 73);
+  c.font = `700 56px ${sans}`;
+  c.fillStyle = cream;
+  c.fillText(p.title, 50, 146);
+  c.font = `500 23px ${sans}`;
+  c.fillStyle = "rgba(224,240,238,0.82)";
+  c.fillText(p.subtitle, 52, 188);
+
+  const wing = (
+    cx: number,
+    cy: number,
+    w: number,
+    h: number,
+    rot: number,
+    dark: string,
+  ): void => {
+    c.save();
+    c.translate(cx, cy);
+    c.rotate(rot);
+    c.fillStyle = dark;
+    c.fillRect(-w / 2, -h / 2, w, h);
+    c.strokeStyle = "rgba(94,234,212,0.6)";
+    c.lineWidth = 2;
+    for (let i = 1; i < 4; i++) {
+      c.beginPath();
+      c.moveTo(-w / 2 + (w * i) / 4, -h / 2);
+      c.lineTo(-w / 2 + (w * i) / 4, h / 2);
+      c.stroke();
+    }
+    for (let j = 1; j < 6; j++) {
+      c.beginPath();
+      c.moveTo(-w / 2, -h / 2 + (h * j) / 6);
+      c.lineTo(w / 2, -h / 2 + (h * j) / 6);
+      c.stroke();
+    }
+    c.strokeStyle = p.accent;
+    c.lineWidth = 3;
+    c.strokeRect(-w / 2, -h / 2, w, h);
+    c.restore();
+  };
+
+  if (p.kind === "station") {
+    c.save();
+    c.strokeStyle = "rgba(94,234,212,0.32)";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(360, 435, 305, 92, -0.22, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+    const earth = c.createLinearGradient(0, 585, 0, 760);
+    earth.addColorStop(0, "#1d6d74");
+    earth.addColorStop(1, "#0b222a");
+    c.fillStyle = earth;
+    c.beginPath();
+    c.arc(360, 810, 280, Math.PI, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = "rgba(94,234,212,0.42)";
+    c.lineWidth = 2;
+    for (const rx of [120, 220]) {
+      c.beginPath();
+      c.ellipse(360, 610, rx, rx * 0.24, 0, Math.PI, Math.PI * 2);
+      c.stroke();
+    }
+    wing(194, 315, 86, 118, -0.2, "#14565a");
+    wing(526, 315, 86, 118, 0.2, "#14565a");
+    wing(194, 508, 86, 104, 0.16, "#14565a");
+    wing(526, 508, 86, 104, -0.16, "#14565a");
+    c.fillStyle = cream;
+    c.beginPath();
+    c.roundRect(196, 406, 166, 52, 18);
+    c.roundRect(358, 406, 166, 52, 18);
+    c.fill();
+    c.strokeStyle = p.accent;
+    c.lineWidth = 4;
+    c.stroke();
+    c.fillStyle = "#2dd4bf";
+    for (const x of [226, 246, 292, 318, 396, 422, 468, 494]) {
+      c.fillRect(x, 409, 5, 46);
+    }
+    c.fillStyle = cream;
+    c.beginPath();
+    c.arc(360, 432, 54, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = p.accent;
+    c.lineWidth = 4;
+    c.stroke();
+    c.fillStyle = "#26454a";
+    c.beginPath();
+    c.arc(360, 432, 26, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.roundRect(342, 484, 36, 74, 14);
+    c.fillStyle = cream;
+    c.fill();
+    c.strokeStyle = p.accent;
+    c.lineWidth = 3;
+    c.stroke();
+    c.fillStyle = "#f0c96a";
+    c.fillRect(336, 550, 48, 10);
+    c.beginPath();
+    c.moveTo(348, 580);
+    c.lineTo(372, 580);
+    c.lineTo(378, 612);
+    c.lineTo(342, 612);
+    c.closePath();
+    c.fillStyle = "#d4d9d6";
+    c.fill();
+  } else if (p.kind === "moon") {
+    c.save();
+    c.strokeStyle = "rgba(158,207,232,0.36)";
+    c.lineWidth = 2;
+    c.setLineDash([8, 8]);
+    c.beginPath();
+    c.ellipse(360, 425, 300, 96, -0.28, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+    const moonGrad = c.createRadialGradient(322, 374, 24, 360, 430, 172);
+    moonGrad.addColorStop(0, "#f3f6f4");
+    moonGrad.addColorStop(1, "#8c9da6");
+    c.fillStyle = moonGrad;
+    c.beginPath();
+    c.arc(360, 430, 158, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "rgba(70,92,104,0.24)";
+    for (const [cx, cy, r] of [
+      [306, 376, 30],
+      [404, 350, 18],
+      [436, 442, 34],
+      [354, 472, 22],
+      [286, 462, 14],
+      [390, 524, 12],
+    ] as const) {
+      c.beginPath();
+      c.arc(cx, cy, r, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.strokeStyle = p.accent;
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(96, 304);
+    c.quadraticCurveTo(280, 180, 360, 612);
+    c.stroke();
+    c.fillStyle = cream;
+    c.beginPath();
+    c.roundRect(322, 604, 76, 52, 8);
+    c.fill();
+    c.fillStyle = "#f0c96a";
+    c.fillRect(334, 614, 52, 14);
+    c.strokeStyle = cream;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(330, 654);
+    c.lineTo(300, 680);
+    c.moveTo(390, 654);
+    c.lineTo(420, 680);
+    c.moveTo(360, 656);
+    c.lineTo(360, 690);
+    c.stroke();
+    c.beginPath();
+    c.ellipse(300, 684, 22, 7, -0.2, 0, Math.PI * 2);
+    c.ellipse(420, 684, 22, 7, 0.2, 0, Math.PI * 2);
+    c.ellipse(360, 694, 18, 6, 0, 0, Math.PI * 2);
+    c.fillStyle = "#d9e3e4";
+    c.fill();
+    c.strokeStyle = p.accent;
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(370, 604);
+    c.lineTo(380, 576);
+    c.stroke();
+    c.beginPath();
+    c.arc(382, 570, 8, 0, Math.PI * 2);
+    c.fillStyle = "#f0c96a";
+    c.fill();
+  } else {
+    c.save();
+    c.strokeStyle = "rgba(240,163,106,0.38)";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(360, 420, 300, 88, 0.2, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+    const marsGrad = c.createRadialGradient(318, 368, 24, 360, 420, 152);
+    marsGrad.addColorStop(0, "#f2b07c");
+    marsGrad.addColorStop(0.62, "#c35f3a");
+    marsGrad.addColorStop(1, "#6d2a1e");
+    c.fillStyle = marsGrad;
+    c.beginPath();
+    c.arc(360, 420, 144, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = "rgba(80,32,22,0.34)";
+    c.lineWidth = 8;
+    for (const [yy, ww] of [
+      [374, 120],
+      [430, 180],
+      [486, 96],
+    ] as const) {
+      c.beginPath();
+      c.ellipse(360, yy, ww, 12, -0.12, 0, Math.PI);
+      c.stroke();
+    }
+    c.fillStyle = "rgba(255,240,220,0.28)";
+    c.beginPath();
+    c.ellipse(320, 368, 54, 24, -0.5, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = "rgba(245,243,235,0.75)";
+    c.beginPath();
+    c.arc(584, 300, 6, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = p.accent;
+    c.lineWidth = 3;
+    c.setLineDash([7, 8]);
+    c.beginPath();
+    c.moveTo(66, 338);
+    c.quadraticCurveTo(210, 250, 324, 630);
+    c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = "#d7ddda";
+    c.beginPath();
+    c.roundRect(292, 612, 136, 38, 8);
+    c.fill();
+    c.fillStyle = "#2dd4bf";
+    c.beginPath();
+    c.moveTo(302, 608);
+    c.lineTo(402, 598);
+    c.lineTo(408, 612);
+    c.lineTo(306, 622);
+    c.closePath();
+    c.fill();
+    c.fillStyle = "#1f2a2f";
+    for (const x of [306, 340, 382, 418]) {
+      c.beginPath();
+      c.arc(x, 654, 15, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.strokeStyle = cream;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(360, 608);
+    c.lineTo(360, 570);
+    c.stroke();
+    c.fillStyle = cream;
+    c.beginPath();
+    c.roundRect(346, 552, 32, 20, 5);
+    c.fill();
+    c.fillStyle = "#1f2a2f";
+    c.beginPath();
+    c.arc(362, 562, 6, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  c.strokeStyle = "rgba(245,243,235,0.24)";
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(52, 690);
+  c.lineTo(668, 690);
+  c.stroke();
+  c.font = `600 22px ${sans}`;
+  c.fillStyle = cream;
+  c.fillText(p.subtitle, 52, 730);
+  c.font = `500 17px ${sans}`;
+  c.fillStyle = "rgba(210,228,226,0.72)";
+  const footers: Record<SpacePosterKind, string> = {
+    station: "中国空间站 · 国家太空实验室",
+    moon: "嫦娥探月工程 · 月球样品研究",
+    mars: "天问一号 · 祝融号火星车",
+  };
+  c.fillText(footers[p.kind], 52, 762);
+  drawStar(c, 652, 738, 14, 6, p.accent);
+  c.strokeStyle = "rgba(245,243,235,0.2)";
+  c.lineWidth = 2;
+  c.strokeRect(12, 12, 696, 776);
+
+  const tex = new T.CanvasTexture(cv);
+  tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 export function buildTheaterArchitecture(scene: T.Scene): (sec: number) => void {
   const root = new T.Group();
   root.name = "theater-architecture";
@@ -2012,13 +2731,6 @@ export function buildTheaterArchitecture(scene: T.Scene): (sec: number) => void 
   const benchWhite = standard(0xcfd8d8, 0.45, 0.12, 0.46);
   const metalDark = standard(0x1f282d, 0.38, 0.72, 0.56);
   const metalSilver = standard(0x8a9aa0, 0.28, 0.84, 0.62);
-  const glassFrost = new T.MeshStandardMaterial({
-    color: 0xaed0d8,
-    roughness: 0.25,
-    metalness: 0.1,
-    transparent: true,
-    opacity: 0.22,
-  });
   const warmLightMat = glowMaterial(0xfff1d6, 1.15, 0.28, 0.15);
   const screenBackGlow = glowMaterial(0x5cd6d1, 0.45, 0.4, 0.2);
 
@@ -2040,6 +2752,250 @@ export function buildTheaterArchitecture(scene: T.Scene): (sec: number) => void 
     mesh.receiveShadow = receiveShadow;
     root.add(mesh);
     return mesh;
+  };
+
+  const unitSphere = new T.SphereGeometry(0.5, 10, 8);
+  const unitCone = new T.ConeGeometry(0.5, 1, 12);
+  const leafGeo = new T.SphereGeometry(0.5, 8, 6);
+  const toyTeal = standard(0x2dd4bf, 0.34, 0.32, 0.5);
+  const toyCream = standard(0xe9e2cf, 0.55, 0.08, 0.35);
+  const toyInk = standard(0x1d2a2f, 0.42, 0.4, 0.42);
+  const toyGold = standard(0xd6a653, 0.32, 0.75, 0.55);
+  const toyCoral = standard(0xd97757, 0.48, 0.12, 0.3);
+  const toySky = standard(0x5fa8c7, 0.38, 0.2, 0.38);
+  const pageMat = standard(0xf1ebd9, 0.82, 0.02, 0.2);
+  const planterMat = standard(0xc9bc9f, 0.58, 0.06, 0.28);
+  const soilMat = standard(0x2b2118, 0.9, 0.0, 0.1);
+  const leafMat = standard(0x1f7a5c, 0.7, 0.04, 0.2);
+  const leafLight = standard(0x35a67f, 0.62, 0.04, 0.22);
+
+  const putPart = (
+    geometry: T.BufferGeometry,
+    material: T.Material,
+    x: number,
+    y: number,
+    z: number,
+    sx = 1,
+    sy = 1,
+    sz = 1,
+    rx = 0,
+    ry = 0,
+    rz = 0,
+  ) => {
+    const mesh = new T.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    mesh.scale.set(sx, sy, sz);
+    mesh.rotation.set(rx, ry, rz);
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    root.add(mesh);
+    return mesh;
+  };
+
+  const toyRocket = (x: number, y: number, z: number, s = 1) => {
+    putPart(unitCyl, toyInk, x, y + 0.03 * s, z, 0.2 * s, 0.06 * s, 0.2 * s);
+    putPart(unitCyl, toyCream, x, y + 0.28 * s, z, 0.2 * s, 0.42 * s, 0.2 * s);
+    putPart(unitCyl, toyTeal, x, y + 0.5 * s, z, 0.24 * s, 0.05 * s, 0.24 * s);
+    putPart(unitCone, toyCoral, x, y + 0.69 * s, z, 0.24 * s, 0.3 * s, 0.24 * s);
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 + 0.35;
+      putPart(
+        unitBox,
+        toyTeal,
+        x + Math.cos(a) * 0.14 * s,
+        y + 0.17 * s,
+        z + Math.sin(a) * 0.14 * s,
+        0.045 * s,
+        0.26 * s,
+        0.16 * s,
+        0,
+        -a + Math.PI / 2,
+        0,
+      );
+    }
+    putPart(
+      unitCyl,
+      toySky,
+      x - 0.105 * s,
+      y + 0.36 * s,
+      z,
+      0.055 * s,
+      0.02 * s,
+      0.055 * s,
+      0,
+      0,
+      Math.PI / 2,
+    );
+  };
+
+  const toyRobot = (x: number, y: number, z: number, s = 1) => {
+    putPart(unitBox, toyInk, x, y + 0.035 * s, z, 0.3 * s, 0.07 * s, 0.24 * s);
+    for (const dz of [-0.075, 0.075])
+      putPart(unitBox, toyInk, x, y + 0.11 * s, z + dz * s, 0.09 * s, 0.12 * s, 0.07 * s);
+    putPart(unitBox, toyCream, x, y + 0.28 * s, z, 0.25 * s, 0.24 * s, 0.2 * s);
+    putPart(
+      unitBox,
+      toyTeal,
+      x - 0.128 * s,
+      y + 0.28 * s,
+      z,
+      0.016 * s,
+      0.12 * s,
+      0.1 * s,
+    );
+    putPart(unitBox, toyInk, x, y + 0.48 * s, z, 0.24 * s, 0.17 * s, 0.2 * s);
+    for (const dz of [-0.05, 0.05])
+      putPart(
+        unitBox,
+        toySky,
+        x - 0.124 * s,
+        y + 0.49 * s,
+        z + dz * s,
+        0.014 * s,
+        0.05 * s,
+        0.045 * s,
+      );
+    putPart(unitCyl, metalSilver, x, y + 0.61 * s, z, 0.025 * s, 0.12 * s, 0.025 * s);
+    putPart(unitSphere, toyCoral, x, y + 0.68 * s, z, 0.06 * s, 0.06 * s, 0.06 * s);
+    for (const sign of [-1, 1]) {
+      putPart(unitBox, toyCream, x, y + 0.3 * s, z + sign * 0.14 * s, 0.08 * s, 0.18 * s, 0.08 * s);
+      putPart(unitBox, toyTeal, x, y + 0.19 * s, z + sign * 0.14 * s, 0.09 * s, 0.09 * s, 0.09 * s);
+    }
+  };
+
+  const toyRover = (x: number, y: number, z: number, s = 1) => {
+    putPart(unitBox, toyTeal, x, y + 0.16 * s, z, 0.24 * s, 0.1 * s, 0.38 * s);
+    putPart(unitBox, toyCream, x, y + 0.27 * s, z, 0.2 * s, 0.12 * s, 0.18 * s);
+    putPart(unitBox, toySky, x - 0.102 * s, y + 0.28 * s, z, 0.012 * s, 0.06 * s, 0.11 * s);
+    putPart(unitBox, toyGold, x, y + 0.15 * s, z - 0.19 * s, 0.2 * s, 0.05 * s, 0.03 * s);
+    for (const dx of [-1, 1])
+      for (const dz of [-1, 1]) {
+        putPart(
+          unitCyl,
+          toyInk,
+          x + dx * 0.14 * s,
+          y + 0.08 * s,
+          z + dz * 0.12 * s,
+          0.14 * s,
+          0.06 * s,
+          0.14 * s,
+          0,
+          0,
+          Math.PI / 2,
+        );
+        putPart(
+          unitCyl,
+          toyGold,
+          x + dx * 0.172 * s,
+          y + 0.08 * s,
+          z + dz * 0.12 * s,
+          0.06 * s,
+          0.02 * s,
+          0.06 * s,
+          0,
+          0,
+          Math.PI / 2,
+        );
+      }
+    putPart(unitCyl, metalSilver, x, y + 0.38 * s, z + 0.05 * s, 0.018 * s, 0.16 * s, 0.018 * s);
+    putPart(unitSphere, toyCoral, x, y + 0.47 * s, z + 0.05 * s, 0.05 * s, 0.05 * s, 0.05 * s);
+  };
+
+  const toyBooks = (x: number, y: number, z: number, s = 1) => {
+    const covers = [toyCoral, toyTeal, toySky, toyGold];
+    let yy = y;
+    for (let i = 0; i < 4; i++) {
+      const h = (0.07 + (i % 2) * 0.02) * s;
+      const ry = i === 2 ? 0.14 : -0.06;
+      putPart(unitBox, pageMat, x, yy + h / 2, z, 0.2 * s, h * 0.74, 0.28 * s, 0, ry, 0);
+      putPart(unitBox, covers[i], x, yy + h * 0.065, z, 0.26 * s, h * 0.13, 0.34 * s, 0, ry, 0);
+      putPart(unitBox, covers[i], x, yy + h * 0.935, z, 0.26 * s, h * 0.13, 0.34 * s, 0, ry, 0);
+      putPart(
+        unitBox,
+        covers[i],
+        x - 0.115 * s * Math.cos(ry),
+        yy + h / 2,
+        z + 0.115 * s * Math.sin(ry),
+        0.035 * s,
+        h,
+        0.34 * s,
+        0,
+        ry,
+        0,
+      );
+      yy += h;
+    }
+    putPart(unitCyl, planterMat, x, yy + 0.05 * s, z, 0.14 * s, 0.1 * s, 0.14 * s);
+    putPart(unitCyl, soilMat, x, yy + 0.105 * s, z, 0.115 * s, 0.02 * s, 0.115 * s);
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      putPart(
+        leafGeo,
+        k % 2 ? leafLight : leafMat,
+        x + Math.cos(a) * 0.06 * s,
+        yy + 0.14 * s,
+        z + Math.sin(a) * 0.06 * s,
+        0.07 * s,
+        0.16 * s,
+        0.06 * s,
+        0.35 * Math.sin(a),
+        a,
+        0.35 * Math.cos(a),
+      );
+    }
+  };
+
+  const toyGyro = (x: number, y: number, z: number, s = 1) => {
+    putPart(unitCyl, toyInk, x, y + 0.03 * s, z, 0.28 * s, 0.06 * s, 0.28 * s);
+    putPart(unitCyl, toyGold, x, y + 0.16 * s, z, 0.055 * s, 0.26 * s, 0.055 * s);
+    const ringGeo = new T.TorusGeometry(0.14 * s, 0.017 * s, 8, 24);
+    putPart(ringGeo, toyTeal, x, y + 0.3 * s, z, 1, 1, 1, 0.9, 0, 0.25);
+    putPart(ringGeo, toySky, x, y + 0.3 * s, z, 1, 1, 1, 0.3, 0.8, -0.35);
+    putPart(unitSphere, toyGold, x, y + 0.3 * s, z, 0.12 * s, 0.12 * s, 0.12 * s);
+    putPart(unitCyl, toyCoral, x, y + 0.47 * s, z, 0.04 * s, 0.14 * s, 0.04 * s);
+    putPart(unitCyl, toyCream, x, y + 0.56 * s, z, 0.1 * s, 0.045 * s, 0.1 * s);
+  };
+
+  const toyGlobe = (x: number, y: number, z: number, s = 1) => {
+    putPart(unitCyl, woodDark, x, y + 0.045 * s, z, 0.24 * s, 0.09 * s, 0.24 * s);
+    putPart(unitCyl, toyGold, x, y + 0.14 * s, z, 0.032 * s, 0.16 * s, 0.032 * s);
+    putPart(unitSphere, toySky, x, y + 0.34 * s, z, 0.26 * s, 0.26 * s, 0.26 * s);
+    putPart(unitSphere, toyTeal, x - 0.035 * s, y + 0.37 * s, z - 0.02 * s, 0.12 * s, 0.16 * s, 0.22 * s, 0, 0, 0.4);
+    const ringGeo = new T.TorusGeometry(0.15 * s, 0.012 * s, 6, 28);
+    putPart(ringGeo, toyGold, x, y + 0.34 * s, z, 1, 1, 1, 0.35, 0, 0.45);
+  };
+
+  const toyTrophy = (x: number, y: number, z: number, s = 1) => {
+    putPart(unitBox, toyInk, x, y + 0.035 * s, z, 0.26 * s, 0.07 * s, 0.26 * s);
+    putPart(unitCyl, toyGold, x, y + 0.14 * s, z, 0.07 * s, 0.16 * s, 0.07 * s);
+    const cup = new T.CylinderGeometry(0.16 * s, 0.085 * s, 0.24 * s, 12);
+    putPart(cup, toyGold, x, y + 0.35 * s, z, 1, 1, 1);
+    const handleGeo = new T.TorusGeometry(0.065 * s, 0.015 * s, 6, 14);
+    putPart(handleGeo, toyGold, x, y + 0.35 * s, z - 0.155 * s, 1, 1, 1, 0, Math.PI / 2, 0);
+    putPart(handleGeo, toyGold, x, y + 0.35 * s, z + 0.155 * s, 1, 1, 1, 0, Math.PI / 2, 0);
+    putPart(new T.OctahedronGeometry(0.055 * s), toyCoral, x, y + 0.52 * s, z, 1, 1.2, 1);
+  };
+
+  const toyPlant = (x: number, y: number, z: number, s = 1) => {
+    putPart(unitCyl, planterMat, x, y + 0.11 * s, z, 0.22 * s, 0.22 * s, 0.22 * s);
+    putPart(unitCyl, soilMat, x, y + 0.23 * s, z, 0.19 * s, 0.03 * s, 0.19 * s);
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * Math.PI * 2 + 0.3;
+      const tilt = 0.45 + (k % 3) * 0.16;
+      putPart(
+        leafGeo,
+        k % 2 ? leafLight : leafMat,
+        x + Math.cos(a) * 0.1 * s,
+        y + (0.36 + (k % 2) * 0.06) * s,
+        z + Math.sin(a) * 0.1 * s,
+        0.095 * s,
+        0.34 * s,
+        0.06 * s,
+        Math.cos(a) * tilt,
+        a,
+        Math.sin(a) * tilt,
+      );
+    }
   };
 
   // 1. Spacious classroom floor & subtle lab tile grid (56m x 48m) + restrained central slate reflection sheen
@@ -2176,39 +3132,100 @@ export function buildTheaterArchitecture(scene: T.Scene): (sec: number) => void 
   putBox(wallSlate, 0.4, 9.6, 38, -22.4, 4.8, -2, false, true);
   putBox(wallSlate, 0.4, 9.6, 38, 22.4, 4.8, -2, false, true);
 
-  // Left architectural daylight window bays
-  const windowGlow = glowMaterial(0xbde0e8, 0.34, 0.4, 0.1);
-  for (const z of [-9.5, -3.5, 2.5]) {
-    putBox(metalDark, 0.18, 4.6, 4.2, -22.12, 4.5, z, false, false);
-    putBox(windowGlow, 0.06, 4.2, 3.8, -22.02, 4.5, z, false, false);
-    putBox(glassFrost, 0.04, 4.2, 3.8, -21.96, 4.5, z, false, false);
+  // Left wall space-exploration poster gallery in the old window bays
+  const posterFrames = SPACE_POSTERS.map((spec, i) => ({
+    spec,
+    z: [-9.5, -3.5, 2.5][i],
+  }));
+  for (const f of posterFrames) {
+    putBox(metalDark, 0.14, 4.52, 4.12, -22.09, 4.5, f.z, false, false);
+    putBox(woodWarm, 0.05, 4.24, 0.07, -22.02, 4.5, f.z - 1.96, false, false);
+    putBox(woodWarm, 0.05, 4.24, 0.07, -22.02, 4.5, f.z + 1.96, false, false);
   }
-  // Right wall warm wood shelving strips + lab specimens & geometric models
+  // Right wall warm wood shelving strips with curated miniature toys and books
   for (const y of [2.4, 3.8, 5.2]) {
     putBox(woodWarm, 0.46, 0.08, 22, 21.95, y, -3.5, false, true);
   }
-  const shelfSpecimens = [0x2dd4bf, 0xf59e0b, 0x38bdf8, 0xa78bfa, 0x34d399];
-  for (let i = 0; i < 8; i++) {
-    const sz = -11.5 + i * 2.2;
-    const mat = standard(shelfSpecimens[i % shelfSpecimens.length], 0.35, 0.25, 0.3);
-    const jar = new T.Mesh(unitCyl, mat);
-    jar.position.set(21.92, 2.66 + (i % 2) * 0.05, sz);
-    jar.scale.set(0.22, 0.42 + (i % 2) * 0.1, 0.22);
-    root.add(jar);
-    putBox(metalSilver, 0.26, 0.26, 0.26, 21.92, 3.98, sz + 0.5, false, true);
+  const shelfX = 21.92;
+  toyRover(shelfX, 2.44, -12.0, 1.1);
+  toyRobot(shelfX, 2.44, -8.8, 1.02);
+  toyRocket(shelfX, 2.44, -5.4, 1.0);
+  toyGlobe(shelfX, 2.44, -1.8, 1.12);
+  toyPlant(shelfX, 2.44, 2.0, 1.1);
+  toyTrophy(shelfX, 2.44, 5.0, 1.1);
+  toyBooks(shelfX, 3.84, -11.2, 1.15);
+  toyGyro(shelfX, 3.84, -7.6, 1.05);
+  toyRover(shelfX, 3.84, -4.0, 1.0);
+  toyRobot(shelfX, 3.84, -0.4, 1.0);
+  toyBooks(shelfX, 3.84, 3.2, 1.1);
+  toyPlant(shelfX, 3.84, 6.0, 1.0);
+  toyBooks(shelfX, 5.24, -12.8, 0.85);
+  toyGyro(shelfX, 5.24, -2.2, 0.9);
+  toyPlant(shelfX, 5.24, 1.3, 0.95);
+  toyBooks(shelfX, 5.24, 4.7, 0.9);
+
+  // Corner greenery in tapered ceramic planters with layered broad leaves
+  for (const px of [-18.8, 18.8]) {
+    const pot = new T.CylinderGeometry(0.52, 0.38, 0.78, 10);
+    putPart(pot, planterMat, px, 0.45, -13.4);
+    const rim = new T.TorusGeometry(0.5, 0.045, 8, 20);
+    putPart(rim, planterMat, px, 0.84, -13.4, 1, 1, 1, Math.PI / 2);
+    putPart(unitCyl, soilMat, px, 0.83, -13.4, 0.92, 0.04, 0.92);
+    for (let k = 0; k < 11; k++) {
+      const a = k * 2.39996;
+      const r = 0.14 + (k % 3) * 0.09;
+      const h = 0.95 + (k % 4) * 0.13;
+      const tilt = 0.5 + (k % 3) * 0.12;
+      putPart(
+        unitCyl,
+        leafMat,
+        px + Math.cos(a) * r * 0.5,
+        h - 0.12,
+        -13.4 + Math.sin(a) * r * 0.5,
+        0.028,
+        0.55 + (k % 3) * 0.08,
+        0.028,
+        Math.cos(a) * 0.25,
+        0,
+        Math.sin(a) * 0.25,
+      );
+      putPart(
+        leafGeo,
+        k % 2 ? leafLight : leafMat,
+        px + Math.cos(a) * (r + 0.22),
+        h + 0.08,
+        -13.4 + Math.sin(a) * (r + 0.22),
+        0.2,
+        0.72,
+        0.12,
+        Math.cos(a) * tilt,
+        a,
+        Math.sin(a) * tilt,
+      );
+    }
   }
 
-  // Corner classroom greenery planters (front-left & front-right)
-  const leafMat = standard(0x1f6f54, 0.72, 0.04, 0.18);
-  for (const px of [-18.8, 18.8]) {
-    putBox(woodDark, 1.05, 0.68, 1.05, px, 0.34, -13.4, true, true);
-    putBox(metalDark, 1.1, 0.06, 1.1, px, 0.69, -13.4, false, true);
-    for (let k = 0; k < 4; k++) {
-      const a = (k / 4) * Math.PI * 2;
-      const bush = new T.Mesh(unitCyl, leafMat);
-      bush.position.set(px + Math.cos(a) * 0.2, 1.02 + (k % 2) * 0.16, -13.4 + Math.sin(a) * 0.2);
-      bush.scale.set(0.42, 0.62, 0.42);
-      root.add(bush);
+  // Framed "感动中国人物" portrait cards flanking the smartboard and on the right wall
+  const portraitFrames: Array<{
+    spec: HallPortrait;
+    x: number;
+    y: number;
+    z: number;
+    w: number;
+    h: number;
+    wall: "front" | "right";
+  }> = [
+    { spec: HALL_PORTRAITS[0], x: -5.57, y: 5.25, z: -14.5, w: 1.08, h: 1.52, wall: "front" },
+    { spec: HALL_PORTRAITS[1], x: 5.96, y: 5.25, z: -14.5, w: 1.08, h: 1.52, wall: "front" },
+    { spec: HALL_PORTRAITS[2], x: 22.15, y: 6.75, z: -10.6, w: 1.48, h: 2.08, wall: "right" },
+    { spec: HALL_PORTRAITS[3], x: 22.15, y: 6.75, z: -7.7, w: 1.48, h: 2.08, wall: "right" },
+    { spec: HALL_PORTRAITS[4], x: 22.15, y: 6.75, z: -4.8, w: 1.48, h: 2.08, wall: "right" },
+  ];
+  for (const f of portraitFrames) {
+    if (f.wall === "front") {
+      putBox(woodDark, f.w + 0.14, f.h + 0.14, 0.08, f.x, f.y, f.z, false, false);
+    } else {
+      putBox(woodDark, 0.08, f.h + 0.14, f.w + 0.14, f.x, f.y, f.z, false, false);
     }
   }
 
@@ -2241,6 +3258,28 @@ export function buildTheaterArchitecture(scene: T.Scene): (sec: number) => void 
   mergeStaticMeshes(root, undefined, "architecture");
   // Add textured posters after merge so their maps stay intact
   root.add(periodicBoard, formulaBoard);
+  for (const f of portraitFrames) {
+    const board = new T.Mesh(
+      new T.PlaneGeometry(f.w, f.h),
+      new T.MeshBasicMaterial({ map: createHallPortraitTexture(f.spec) }),
+    );
+    if (f.wall === "front") {
+      board.position.set(f.x, f.y, f.z + 0.045);
+    } else {
+      board.position.set(f.x - 0.045, f.y, f.z);
+      board.rotation.y = -Math.PI / 2;
+    }
+    root.add(board);
+  }
+  for (const f of posterFrames) {
+    const board = new T.Mesh(
+      new T.PlaneGeometry(3.78, 4.2),
+      new T.MeshBasicMaterial({ map: createSpacePosterTexture(f.spec) }),
+    );
+    board.position.set(-21.99, 4.5, f.z);
+    board.rotation.y = Math.PI / 2;
+    root.add(board);
+  }
 
   // 7. Warm Modern Classroom 3-Point + Ambient Lighting
   const hemi = new T.HemisphereLight(0xeef5f7, 0x2a241e, 1.05);

@@ -884,11 +884,12 @@ async function route() {
   const i = entries.findIndex((it) => location.hash === "#" + it.name),
     it = entries[i];
   if (!el("gallery").hidden) scroll = window.scrollY;
-  if (it) {
+  const flight = location.hash === "#spacecraft";
+  if (it || flight) {
     activeMuseum?.dispose();
     activeMuseum = undefined;
   }
-  el("gallery").hidden = !!it;
+  el("gallery").hidden = !!it || flight;
   el("detail").hidden = !it;
   document.body.classList.toggle("is-museum", !it);
   const navTheater = document.getElementById("nav-theater");
@@ -898,6 +899,16 @@ async function route() {
   }
   preview.replaceChildren();
   document.title = (it ? it.title : "交互组件库") + " · EduKit";
+  if (flight) {
+    document.title = "星舟一号 · EduKit";
+    closeIndex();
+    const { Spacecraft } = await import("./examples/spacecraft");
+    if (revision !== rev) return;
+    const ship = new Spacecraft();
+    document.body.append(ship);
+    disposeLesson = () => ship.remove();
+    return;
+  }
   if (!it) {
     delete document.body.dataset.subject;
     window.scrollTo(0, scroll);
@@ -1201,7 +1212,12 @@ let activeMuseum: MuseumHandle | undefined;
 
 const MUSEUM_HALLS = ["physics", "it", "tech", "chemistry", "geography"] as const;
 type Hall = (typeof MUSEUM_HALLS)[number];
-const museumCatalog = retained3DEntries;
+const museumCatalog = [{
+  name: "spacecraft", tag: "edu-spacecraft", subject: "tech",
+  title: "飞船与空间站",
+  desc: "观察空间站与星舟一号的对接结构。",
+  hint: "切换空间站和载人飞船，拆解舱段、查看部件并收听讲解。",
+}, ...retained3DEntries];
 const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 let currentHall: "all" | Hall = "all";
 let selectedName = museumCatalog[0].name;
@@ -1270,6 +1286,7 @@ function visibleExhibits() {
       : museumCatalog.filter((e) => e.subject === currentHall);
   return [...list].sort(
     (a, b) =>
+      Number(b.name === "spacecraft") - Number(a.name === "spacecraft") ||
       MUSEUM_HALLS.indexOf(a.subject as Hall) - MUSEUM_HALLS.indexOf(b.subject as Hall) ||
       museumCatalog.indexOf(a) - museumCatalog.indexOf(b),
   );
@@ -1476,7 +1493,7 @@ el("museum-reset").addEventListener("click", () => {
   stopTour();
   currentHall = "all";
   syncHallTabs();
-  selectedName = "phy-optics";
+  selectedName = museumCatalog[0].name;
   renderRail();
   activeMuseum?.resetView();
 });
@@ -1533,7 +1550,7 @@ async function openMuseum() {
   host.replaceChildren();
   try {
     const { ScienceMuseum3D } = await import("./museum-3d.ts");
-    if (!el("detail").hidden || activeMuseum) return;
+    if (el("gallery").hidden || activeMuseum) return;
     activeMuseum = new ScienceMuseum3D(host, {
       onSelect: (ex) => {
         focusSmartboardNav?.setAttribute("aria-pressed", "false");

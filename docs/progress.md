@@ -6,6 +6,8 @@
 
 ## 首批队列
 
+- [x] SPACE01 星舟一号两级拆解、课堂讲解与首页按需加载验证。
+
 - [x] GEO-CHINA 2026-12-25 地球仪（首页 3D 科学教室 `museum-3d.ts` 与 `edu-geo-graticule` 经纬网组件 `graticule-3d.ts`）叠加离线中国地图与世界陆地轮廓：新增 `packages/geography/src/earth-map-data.ts`（Natural Earth 110m 陆地 + 中国大陆、海南岛、台湾岛及南海诸岛十段线）与 `packages/geography/src/earth-texture.ts`（2048×1024 高清 `dark`/`light`/`projector` 三主题离线 `CanvasTexture` 与北京坐标点标注，零 `#hex` 硬编码），修正经度右手坐标系方向使地图不镜像、默认视角正对中国；并放宽缩放最近视距（首页 `2.2`、详情页 `2.75`）且在经纬网 3D 舞台新增「中国」特写预设视角。`pnpm verify`（定向 ESLint、`tsc --noEmit`、构建、4 份离线包、`227` 项单测与浏览器回归、`pack:it` 与 `test:host` 2D/3D）全部通过。
 - [x] AUDIT01 2026-12-25 执行[组件优化计划](component-audit-plan.md) P0 与 P1：1) 同步首页 `sorter`（speed 0.55）、`tech-structure`（10° 倾角）、`phy-circuit`（双电阻+电源闭合回路）、`phy-kinematics`（v0=8, a=-2 二次运动学）与详情页一致；2) 清理 `packages/chemistry/src/panel.ts` 全部 40 处硬编码 `#hex` 为语义令牌（7 个包均已实现 0 硬编码色值）。定向 ESLint、227 项单测、全库浏览器、`pack:it` 与 `test:host`（2D/3D）全部通过。
 - [x] AUDIT02 2026-12-25 执行 P2：升级早期 `it` 基础件（`edu-signal`、`edu-expression`、`edu-branch`、`edu-loop`）接入统一语义 `renderLegend` 状态图例与视觉层次。定向 ESLint、227 项单测、全库浏览器、`pack:it` 与 `test:host`（2D/3D）全部通过。
@@ -393,3 +395,5 @@
 - 2026-12-23 · CH02 八项化学条件对照、同进度读数及恢复，精修天平、集气管路和滤液路径。[实拍与限制](chemistry-plan.md)。124 项自动化测试通过（化学 56），Edge 交互和课堂、IT 打包及宿主验证通过。对照采用参数重算，未验证教室真机。
 
 - 2026-12-23 · CH03 完成质量守恒、气体制取和过滤的定向拖动与器材细节精修。[交互说明和实拍](chemistry-plan.md)。133 项自动化测试通过，Edge 鼠标拖动、课堂回归、IT 打包及宿主验证通过。器材沿预设路径移动，未在真实触控设备验收。
+
+- 2026-12-25 · SPACE01 完成。新增 `<edu-spacecraft>`（[spacecraft.ts](../examples/spacecraft.ts)、[spacecraft.css](../examples/spacecraft.css)、[spacecraft-data.ts](../examples/spacecraft-data.ts)）、程序化空间站与载人飞船模型（[station.ts](../examples/station.ts)、[orbiter.ts](../examples/orbiter.ts)）及 [设计说明](spacecraft.md)。空间站与飞船各含三舱段、九组部件，支持一级拆解、隔离二级拆解、可中断聚合与反向，以及带字幕的课堂演示和知识面板。首页将悬浮的 T 字形组合体放在原小孔成像器材的中央位置，取消承托架和展台，统一为暖白、深灰、青绿色，光学实验台移至右侧；组合体正面朝向用户、缩放 `0.44` 后约占画面宽度四分之一，默认缓慢上下悬浮（暂停或减少动态时静止），聚焦机位同步收紧。教室陈设新增智慧大屏两侧与右墙的“感动中国人物”画像卡（五人，含姓名与简介），左侧墙空白窗格替换为“天宫空间站 / 嫦娥探月 / 天问一号”三幅航天科普海报，右侧层架改为火箭、机器人、月球车、陀螺、书籍、地球仪、奖杯与盆栽，角落绿植改为锥形花盆与多层叶片；原小孔成像展台缩放至 `0.62`，碰撞范围与聚焦机位同步调整。`pnpm verify` 通过定向 ESLint、构建、227 项单测、全库浏览器（含 `tests/spacecraft.mjs`）、`pack:it` 与 `test:host`；最终构建相对原版每帧绘制调用 533 对 567，帧间隔中位数 26.6/25.0 对 24.3/27.8 毫秒（本机 1280×800 短时采样）。限制：模型为虚构教学示意结构，未按实物比例复刻；旁白依赖系统中文语音；未测实体大屏、真机触控与持续硬件帧率；未发布。

@@ -1,0 +1,269 @@
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #0f161a;
+  color: #f5f3eb;
+  font:
+    16px/1.6 "Segoe UI",
+    "PingFang SC",
+    "Microsoft YaHei",
+    system-ui;
+  overflow: auto;
+  display: block;
+  color-scheme: dark;
+  --line: #34484a;
+  --accent: #2dd4bf;
+  --highlight: #83ebd7;
+}
+* {
+  box-sizing: border-box;
+}
+main {
+  height: 100%;
+  min-height: 550px;
+  display: grid;
+  grid-template: 64px minmax(0, 1fr) auto auto / minmax(0, 1fr) clamp(
+      288px,
+      27vw,
+      430px
+    );
+  padding: 0 18px 18px;
+  gap: 14px;
+  background: radial-gradient(ellipse at 20% 64%, #1d3839, transparent 60%);
+}
+header,
+nav,
+footer,
+.parts,
+.modes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header {
+  grid-column: 1/-1;
+  border-bottom: 1px solid var(--line);
+  gap: 18px;
+}
+strong {
+  font-size: 22px;
+  letter-spacing: 2px;
+}
+small,
+a {
+  color: #a2b2b6;
+  text-decoration: none;
+}
+a:hover {
+  color: white;
+}
+button {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 24px;
+  padding: 6px 15px;
+  white-space: nowrap;
+}
+button:hover {
+  background: #263b3d;
+}
+button[aria-pressed="true"],
+#play {
+  color: #052420;
+  background: var(--accent);
+  font-weight: 650;
+}
+.modes,
+nav,
+footer,
+aside {
+  background: #151f24ea;
+  border: 1px solid var(--line);
+}
+.modes,
+nav {
+  border-radius: 32px;
+  padding: 4px;
+  margin: auto;
+}
+.stage {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(1px 1px at 25% 17%, #f8f6ed, transparent) 0 0/107px 129px,
+    radial-gradient(1px 1px at 64% 62%, #93b9b4, transparent) 0 0/73px 83px;
+}
+.sky:after {
+  content: "";
+  position: absolute;
+  width: 180%;
+  height: 100%;
+  top: 85%;
+  left: -97%;
+  border-radius: 50%;
+  background: linear-gradient(#a1eddb, #1c847c 3%, #153e41 10%, #101d21 27%);
+  box-shadow:
+    0 -4px 15px #58c3ad,
+    0 -9px 60px #18645b;
+  transform: rotate(16deg);
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+canvas:active {
+  cursor: grabbing;
+}
+.pin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: #101c20e8;
+  border-color: #506469;
+  font-size: 14px;
+  padding: 4px 11px;
+}
+.pin[aria-pressed="true"],
+.parts button[aria-pressed="true"] {
+  background: #133e38;
+  border-color: var(--highlight);
+  color: var(--highlight);
+}
+aside {
+  grid-area: 2/2/5/3;
+  border-radius: 18px;
+  padding: clamp(15px, 1.6vw, 26px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+h2,
+p {
+  margin: 0;
+}
+h2 {
+  font-size: clamp(25px, 2vw, 36px);
+}
+aside p {
+  color: #d1dcd9;
+  min-height: 4.8em;
+}
+aside b {
+  color: var(--accent);
+  font-weight: 500;
+  letter-spacing: 2px;
+}
+.parts {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.parts button {
+  padding: 5px 10px;
+  border-color: var(--line);
+  font-size: 14px;
+}
+dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+dt,
+dd {
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+dt {
+  color: #aabeb9;
+}
+dd {
+  text-align: right;
+}
+article {
+  margin-top: auto;
+  padding: 16px;
+  background: #83ebd710;
+  border: 1px solid #2dd4bf60;
+  border-radius: 12px;
+}
+article b {
+  color: var(--highlight);
+  display: block;
+  margin-bottom: 6px;
+}
+nav {
+  grid-area: 3/1;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+input {
+  accent-color: var(--accent);
+  width: clamp(80px, 13vw, 210px);
+}
+footer {
+  grid-area: 4/1;
+  border-radius: 16px;
+  padding: 13px 18px;
+  gap: 16px;
+  min-height: 92px;
+}
+footer p {
+  font-size: 14px;
+  color: #c4d2ce;
+}
+#play {
+  min-width: 78px;
+}
+@media (max-width: 1100px) {
+  header small {
+    display: none;
+  }
+  main {
+    gap: 7px;
+    padding: 0 8px 8px;
+  }
+  button {
+    padding: 6px 9px;
+  }
+  header {
+    gap: 6px;
+  }
+  nav {
+    gap: 2px;
+  }
+}
+@media (max-width: 800px) {
+  main {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+  }
+  header,
+  footer {
+    flex-wrap: wrap;
+  }
+  .stage {
+    height: 52vh;
+  }
+  aside {
+    order: 5;
+  }
+  .pin {
+    font-size: 12px;
+  }
+}

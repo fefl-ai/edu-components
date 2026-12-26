@@ -21,15 +21,20 @@ try {
     viewport: { width: 1100, height: 840 },
   });
   // Software WebGL can compile the full chemistry gallery on its first reveal.
-  page.setDefaultTimeout(15000);
+  const galleryTimeout = Number(process.env.EDU_GALLERY_TIMEOUT_MS) || 15000;
+  page.setDefaultTimeout(galleryTimeout);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto(server.resolvedUrls.local[0]);
   assert.equal(await page.locator("#mode-sandbox,#mode-corridor,#corridor-canvas").count(),0);
   const exhibit = page.locator("#museum-canvas canvas");
-  await exhibit.waitFor({timeout:15000});
+  await exhibit.waitFor({timeout:galleryTimeout});
   const exhibits = page.locator("[data-exhibit]");
-  assert.equal(await exhibits.count(),14);
+  assert.equal(await exhibits.count(),15);
+  await page.locator('[data-hall="tech"]').click();
+  assert.equal(await exhibits.count(),2);
+  await page.locator('[data-exhibit="spacecraft"]').click();
+  assert.equal(await page.locator("#museum-enter").getAttribute("href"),"#spacecraft");
   assert.equal(await page.locator(".museum-hint").count(),0);
   assert.equal(await page.locator(".main-nav").getByText("科学剧场",{exact:true}).count(),1);
   for (const id of ["museum-reset","museum-zoom-out","museum-zoom-in","museum-fullscreen"]) {
@@ -44,7 +49,7 @@ try {
   await page.locator("#museum-zoom-in").click();
   await page.locator("#museum-zoom-out").click();
   await page.locator("#museum-reset").click();
-  assert.equal(await page.locator("#museum-enter").getAttribute("href"),"#phy-optics");
+  assert.equal(await page.locator("#museum-enter").getAttribute("href"),"#spacecraft");
   await page.locator("#museum-fullscreen").click();
   await page.waitForFunction(() => document.fullscreenElement === document.documentElement);
   await page.locator("#museum-fullscreen").click();
@@ -56,9 +61,10 @@ try {
   await page.locator("#museum-enter").click();
   await page.locator("edu-"+chosen).waitFor();
   await page.locator("#detail a[href='#gallery']").click();
-  await exhibit.waitFor({timeout:15000});
+  await exhibit.waitFor({timeout:galleryTimeout});
   assert.equal(await page.locator("#museum-enter").getAttribute("href"),"#"+chosen);
   await page.locator('[data-hall="all"]').click();
+  page.setDefaultTimeout(15000);
   const open = async (name) => {
     await page.evaluate((id) => (location.hash = id), name);
     await page.locator("edu-" + name).waitFor();

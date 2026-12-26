@@ -1,3 +1,4 @@
+import { displayStation } from "./examples/station";
 import * as T from "three";
 import { createEarthMapTexture } from "./packages/geography/src/earth-texture.ts";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -40,7 +41,7 @@ export interface MuseumExhibit {
   subject: "it" | "math" | "physics" | "tech" | "chemistry" | "geography";
   mode: "3d" | "2d";
   pos: [number, number];
-  display?: "case" | "platform" | "hero";
+  display?: "case" | "platform" | "hero" | "floating";
   scale?: number;
   radius?: number;
   build: (g: T.Group, accent: number) => MuseumTick | void;
@@ -674,16 +675,35 @@ function chemExhibit(name: ChemName, index: number): MuseumExhibit {
 
 export const MUSEUM_EXHIBITS: MuseumExhibit[] = [
   {
+    name: "spacecraft",
+    tag: "edu-spacecraft",
+    title: "飞船与空间站",
+    desc: "观察空间站和停靠在节点舱上的星舟一号。",
+    subject: "tech",
+    mode: "3d",
+    pos: [1.2, 3.0],
+    display: "floating",
+    build: (stage) => {
+      const ship = displayStation();
+      ship.name = "floating-spacecraft";
+      ship.position.y = 2.95;
+      ship.scale.setScalar(0.44);
+      ship.rotation.set(0.34, 0, 0, "ZYX");
+      ship.userData.noShadow = true;
+      stage.add(ship);
+    },
+  },
+  {
     name: "phy-optics",
     tag: "edu-phy-optics",
     title: "光与成像",
     desc: "物理 · 几何光学",
     subject: "physics",
     mode: "3d",
-    pos: [1.2, 3.0],
+    pos: [11.9, 8.6],
     display: "hero",
-    scale: 1,
-    radius: 4.15,
+    scale: 0.62,
+    radius: 2.75,
     build: buildMuseumOptics,
   },
   {
@@ -887,8 +907,8 @@ export class ScienceMuseum3D {
   private viewMode: "curated" | "roam" = "curated";
   private yaw = 0;
   private pitch = -0.06;
-  private pos = new T.Vector3(-1.0, 4.6, 18.8);
-  private lookAt = new T.Vector3(0.4, 2.35, -3.5);
+  private pos = new T.Vector3(1.2, 4.6, 19.6);
+  private lookAt = new T.Vector3(1.2, 3.22, -3.5);
   private targetPos: T.Vector3 | null = null;
   private targetYaw: number | null = null;
   private targetPitch: number | null = null;
@@ -911,6 +931,8 @@ export class ScienceMuseum3D {
   private floorPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
   private selected: MuseumExhibit | null = null;
   private opticsTick?: MuseumTick;
+  private floatingShip: { node: T.Object3D; baseY: number } | null = null;
+  private bobPhase = 0;
   private tourPlaying = false;
   private tourElapsed = 0;
   private motionPlaying = true;
@@ -1409,6 +1431,17 @@ export class ScienceMuseum3D {
       root.name = `exhibit:${ex.name}`;
       this.exhibitRoots.set(ex, root);
       root.position.set(ex.pos[0], 0, ex.pos[1]);
+      if (ex.display === "floating") {
+        // Pick the actual silhouette so the board remains clickable through the gaps.
+        ex.build(root, color);
+        root.traverse((mesh) => {
+          if (mesh instanceof T.Mesh) this.pickables.push({ mesh, exhibit: ex });
+        });
+        const ship = root.getObjectByName("floating-spacecraft");
+        if (ship) this.floatingShip = { node: ship, baseY: ship.position.y };
+        this.scene.add(root);
+        continue;
+      }
       root.lookAt(0, 0, 11);
       const hero = ex.display === "hero";
       if (hero) root.rotation.y = 0;
@@ -1801,7 +1834,7 @@ export class ScienceMuseum3D {
     }
     this.screenFocused = false;
     this.onSelect?.(this.selected);
-    this.moveTo(new T.Vector3(-1.0, 4.6, 18.8), new T.Vector3(0.4, 2.35, -3.5));
+    this.moveTo(new T.Vector3(1.2, 4.6, 19.6), new T.Vector3(1.2, 3.22, -3.5));
   }
 
   resetView() {
@@ -1812,7 +1845,7 @@ export class ScienceMuseum3D {
     this.endPointerDrag();
     this.clearCameraTarget();
     this.screenFocused = false;
-    this.moveTo(new T.Vector3(-1.0, 4.6, 18.8), new T.Vector3(0.4, 2.35, -3.5));
+    this.moveTo(new T.Vector3(1.2, 4.6, 19.6), new T.Vector3(1.2, 3.22, -3.5));
     this.selected = MUSEUM_EXHIBITS[0];
     this.updateSelection();
     this.onSelect?.(this.selected);
@@ -1860,7 +1893,8 @@ export class ScienceMuseum3D {
     this.audio.playFocus(exhibit.pos[0], exhibit.pos[1]);
     const [x, z] = exhibit.pos;
     const offsets: Record<string, [number, number, number]> = {
-      "phy-optics": [-0.65, 2.45, 6.45],
+      "phy-optics": [-0.4, 2.05, 4.4],
+      spacecraft: [0.18, 4.02, 8.4],
       sorter: [2.85, 2.15, 4.45],
       "tech-structure": [2.85, 2.0, 4.25],
       "geo-graticule": [-1.75, 1.85, 3.05],
@@ -1872,7 +1906,7 @@ export class ScienceMuseum3D {
       : new T.Vector3(x - 1.95, 2.35, z + 3.75);
     this.moveTo(
       position,
-      new T.Vector3(x, exhibit.name === "geo-graticule" ? 1.65 : 1.15, z),
+      new T.Vector3(x, exhibit.name === "spacecraft" ? 2.95 : exhibit.name === "geo-graticule" ? 1.65 : 1.15, z),
     );
     this.selected = exhibit;
     this.updateSelection();
@@ -1882,6 +1916,12 @@ export class ScienceMuseum3D {
   private step(sec: number) {
     const dt = this.lastSec ? Math.min(0.05, sec - this.lastSec) : 1 / 60;
     this.lastSec = sec;
+    if (this.floatingShip) {
+      const reduced = this.motionQuery.matches;
+      if (this.motionPlaying && !reduced) this.bobPhase += dt * 0.95;
+      this.floatingShip.node.position.y =
+        this.floatingShip.baseY + (reduced ? 0 : Math.sin(this.bobPhase) * 0.12);
+    }
     const activityEase = 1 - Math.exp(-3 * dt);
     for (const state of this.ticks) {
       if (this.exhibitRoots.get(state.exhibit)?.visible === false) continue;
