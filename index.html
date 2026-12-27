@@ -54,9 +54,6 @@
       body[data-subject="science"] { --subj: #fb7185; --subj-glow: rgba(251, 113, 133, 0.22); }
       body[data-subject="geography"] { --subj: #4ade80; --subj-glow: rgba(74, 222, 128, 0.22); }
 
-      #fx-bg {
-        display: none;
-      }
       a {
         color: inherit;
         text-decoration: none;
@@ -724,14 +721,16 @@
         top: 0;
         right: 0;
         bottom: 0;
-        width: min(620px, 100vw);
+        width: min(924px, 100vw);
         z-index: 60;
         background: rgba(16, 23, 27, 0.98);
         backdrop-filter: blur(20px);
         border-left: 1px solid var(--line-strong);
         box-shadow: -24px 0 64px rgba(0, 0, 0, 0.75);
-        padding: 22px 24px;
+        padding: 0 24px 24px;
+        overscroll-behavior: contain;
         overflow-y: auto;
+        grid-template-columns: minmax(0, 1fr);
         display: grid;
         align-content: start;
         gap: 14px;
@@ -746,6 +745,11 @@
         }
       }
       .drawer-head {
+        position: sticky;
+        z-index: 2;
+        top: 0;
+        padding-top: 18px;
+        background: #10171b;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -754,13 +758,22 @@
         border-bottom: 1px solid var(--line);
       }
       .drawer-head h2 {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
         margin: 0;
-        font-size: 20px;
+        font-size: 23px;
         font-weight: 650;
         color: var(--ink);
       }
+      #drawer-count {
+        color: var(--accent);
+        font: 600 17px/1 ui-monospace, monospace;
+        white-space: nowrap;
+      }
       .drawer-actions {
         display: flex;
+        margin-left: auto;
         align-items: center;
         gap: 8px;
       }
@@ -774,16 +787,10 @@
         color: #9cefe5;
       }
       .drawer-summary {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px 14px;
-        padding: 9px 12px;
-        border-radius: 8px;
-        border: 1px solid var(--line);
-        background: rgba(24, 34, 39, 0.72);
+        border-left: 1px solid var(--line-strong);
+        padding-left: 14px;
         color: var(--muted);
-        font-size: 12.5px;
+        font-size: 13px;
       }
       .drawer-summary strong { color: var(--ink); }
       .toolbar {
@@ -838,13 +845,31 @@
         color: var(--ink);
       }
       .search input:focus { outline: 0; }
+      .search:focus-within { border-color: var(--accent); }
+      .search input { min-width: 0; }
+      .index-drawer :is(button, a, input) { scroll-margin-top: 80px; }
+      .toolbar { align-items: center; }
+      .subject-filters {
+        width: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+      }
+      .subject-filters button { font-size: 14px; }
+      .toolbar button:hover { color: var(--ink); background: var(--surface-2); }
+      .toolbar button[aria-pressed="true"] { color: #061914; background: var(--accent); }
+      .toolbar .subject-filters button[aria-pressed="true"] {
+        color: #80f3e1;
+        background: #183733;
+      }
       #cards {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 12px;
       }
       .card {
         display: flex;
+        min-width: 0;
         flex-direction: column;
         --card-c: #2dd4bf;
         border: 1px solid var(--line);
@@ -865,12 +890,12 @@
         transform: translateY(-2px);
       }
       .card .art {
-        aspect-ratio: 16 / 10;
+        aspect-ratio: 1.85;
         border-radius: 6px;
         overflow: hidden;
         position: relative;
-        background: #0d1418 !important;
-        color: var(--card-c) !important;
+        background: radial-gradient(ellipse at 50% 90%, color-mix(in srgb, var(--card-c) 10%, transparent), transparent 80%), #0c1418;
+        color: var(--card-c);
         border: 1px solid rgba(214, 228, 232, 0.12);
       }
       .card .art img,
@@ -880,6 +905,7 @@
         object-fit: cover;
         display: block;
       }
+      .card .art svg { padding: 6px; }
       .card .art > span {
         position: absolute;
         top: 7px;
@@ -906,16 +932,29 @@
       }
       .copy strong { font-size: 15px; color: var(--ink); }
       .copy p { margin: 5px 0 10px; font-size: 12.5px; color: var(--muted); flex: 1; }
+      .card-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        color: color-mix(in srgb, var(--card-c) 78%, white);
+        font-size: 12px;
+      }
+      .card-meta span { flex-shrink: 0; }
       .card .copy code {
         display: inline-block;
         max-width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        align-self: flex-start;
-        color: var(--card-c);
-        background: color-mix(in srgb, var(--card-c) 10%, transparent);
-        border: 1px solid color-mix(in srgb, var(--card-c) 24%, transparent);
+        padding: 0;
+        color: #94a8af;
+        font-size: 11px;
+        background: transparent;
+        border: none;
+      }
+      @media (max-width: 804px) {
+        #cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       }
       code {
         font: 12px Consolas, monospace;
@@ -1270,6 +1309,8 @@
       .inquiry-tab[data-guide="data-evidence"] { --guide-accent: #7cc7ff; }
       .inquiry-tab[data-guide="circuit-feedback"] { --guide-accent: #f5b84b; }
       .inquiry-tab[data-guide="force-balance"] { --guide-accent: #f48b6b; }
+      .inquiry-tab[data-guide="solid-geometry"] { --guide-accent: #babfff; }
+      .inquiry-tab[data-guide="rotary-motion"] { --guide-accent: #87e2ff; }
       .inquiry-tab[data-guide="terrain-climate"] { --guide-accent: #72d999; }
       .inquiry-tab-index {
         color: var(--guide-accent);
@@ -1691,11 +1732,15 @@
           height: 14px;
         }
         .index-drawer {
-          padding: calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));
+          gap: 10px;
+          padding: 0 16px calc(24px + env(safe-area-inset-bottom));
         }
         .drawer-head {
+          padding-top: calc(10px + env(safe-area-inset-top));
+          padding-bottom: 10px;
           gap: 8px;
         }
+        #drawer-count { font-size: 13px; }
         .drawer-head h2 {
           min-width: 0;
           font-size: 18px;
@@ -1720,11 +1765,31 @@
           content: "关闭";
           font-size: 12px;
         }
-        .drawer-summary {
-          gap: 6px 12px;
-          padding: 8px 10px;
-          font-size: 12px;
+        .drawer-summary { display: none; }
+        .toolbar .subject-filters {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
         }
+        .toolbar :is(.filters, .grade-filters) {
+          flex: 1 1 240px;
+          justify-content: space-around;
+        }
+        .toolbar .subject-filters button,
+        .toolbar .filters button,
+        .toolbar .grade-filters button { padding-inline: 4px; font-size: 13px; }
+        .toolbar :is(.filters, .grade-filters) button { flex: 1 0 auto; }
+        .toolbar .search { order: -1; flex-basis: 100%; }
+        .card { flex-direction: row; align-items: center; gap: 10px; }
+        .card .art { width: 37%; flex-shrink: 0; aspect-ratio: 1.25; }
+        .card .art svg { padding: 0; }
+        .card .art img { object-fit: contain; }
+        .card .art > span { top: 3px; left: 3px; font-size: 9px; padding: 1px 4px; }
+        .card .copy { padding: 2px 0; }
+        .card .copy strong { font-size: 14px; }
+        .card .copy p { margin: 3px 0 5px; font-size: 12px; }
+        .card .arrow { display: none; }
+        .card-meta { font-size: 11px; }
+        .card .card-meta code { display: none; }
         .toolbar {
           gap: 7px;
         }
@@ -1892,7 +1957,6 @@
     </style>
   </head>
   <body class="is-museum">
-    <canvas id="fx-bg" aria-hidden="true"></canvas>
     <header class="top">
       <div class="wrap">
         <a class="brand" href="#gallery"
@@ -1907,7 +1971,7 @@
           <button type="button" id="focus-smartboard" class="scene-only" aria-pressed="false">2D 智慧大屏</button>
           <a href="#spacecraft" class="scene-only">宇宙飞船</a>
           <button type="button" id="open-inquiry">探究导览</button>
-          <button type="button" id="jump-catalog">组件目录</button>
+          <button type="button" id="jump-catalog" aria-controls="index-drawer" aria-expanded="false">组件目录</button>
           <a href="docs/index.html" target="_blank" rel="noopener">文档中心</a>
           <button type="button" id="guide">使用指南</button>
         </nav>
@@ -2065,19 +2129,14 @@
       </section>
 
       <div id="index-backdrop" class="index-backdrop" hidden></div>
-      <aside id="index-drawer" class="index-drawer" aria-label="组件目录索引" hidden>
+      <aside id="index-drawer" class="index-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
         <div class="drawer-head">
-          <h2 id="drawer-title">组件目录 · 69 实验台</h2>
+          <h2 id="drawer-title">组件目录 <span id="drawer-count" aria-live="polite">72</span></h2>
+          <span class="drawer-summary">7 个学科 · <strong id="model-count">26</strong> 个 3D 实验台</span>
           <div class="drawer-actions">
             <button class="outline drawer-inquiry" id="drawer-inquiry" type="button">探究导览</button>
             <button class="outline" id="close-index">关闭 ×</button>
           </div>
-        </div>
-        <div class="drawer-summary">
-          <span><strong>7</strong> 大学科</span>
-          <span><strong id="drawer-count">69</strong> 个交互实验台</span>
-          <span><strong>15</strong> 项 3D 模型 + <strong>2D 智慧大屏</strong></span>
-          <span>支持 AI Skill 自动选件</span>
         </div>
         <div class="toolbar">
           <div class="subject-filters" role="group" aria-label="学科筛选">
@@ -2104,7 +2163,7 @@
             ><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <circle cx="10" cy="10" r="7" />
               <path d="m15 15 6 6" /></svg
-            ><input type="search" aria-label="搜索组件" placeholder="搜索组件名称或标签"
+            ><input type="search" aria-label="搜索组件" placeholder="搜索学科、名称或标签"
           /></label>
         </div>
         <div id="cards"></div>
@@ -2181,7 +2240,7 @@
         </header>
         <div class="inquiry-layout">
           <nav class="inquiry-rail" aria-label="探究路径">
-            <p class="inquiry-rail-label">5 条问题路径</p>
+            <p class="inquiry-rail-label"><span id="guide-count">7</span> 条问题路径</p>
             <div class="inquiry-tabs" id="inquiry-tabs"></div>
           </nav>
           <article class="inquiry-main" id="inquiry-main" data-guide="earth-light" aria-live="polite">
@@ -2208,7 +2267,7 @@
         ><button class="outline" id="close">关闭</button>
       </div>
       <p>
-        首页为 <strong>3D 现代科学教室</strong>：现场摆放 <strong>15 件</strong>可交互模型，包括航天组合体、8 项化学实验与各学科器材，正前方超大<strong>教学智慧显示屏</strong>实时轮播 2D 学科组件画面。当前画廊有 23 个入口提供 3D 视图，其中 14 件随首页陈列，另 9 件在各自实验台内显示。点击任意器材或智慧大屏即可推近聚焦。<span class="usage-desktop">右侧面板支持实时切换大屏 2D 频道与 3D 参数。</span><span class="usage-mobile">手机上可单指拖动环顾，用底部导轨或左右按钮切换展品，再用顶部的放大镜按钮拉近或拉远。</span>
+        首页为 <strong>3D 现代科学教室</strong>：现场摆放 <strong>15 件</strong>可交互模型，包括航天组合体、8 项化学实验与各学科器材，正前方超大<strong>教学智慧显示屏</strong>实时轮播 2D 学科组件画面。当前画廊有 <span id="usage-model-count">26</span> 个入口提供 3D 视图，其中 <span id="usage-museum-count">14</span> 件随首页陈列，另 <span id="usage-embedded-count">12</span> 件在各自实验台内显示。点击任意器材或智慧大屏即可推近聚焦。<span class="usage-desktop">右侧面板支持实时切换大屏 2D 频道与 3D 参数。</span><span class="usage-mobile">手机上可单指拖动环顾，用底部导轨或左右按钮切换展品，再用顶部的放大镜按钮拉近或拉远。</span>
       </p>
       <div class="guide-keys desktop-guide" aria-label="快捷键一览">
         <div><span>打开 / 关闭全库目录</span><kbd>I</kbd></div>
@@ -2223,10 +2282,10 @@
         <div><span>输入、筛选与切换模式</span><kbd>点击操作</kbd></div>
       </div>
       <p>
-        <span class="usage-desktop">点击顶栏<strong>「探究导览」</strong>可按问题串联跨学科实验，点击<strong>「组件目录」</strong>可检索全部 <strong id="usage-count">69</strong> 个交互实验台。</span><span class="usage-mobile">点击顶栏<strong>「目录」</strong>可检索全部 <strong id="usage-count-mobile">69</strong> 个交互实验台，再点<strong>「导览」</strong>按问题串联跨学科实验。</span>进入实验台后可切换「交互 / 演示」模式、「影院暗色 / 课堂浅色」主题，或一键开启<strong>课堂模式</strong>。
+        <span class="usage-desktop">点击顶栏<strong>「探究导览」</strong>可按问题串联跨学科实验，点击<strong>「组件目录」</strong>可检索全部 <strong id="usage-count">72</strong> 个交互实验台。</span><span class="usage-mobile">点击顶栏<strong>「目录」</strong>可检索全部 <strong id="usage-count-mobile">72</strong> 个交互实验台，再点<strong>「导览」</strong>按问题串联跨学科实验。</span>进入实验台后可切换「交互 / 演示」模式、「影院暗色 / 课堂浅色」主题，或一键开启<strong>课堂模式</strong>。
       </p>
       <p>
-        已覆盖信息科技、数学、通用技术、物理、化学、小学科学与初中地理七大学科并发布至 npm。推荐通过宿主 AI 加载 <code>edukit</code> Skill 自动选件接入。
+        七个学科包已发布至 npm。工作区新增实验请先核对所用版本的导出清单。推荐通过宿主 AI 加载 <code>edukit</code> Skill 自动选件接入。
       </p>
     </dialog>
     <script type="module" src="/main.ts"></script>

@@ -9,6 +9,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./gears": "./src/gears-panel.ts",
+    "./crank": "./src/crank-panel.ts",
     "./structure": "./src/structure-panel.ts",
     "./workflow": "./src/workflow-panel.ts",
     "./system": "./src/system-panel.ts",

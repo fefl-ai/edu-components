@@ -6,3 +6,4 @@ export * from "./transform.ts";
 export * from "./blocks.ts";
 export * from "./cylinder.ts";
 export * from "./cone.ts";
+export * from "./section.ts";

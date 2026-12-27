@@ -28,9 +28,25 @@ try {
   assert.equal(await page.locator("#mode-sandbox,#mode-corridor,#corridor-canvas").count(),0);
   const exhibit = page.locator("#museum-canvas canvas");
   await exhibit.waitFor({timeout:galleryTimeout});
-  const newLabs = ["math-cone", "tech-gears", "phy-pendulum"];
+  assert.equal(await page.locator("#fx-bg").count(), 0, "no animation on a permanently hidden canvas");
+  const latest = ["math-section", "tech-crank", "phy-field"];
+  const newLabs = [...latest, "math-cone", "tech-gears", "phy-pendulum"];
+  assert.equal(await page.locator("#cards *").count(), 0, "keep the closed catalog off the startup path");
   assert.ok(await page.evaluate(names => names.every(n => !customElements.get("edu-"+n)),newLabs),
     "The museum should not register all subject panels at startup");
+  const standalone = await browser.newPage();
+  for (const [name, unrelated] of [
+    ["signal", "linked-analysis"], ["math-cylinder", "math-section"],
+    ["tech-control", "tech-crank"], ["phy-circuit", "phy-field"],
+    ["sci-heat", "sci-moon"], ["geo-climate", "geo-seasons"],
+  ]) {
+    await standalone.goto(server.resolvedUrls.local[0] + "#" + name);
+    await standalone.locator("edu-" + name).waitFor();
+    assert.equal(await standalone.evaluate(id => !!customElements.get("edu-" + id), unrelated), false,
+      name + " should not register unrelated panels");
+    assert.equal(await standalone.locator("#cards *").count(), 0);
+  }
+  await standalone.close();
   // A blocked WebGL context must leave each new panel usable without a canvas.
   const fallback = await browser.newPage();
   await fallback.addInitScript(() => {
@@ -41,6 +57,9 @@ try {
     };
   });
   for (const [name, diagram] of [
+    ["math-section","[data-section-fallback] svg"],
+    ["phy-field","[data-field-stage='2d'] svg"],
+    ["tech-crank","[data-crank-stage='2d'] svg"],
     ["math-cone",".stage-host > svg"],
     ["tech-gears","[data-gears-diagram] svg"],
     ["phy-pendulum","[data-pendulum-stage='2d'] svg"],
@@ -93,23 +112,33 @@ try {
     await page.locator("edu-" + name).waitFor();
   };
   await page.locator("#jump-catalog").click();
-  assert.equal(await page.locator("#cards a").count(), 69);
+  assert.equal(await page.locator("#cards a").count(), 72);
+  await page.locator('#cards a[href="#math-section"] svg').waitFor();
+  assert.deepEqual(await page.locator("#cards a").evaluateAll(nodes =>
+    nodes.slice(0,3).map(node => node.hash.slice(1))), latest);
+  const firstCard = await page.locator("#cards a").first().elementHandle();
+  await page.getByRole("searchbox").fill("物理  磁场");
+  assert.deepEqual(await page.locator("#cards a").evaluateAll(nodes => nodes.map(n => n.hash)), ["#phy-field"]);
+  await page.getByRole("searchbox").fill("不存在的教学实验");
+  assert.ok(await page.locator("#empty").isVisible());
+  await page.locator("#empty button").click();
+  assert.ok(await firstCard.evaluate(node => node === document.querySelector("#cards a")), "reuse card SVGs on filter changes");
   await page.locator(".subject-filters").getByRole("button", { name: "化学" }).click();
   assert.equal(await page.locator("#cards a").count(),8);
   await page.locator(".subject-filters").getByRole("button", { name: "数学" }).click();
-  assert.equal(await page.locator("#cards a").count(), 8);
+  assert.equal(await page.locator("#cards a").count(), 9);
   await page.locator(".subject-filters").getByRole("button", { name: "通用技术" }).click();
-  assert.equal(await page.locator("#cards a").count(), 5);
+  assert.equal(await page.locator("#cards a").count(), 6);
   await page.locator(".subject-filters").getByRole("button", { name: "物理" }).click();
-  assert.equal(await page.locator("#cards a").count(), 8);
+  assert.equal(await page.locator("#cards a").count(), 9);
   await page.locator(".subject-filters").getByRole("button", { name: "科学" }).click();
   assert.equal(await page.locator("#cards a").count(), 5);
   await page.locator(".subject-filters").getByRole("button", { name: "地理" }).click();
   assert.equal(await page.locator("#cards a").count(), 6);
   await page.locator(".subject-filters").getByRole("button", { name: "全学科" }).click();
-  assert.equal(await page.locator("#cards a").count(), 69);
+  assert.equal(await page.locator("#cards a").count(), 72);
   await page.locator(".filters").getByRole("button",{name:"3D",exact:true}).click();
-  assert.equal(await page.locator("#cards a").count(),23);
+  assert.equal(await page.locator("#cards a").count(),26);
   for (const name of newLabs) {
     assert.equal(await page.locator(`#cards a[href="#${name}"] .art svg`).count(),1,name);
   }
@@ -125,10 +154,11 @@ try {
   assert.equal(await page.locator("#cards a").count(), 3);
   await page.getByRole("button", { name: "全部" }).click();
   await page.locator("#close-index").click();
+  assert.ok(await page.locator("#jump-catalog").evaluate(node => node === document.activeElement));
   await page.locator("#open-inquiry").click();
   const inquiryDialog = page.locator("#inquiry-dialog");
   await inquiryDialog.waitFor({ state: "visible" });
-  assert.equal(await page.locator(".inquiry-tab").count(), 5);
+  assert.equal(await page.locator(".inquiry-tab").count(), 7);
   assert.equal(await page.locator(".inquiry-tab").first().getAttribute("aria-pressed"), "true");
   assert.match(await page.locator("#inquiry-question").textContent(), /太阳高度/);
   const catalogHrefs = new Set(
@@ -136,7 +166,7 @@ try {
       links.map((link) => link.hash),
     ),
   );
-  const guideIds = ["earth-light", "data-evidence", "circuit-feedback", "force-balance", "terrain-climate"];
+  const guideIds = ["earth-light", "data-evidence", "circuit-feedback", "force-balance", "terrain-climate", "solid-geometry", "rotary-motion"];
   let guideSteps = 0;
   for (const id of guideIds) {
     await page.locator(`.inquiry-tab[data-guide="${id}"]`).click();
@@ -145,7 +175,7 @@ try {
     guideSteps += links.length;
     for (const href of links) assert.ok(catalogHrefs.has(href), `${id}: ${href}`);
   }
-  assert.equal(guideSteps, 16);
+  assert.equal(guideSteps, 23);
   await page.locator('.inquiry-tab[data-guide="data-evidence"]').click();
   assert.match(await page.locator("#inquiry-question").textContent(), /样本更多/);
   await page.locator('#inquiry-steps a[href="#signal"]').click();
@@ -263,7 +293,7 @@ try {
   assert.ok(await usage.locator(".mobile-guide").isVisible());
   assert.equal(
     (await page.locator("#usage-count-mobile").textContent()).trim(),
-    "69",
+    "72",
   );
   await page.locator("#close").click();
   await page.locator("#jump-catalog").click();
@@ -992,8 +1022,13 @@ try {
   await page.evaluate(() => document.getElementById("o03-lab")?.remove());
   console.log("O03 linked-analysis OK");
 
+  // The offline preview is a fresh document. Exercise its lazy catalog too.
+  assert.equal(await page.locator("#cards *").count(), 0);
+  await page.locator("#jump-catalog").click();
+  await page.locator('#cards a[href="#math-section"] svg').waitFor();
   const labs = await page.locator("#cards a").evaluateAll(links => links.map(link => link.hash.slice(1)));
-  assert.equal(new Set(labs).size, 69);
+  assert.equal(new Set(labs).size, 72);
+  await page.locator("#close-index").click();
   const setRange = (loc, value) => loc.evaluate((el, v) => {
     el.value = String(v);
     el.dispatchEvent(new Event("input", { bubbles: true }));
@@ -1009,6 +1044,9 @@ try {
     ["phy-buoyancy", "registerPhysicsBuoyancy"],
     ["sci-heat", "registerScienceHeat"],
     ["math-cylinder", "registerMathCylinder"],
+    ["math-section", "registerMathSection"],
+    ["tech-crank", "registerTechCrank"],
+    ["phy-field", "registerPhysicsField"],
     ["math-cone", "registerMathCone"],
     ["phy-pendulum", "registerPhysicsPendulum"],
     ["tech-gears", "registerTechGears"],
@@ -1158,6 +1196,115 @@ try {
       assert.match(await panel.locator("[data-arc]").innerText(),/18.85/);
       await panel.getByRole("button",{name:"重置",exact:true}).click();
       assert.equal(await panel.evaluate(e=>e.params.progress),0);
+    } else if (name === "math-section") {
+      await panel.locator("canvas").first().waitFor();
+      const count = panel.locator("[data-section-count]");
+      assert.equal(await count.getAttribute("data-section-regular"), "true");
+      assert.equal(await count.getAttribute("data-section-count"), "6");
+      assert.match(await panel.locator("[data-section-area]").innerText(), /20\.78/);
+      for (const [label, n] of [["五边形",5],["三角形",3],["四边形",4]]) {
+        await panel.getByRole("button", {name:label,exact:true}).click();
+        assert.equal(await count.getAttribute("data-section-count"),String(n));
+      }
+      assert.match(await panel.locator("[data-section-area]").innerText(), /16\.00/);
+      await panel.getByRole("button",{name:"重置",exact:true}).click();
+      const slider = label => panel.getByRole("slider",{name:label});
+      await setRange(slider("方位角"),39);
+      await setRange(slider("倾角"),36);
+      assert.ok(await panel.evaluate(el => {
+        const stage = el.stage;
+        stage.plane.updateMatrixWorld(true);
+        const extent = stage.planeSheet.geometry.parameters;
+        return stage.sectionVertices.filter(v => v.visible).every(v => {
+          const p = stage.plane.worldToLocal(v.getWorldPosition(v.position.clone()));
+          return Math.abs(p.z) < 1e-6 && Math.abs(p.x) <= extent.width/2 && Math.abs(p.y) <= extent.height/2;
+        });
+      }), "oblique section vertices must stay inside the drawn cutting plane");
+      await panel.getByRole("button",{name:"重置",exact:true}).click();
+      await setRange(slider("平移"),1.9);
+      assert.equal(await count.getAttribute("data-section-count"),"3");
+    } else if (name === "phy-field") {
+      await panel.locator("canvas").first().waitFor();
+      const status = panel.locator("[data-field-status]");
+      const strength = panel.locator('[data-field-metric="magnitude"]');
+      assert.match(await strength.innerText(), /1\.00/);
+      assert.equal(await status.getAttribute("data-field-sense"), "counterclockwise");
+      const tangent = () => panel.evaluate(e => [e.stage3d.fieldDirection.x, e.stage3d.fieldDirection.z]);
+      const up = await tangent();
+      await panel.locator('[data-field-direction="down"]').click();
+      await panel.evaluate(e => e.updateComplete);
+      const down = await tangent();
+      assert.ok(Math.abs(up[0] + down[0]) < 1e-8 && Math.abs(up[1] + down[1]) < 1e-8, "reverse flips field tangent");
+      assert.equal(await status.getAttribute("data-field-sense"), "clockwise");
+      assert.match(await strength.innerText(), /1\.00/);
+      await setRange(panel.locator('[data-field-control="distanceM"] input'),2);
+      assert.match(await strength.innerText(), /0\.50/);
+      await panel.locator('[data-field-preset="off"]').click();
+      assert.equal(await status.getAttribute("data-field-sense"), "none");
+      assert.ok(await panel.evaluate(e => {
+        const scene = e.stage3d;
+        return !scene.currentArrow.visible && !scene.particles.visible &&
+          !scene.fieldArrow.visible && !scene.activeRing.visible &&
+          scene.guideRings.every(r => !r.visible);
+      }), "no current or magnetic field indicators when switched off");
+      await panel.locator('[data-field-view="2d"]').click();
+      await panel.locator("[data-field-diagram]").waitFor();
+      assert.equal(await panel.locator("[data-field-tangent]").count(),0);
+      assert.doesNotMatch(await panel.locator("[data-field-diagram]").textContent(),/导线电流 [⊙⊗]/);
+      await panel.locator('[data-field-preset="default"]').click();
+      assert.equal(await panel.locator("[data-field-tangent]").count(),1);
+      await panel.locator('[data-field-view="3d"]').click();
+      await panel.locator("canvas").first().waitFor();
+      const replay = await panel.evaluate(e => {
+        const data = { ...e.snapshot().params, currentA: 7, distanceM: 3, direction: "down", angleDeg: 140 };
+        const input = { version: 1, id: "replay", kind: e.localName, config: { mode: "demo" }, data };
+        e.input = input;
+        e.seek(70);
+        const saved = e.snapshot();
+        e.reset();
+        e.restore(saved);
+        e.seek(80);
+        const resumed = e.snapshot().params;
+        e.input = { ...input, data: saved.params, state: saved };
+        const echo = event => {
+          const state = event.detail.payload;
+          e.input = { ...input, data: state.params, state };
+        };
+        e.addEventListener("edu:intent", echo);
+        e.seek(20);
+        const rewound = e.snapshot().params;
+        e.seek(80);
+        e.removeEventListener("edu:intent", echo);
+        return [resumed, rewound, e.snapshot().params];
+      });
+      const last = { currentA: 7, direction: "up", distanceM: 1.5, angleDeg: 230, timeS: 4 };
+      assert.deepEqual(replay, [last, { ...last, direction: "down", distanceM: 3, angleDeg: 140, timeS: 1 }, last],
+        "restore and controlled seeking must preserve the original field experiment");
+    } else if (name === "tech-crank") {
+      await panel.locator("canvas").first().waitFor();
+      assert.match(await panel.locator('[data-crank-metric="midpoint"]').innerText(), /偏左 1\.72 cm/);
+      assert.equal(await panel.locator("[data-crank-insight]").getAttribute("data-crank-insight"), "counterexample");
+      assert.ok(await panel.evaluate(e=>e.stage3d.velocityArrow.visible),"90° crank has nonzero slider velocity");
+      await panel.locator('[data-crank-preset="outer-dead-center"]').click();
+      await panel.evaluate(e=>e.updateComplete);
+      assert.match(await panel.locator('[data-crank-metric="midpoint"]').innerText(), /偏右 10\.00 cm/);
+      assert.match(await panel.locator('[data-crank-metric="velocity"]').innerText(), /0\.000 m\/s/);
+      assert.ok(await panel.evaluate(e=>!e.stage3d.velocityArrow.visible),"dead center hides velocity arrow");
+      await setRange(panel.locator("[data-crank-angle]"),90);
+      await panel.evaluate(e=>e.updateComplete);
+      assert.equal(await panel.locator("[data-crank-insight]").getAttribute("data-crank-insight"), "counterexample");
+      assert.match(await panel.locator('[data-crank-metric="right-angle"]').innerText(), /1\.72 cm/);
+      assert.ok(Math.abs(Number(await panel.locator("[data-crank-stroke]").getAttribute("data-current-percent"))-41.421)<0.01);
+      await panel.locator('[data-crank-preset="short-rod"]').click();
+      await panel.evaluate(e=>e.updateComplete);
+      assert.match(await panel.locator('[data-crank-metric="right-angle"]').innerText(), /3\.22 cm/);
+      await panel.evaluate(e=>{e.setMode("demo");e.seek(18);});
+      await panel.evaluate(e=>e.updateComplete);
+      assert.equal(await panel.evaluate(e=>e.frame),18);
+      assert.match(await panel.locator('[data-crank-metric="velocity"]').innerText(), /-0\.377 m\/s/);
+      await panel.locator('[data-crank-view="2d"]').click();
+      await panel.locator("[data-crank-stage='2d'] svg").waitFor();
+      assert.equal(await panel.locator("canvas").count(),0);
     } else if (name === "phy-pendulum") {
       await panel.locator("canvas").first().waitFor();
       assert.ok(await panel.evaluate(e=>!e.stage3d.velocityArrow.visible),"no velocity arrow at rest");
@@ -1226,6 +1373,12 @@ try {
         await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
       });
       assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),name+" mobile width");
+      if (["tech-crank","phy-field"].includes(name)) {
+        assert.ok(await panel.evaluate(el => {
+          const stage = el.shadowRoot.querySelector(".stage-3d, .stage-2d");
+          return stage.getBoundingClientRect().top < el.shadowRoot.querySelector(".controls").getBoundingClientRect().top;
+        }),name+" show model before sliders on narrow screens");
+      }
       await page.setViewportSize({width:1280,height:800});
     }
     if ([...newLabs, "recursion", "phy-wave", "phy-forces", "geo-seasons", "sci-moon", "math-cylinder"].includes(name)) {
@@ -1264,7 +1417,10 @@ try {
         JSON.stringify(e.snapshot()) === JSON.stringify(state);
     }), name + " snapshot round trip");
   }
-  for (const [name, lastFrame] of [["geo-seasons", 3], ["geo-contour", 3], ["phy-circuit", 2]]) {
+  for (const [name, lastFrame] of [
+    ["geo-seasons", 3], ["geo-contour", 3], ["phy-circuit", 2],
+    ["math-section", 3], ["tech-crank", 72], ["phy-field", 80],
+  ]) {
     await open(name);
     const panel = page.locator("edu-" + name);
     const playback = await panel.evaluate(async (el, target) => {
@@ -1283,17 +1439,24 @@ try {
         intents += 1;
         el.input = { ...input, state: event.detail.payload };
       };
+      if (["edu-math-section", "edu-tech-crank", "edu-phy-field"].includes(el.localName)) {
+        el.input = input;
+        el.seek(0);
+        el.input = { ...input, state: el.snapshot() };
+      } else {
+        el.input = { ...input, state: { mode: "demo", frame: 0, params } };
+      }
       el.addEventListener("edu:intent", echo);
-      el.input = {
-        ...input,
-        state: { mode: "demo", frame: 0, params },
-      };
       el.play();
-      const deadline = Date.now() + 5000;
+      const deadline = Date.now() + 8000 + target * 180;
       while ((el.frame < target || el.playing) && Date.now() < deadline) {
         await new Promise((resolve) => setTimeout(resolve, 80));
       }
       const result = { frame: el.frame, intents, playing: el.playing };
+      if (["edu-math-section", "edu-tech-crank", "edu-phy-field"].includes(el.localName)) {
+        el.play();
+        if (el.frame !== 0 || !el.playing) throw Error("controlled playback cannot restart");
+      }
       el.removeEventListener("edu:intent", echo);
       el.pause();
       return result;

@@ -126,8 +126,8 @@ export const INQUIRY_GUIDES: readonly InquiryGuide[] = [
     id: "circuit-feedback",
     title: "电路、测量与反馈",
     summary:
-      "从一根导线是否接通，到电流读数，再到闭环系统，比较通路和反馈如何改变结果。",
-    question: "同样改变一个参数，为什么有的系统只是变亮，有的却能回到目标？",
+      "先检查回路，再用电表和导线周围的磁场判断电流变化，最后观察反馈系统对扰动的响应。",
+    question: "怎样知道电流变了？测得变化后，系统怎样回到目标？",
     subjects: ["science", "physics", "tech"],
     grades: ["junior", "senior"],
     steps: [
@@ -148,6 +148,12 @@ export const INQUIRY_GUIDES: readonly InquiryGuide[] = [
           "输出功率在外电阻等于内阻时最大，电流最大时输出功率并不最大。",
       },
       {
+        component: "phy-field",
+        title: "在导线旁读出电流的方向",
+        action: "保持测点位置不动，反转相同大小的电流。再断开电流，比较磁场方向和读数。",
+        evidence: "电流反向，导线产生的磁场也反向，大小不变。电流为零时，这部分磁场消失。",
+      },
+      {
         component: "tech-control",
         title: "加入扰动，比较开环与正负反馈",
         action:
@@ -157,7 +163,7 @@ export const INQUIRY_GUIDES: readonly InquiryGuide[] = [
       },
     ],
     takeaway:
-      "连接方式决定电能能否到达负载，反馈方式决定系统能否抵抗扰动。读数要放回完整回路和反馈关系中解释。",
+      "电表和导线周围的磁场都能反映电流变化。要自动校正偏差，还需要把测量结果反馈给控制器。",
   },
   {
     id: "force-balance",
@@ -238,6 +244,64 @@ export const INQUIRY_GUIDES: readonly InquiryGuide[] = [
     ],
     takeaway:
       "位置决定太阳辐射与季节，海陆分布和地形改变水热输送。气候图是这些因素共同作用后的读数。",
+  },
+  {
+    id: "solid-geometry",
+    title: "投影、截面与展开",
+    summary: "把立体画在纸上有好几种方法。先观察轮廓，再剖切，最后剪开曲面，分辨每张图记录的量。",
+    question: "一张平面图能告诉我们立体的哪些信息？",
+    subjects: ["math"],
+    grades: ["junior", "senior"],
+    steps: [
+      {
+        component: "math-blocks",
+        title: "换个方向看积木",
+        action: "先观察正视图，再移走一块被完全遮挡的后排积木，最后切换到俯视图。",
+        evidence: "一张投影可能隐藏前后关系。相同的正视图可以对应不同的积木搭法。",
+      },
+      {
+        component: "math-section",
+        title: "沿切平面数交点",
+        action: "找出正六边形的六个顶点分别在哪些棱上。保持切面方向，向正方体的一个顶点平移。",
+        evidence: "截面边数取决于平面穿过哪些面。靠近顶点时，正六边形截面可以变成三角形。",
+      },
+      {
+        component: "math-cone",
+        title: "把圆锥侧面摊平",
+        action: "从完整圆锥逐步拉开侧面，对照展平前的母线长、底面周长和展平后的扇形。",
+        evidence: "扇形半径等于母线长，弧长等于底面周长。展平保留了曲面上的这两段长度。",
+      },
+    ],
+    takeaway: "投影记录从某个方向看到的形状，截面记录平面与立体相交的部分，展开图记录表面摊平后的形状。",
+  },
+  {
+    id: "rotary-motion",
+    title: "从旋转到往复运动",
+    summary: "数一数主动轮转一圈时，齿轮、滑块和摆球各走了多远。再找出决定它们重复运动快慢的条件。",
+    question: "每隔相同时间转过相同角度，滑块也会走过相同距离吗？",
+    subjects: ["tech", "physics"],
+    grades: ["junior", "senior"],
+    steps: [
+      {
+        component: "tech-gears",
+        title: "用齿数换算转角",
+        action: "把主动轮设成 24 齿、从动轮设成 32 齿。让主动轮依次转过四个 90°。",
+        evidence: "每段转角都按同一齿数比传递。主动轮转完一圈，从动轮只转过四分之三圈。",
+      },
+      {
+        component: "tech-crank",
+        title: "追踪连杆另一端",
+        action: "比较曲柄在 0°、90°、180° 时的滑块位置，再把连杆调长，重复比较。",
+        evidence: "滑块受导轨限制。连杆倾斜时水平投影缩短，曲柄转过 90° 时滑块偏离行程中点。",
+      },
+      {
+        component: "phy-pendulum",
+        title: "比较另一种往复运动",
+        action: "沿时间轴从摆球释放处走到另一侧最高点，再回到起点。改变摆长重做一次。",
+        evidence: "摆球和滑块都会在端点换向。自由单摆的周期随摆长改变，滑块的往复周期由曲柄转速决定。",
+      },
+    ],
+    takeaway: "齿轮用固定比例传递转角。连杆把转角变成不均匀的直线位移。观察往复运动时，位置和运动方向一起重复才算完成一周期。",
   },
 ] as const;
 

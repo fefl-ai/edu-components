@@ -4,6 +4,136 @@
   "version": "0.2.2",
   "components": [
     {
+      "tag": "edu-math-section",
+      "example": {
+        "version": 1,
+        "id": "edu-math-section-example",
+        "kind": "edu-math-section",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "yaw": 45,
+          "pitch": 54.735610317245346,
+          "offset": 0
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-math-section"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "yaw": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 360
+              },
+              "pitch": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 90
+              },
+              "offset": {
+                "type": "number",
+                "minimum": -2,
+                "maximum": 2
+              }
+            },
+            "required": [
+              "yaw",
+              "pitch",
+              "offset"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "yaw": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 360
+                  },
+                  "pitch": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 90
+                  },
+                  "offset": {
+                    "type": "number",
+                    "minimum": -2,
+                    "maximum": 2
+                  }
+                },
+                "required": [
+                  "yaw",
+                  "pitch",
+                  "offset"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "mode",
+              "frame",
+              "params"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "tag": "edu-math-cylinder",
       "example": {
         "version": 1,

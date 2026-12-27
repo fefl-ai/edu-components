@@ -12,8 +12,8 @@ import {
 } from "../inquiry-guides.ts";
 
 test("STUDIO01 探究导览覆盖跨学科问题链与可验证步骤", () => {
-  assert.equal(INQUIRY_GUIDES.length, 5);
-  assert.equal(new Set(INQUIRY_GUIDES.map((guide) => guide.id)).size, 5);
+  assert.equal(INQUIRY_GUIDES.length, 7);
+  assert.equal(new Set(INQUIRY_GUIDES.map((guide) => guide.id)).size, 7);
   assert.ok(
     INQUIRY_GUIDES.filter((guide) => guide.subjects.length >= 2).length >= 4,
   );
@@ -80,4 +80,16 @@ test("STUDIO01 探究进度仅记录路径组件并可从本机数据恢复", ()
     total: 3,
     percent: 0,
   });
+});
+
+test("LAB02 新实验与先修实验可沿同一路径返回，进度互相独立", () => {
+  const geometry = inquiryGuide("solid-geometry");
+  const motion = inquiryGuide("rotary-motion");
+  assert.deepEqual(geometry.steps.map(s => s.component), ["math-blocks", "math-section", "math-cone"]);
+  assert.deepEqual(motion.steps.map(s => s.component), ["tech-gears", "tech-crank", "phy-pendulum"]);
+  assert.equal(guidesForComponent("phy-field")[0].id, "circuit-feedback");
+  const visits = parseVisited(serializeVisited(["math-section", "phy-field", "math-section"]));
+  assert.equal(progressFor(geometry, visits).completed, 1);
+  assert.equal(progressFor(motion, visits).completed, 0);
+  assert.equal(progressFor(inquiryGuide("circuit-feedback"), visits).total, 4);
 });

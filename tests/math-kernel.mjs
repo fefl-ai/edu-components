@@ -983,3 +983,166 @@ test("LAB01 圆锥拒绝非法尺寸、伪造帧与未知字段", async () => {
     assert.ok(validateMathInput({...input,data:{...data,...bad}}));
   }
 });
+
+test("LAB02 正方体截面反例：正六边形并非四条边，正方形与正三角形边界同源", async () => {
+  const {
+    sectionCube,
+    SECTION_DEFAULT,
+    SECTION_CUBE_CORNERS,
+  } = await import("../packages/math/src/section.ts");
+  const near = (actual, expected, tolerance = 1e-6) =>
+    assert.ok(
+      Math.abs(actual - expected) < tolerance,
+      `${actual} != ${expected}`,
+    );
+
+  const hex = sectionCube(SECTION_DEFAULT);
+  assert.equal(hex.sideCount, 6);
+  assert.equal(hex.regular, true);
+  assert.equal(hex.shapeName, "正六边形");
+  assert.equal(hex.vertices.length, 6);
+  assert.equal(hex.sides.length, 6);
+  near(hex.perimeter, 12 * Math.sqrt(2));
+  near(hex.area, 12 * Math.sqrt(3));
+  for (const side of hex.sides) near(side, 2 * Math.sqrt(2));
+  for (const angle of hex.angles) near(angle, 120, 1e-3);
+
+  const square = sectionCube({ yaw: 0, pitch: 90, offset: 0 });
+  assert.equal(square.sideCount, 4);
+  assert.equal(square.regular, true);
+  assert.equal(square.shapeName, "正方形");
+  near(square.area, 16);
+  near(square.perimeter, 16);
+
+  const triangle = sectionCube({
+    yaw: 45,
+    pitch: SECTION_DEFAULT.pitch,
+    offset: 1.9,
+  });
+  assert.equal(triangle.sideCount, 3);
+  assert.equal(triangle.regular, true);
+  assert.equal(triangle.shapeName, "正三角形");
+  const minSide = Math.min(...triangle.sides);
+  const maxSide = Math.max(...triangle.sides);
+  near(minSide, maxSide, 1e-4);
+
+  for (const model of [hex, square, triangle]) {
+    for (const [index, vertex] of model.vertices.entries()) {
+      const dot =
+        vertex[0] * model.normal[0] +
+        vertex[1] * model.normal[1] +
+        vertex[2] * model.normal[2];
+      near(dot, model.offset, 1e-6);
+      assert.ok(
+        vertex.every((coordinate) => Math.abs(coordinate) <= 2 + 1e-7),
+      );
+      assert.ok(
+        vertex.some((coordinate) => Math.abs(Math.abs(coordinate) - 2) < 1e-7),
+        `顶点 ${index} 应落在正方体表面`,
+      );
+      const projected = model.polygon[index];
+      const delta = model.vertices[index].map(
+        (coordinate, axis) =>
+          coordinate -
+          (model.planePoint[axis] +
+            projected[0] * model.u[axis] +
+            projected[1] * model.v[axis]),
+      );
+      near(Math.hypot(...delta), 0, 1e-6);
+    }
+    assert.ok(model.sideCount >= 3 && model.sideCount <= 6);
+    assert.equal(model.vertices.length, model.polygon.length);
+    assert.equal(model.sides.length, model.sideCount);
+    assert.equal(model.angles.length, model.sideCount);
+    assert.ok(model.area > 0.001);
+  }
+  assert.equal(SECTION_CUBE_CORNERS.length, 8);
+});
+
+test("LAB02 正方体截面演示：3、4、5、6 条边连续出现且五边形不是正多边形", async () => {
+  const {
+    sectionCube,
+    SECTION_PRESETS,
+    SECTION_DEMO_FRAME_MAX,
+    isSectionDemoParams,
+  } = await import("../packages/math/src/section.ts");
+  assert.equal(SECTION_DEMO_FRAME_MAX, 3);
+  const counts = [];
+  for (const [frame, preset] of SECTION_PRESETS.entries()) {
+    const model = sectionCube(preset.params);
+    counts.push(model.sideCount);
+    assert.ok(isSectionDemoParams(frame, preset.params));
+    assert.ok(model.perimeter > 0);
+    assert.ok(model.area > 0);
+    if (frame === 2) {
+      assert.equal(model.sideCount, 5);
+      assert.equal(model.regular, false);
+      assert.equal(model.shapeName, "五边形");
+    }
+  }
+  assert.deepEqual(counts, [3, 4, 5, 6]);
+});
+
+test("LAB02 正方体截面严格契约与边界：轴对齐面、参数范围和伪造演示帧", async () => {
+  const { sectionCube, SECTION_DEFAULT, SECTION_PRESETS } = await import(
+    "../packages/math/src/section.ts"
+  );
+  const { validateMathInput } = await import(
+    "../packages/math/src/contracts.ts"
+  );
+  const data = { ...SECTION_DEFAULT };
+  const input = {
+    version: 1,
+    kind: "edu-math-section",
+    id: "cube-section",
+    config: { mode: "interactive" },
+    data,
+  };
+  assert.equal(validateMathInput(input), null);
+  assert.equal(
+    validateMathInput({
+      ...input,
+      state: { mode: "demo", frame: 2, params: SECTION_PRESETS[2].params },
+    }),
+    null,
+  );
+  const forged = validateMathInput({
+    ...input,
+    state: { mode: "demo", frame: 2, params: SECTION_DEFAULT },
+  });
+  assert.ok(forged);
+  assert.equal(forged.code, "SCHEMA");
+  assert.equal(forged.path, "state.params");
+
+  const face = sectionCube({ yaw: 0, pitch: 90, offset: 2 });
+  assert.equal(face.sideCount, 4);
+  assert.equal(face.regular, true);
+  assert.ok(Math.abs(face.area - 16) < 1e-7);
+
+  const horizontal = sectionCube({ yaw: 137, pitch: 0, offset: -1.25 });
+  assert.equal(horizontal.sideCount, 4);
+  assert.equal(horizontal.regular, true);
+  assert.ok(Math.abs(horizontal.area - 16) < 1e-7);
+  // 水平截面到中心距离 1.25 cm 时应落在 y=-1.25。
+  for (const vertex of horizontal.vertices)
+    assert.ok(Math.abs(vertex[1] + 1.25) < 1e-6);
+
+  for (const bad of [
+    { yaw: -1, pitch: 45, offset: 0 },
+    { yaw: 361, pitch: 45, offset: 0 },
+    { yaw: 45, pitch: 91, offset: 0 },
+    { yaw: 45, pitch: 45, offset: 2.01 },
+    { yaw: 45, pitch: 45, offset: -2.01 },
+    { yaw: NaN, pitch: 45, offset: 0 },
+    { yaw: 45, pitch: 45, offset: 0, extra: 1 },
+  ]) {
+    assert.throws(() => sectionCube(bad), RangeError);
+    assert.ok(validateMathInput({ ...input, data: bad }));
+  }
+  assert.ok(
+    validateMathInput({
+      ...input,
+      state: { mode: "demo", frame: 4, params: SECTION_PRESETS[3].params },
+    }),
+  );
+});

@@ -21,7 +21,11 @@ export { MathCylinderPanel, registerMathCylinder } from "./cylinder-panel.ts";
 import { registerMathCone } from "./cone-panel.ts";
 export { MathConePanel, registerMathCone } from "./cone-panel.ts";
 
+import { registerMathSection } from "./section-panel.ts";
+export { MathSectionPanel, registerMathSection } from "./section-panel.ts";
+
 export function registerMath() {
+  registerMathSection();
   registerMathCone();
   registerMathCylinder();
   registerMathSampling();

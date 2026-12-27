@@ -169,6 +169,149 @@
       }
     },
     {
+      "tag": "edu-tech-crank",
+      "example": {
+        "version": 1,
+        "id": "edu-tech-crank-example",
+        "kind": "edu-tech-crank",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "crankRadiusM": 0.1,
+          "rodLengthM": 0.3,
+          "crankAngleDeg": 90,
+          "speedRpm": 30
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-tech-crank"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "crankRadiusM": {
+                "type": "number",
+                "minimum": 0.06,
+                "maximum": 0.15
+              },
+              "rodLengthM": {
+                "type": "number",
+                "minimum": 0.24,
+                "maximum": 0.6
+              },
+              "crankAngleDeg": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 360
+              },
+              "speedRpm": {
+                "type": "number",
+                "minimum": 10,
+                "maximum": 120
+              }
+            },
+            "required": [
+              "crankRadiusM",
+              "rodLengthM",
+              "crankAngleDeg",
+              "speedRpm"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 72
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "crankRadiusM": {
+                    "type": "number",
+                    "minimum": 0.06,
+                    "maximum": 0.15
+                  },
+                  "rodLengthM": {
+                    "type": "number",
+                    "minimum": 0.24,
+                    "maximum": 0.6
+                  },
+                  "crankAngleDeg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 360
+                  },
+                  "speedRpm": {
+                    "type": "number",
+                    "minimum": 10,
+                    "maximum": 120
+                  }
+                },
+                "required": [
+                  "crankRadiusM",
+                  "rodLengthM",
+                  "crankAngleDeg",
+                  "speedRpm"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "mode",
+              "frame",
+              "params"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "tag": "edu-tech-structure",
       "example": {
         "version": 1,

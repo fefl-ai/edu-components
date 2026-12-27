@@ -13,6 +13,18 @@
       "driverAngleDeg": 0
     }
   },
+  "edu-tech-crank": {
+    "version": 1,
+    "id": "edu-tech-crank-example",
+    "kind": "edu-tech-crank",
+    "config": { "mode": "interactive" },
+    "data": {
+      "crankRadiusM": 0.1,
+      "rodLengthM": 0.3,
+      "crankAngleDeg": 90,
+      "speedRpm": 30
+    }
+  },
   "edu-tech-structure": {
     "version": 1,
     "id": "edu-tech-structure-example",

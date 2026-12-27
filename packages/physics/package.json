@@ -16,6 +16,7 @@
     "./wave": "./src/wave-panel.ts",
     "./forces": "./src/forces-panel.ts",
     "./pendulum": "./src/pendulum-panel.ts",
+    "./field": "./src/field-panel.ts",
     "./kernels": "./src/kernels.ts",
     "./contracts": "./src/contracts.ts"
   },

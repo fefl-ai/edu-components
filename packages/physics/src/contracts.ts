@@ -3,6 +3,7 @@ import { describeIssue, kindError, type EduError } from "@cleverfengliang/core/e
 import { LEVER_LIMITS } from "./lever.ts";
 import { BUOYANCY_LIMITS } from "./buoyancy.ts";
 import { PENDULUM_LIMITS } from "./pendulum.ts";
+import { STRAIGHT_WIRE_FIELD_LIMITS, STRAIGHT_WIRE_LAST_FRAME, straightWireFieldAtFrame } from "./field.ts";
 
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();
@@ -38,6 +39,23 @@ function envelope<K extends string, D extends z.ZodType>(kind: K, data: D, frame
       .optional(),
   });
 }
+
+const fieldData = z.strictObject({
+  currentA: finiteNumber
+    .min(STRAIGHT_WIRE_FIELD_LIMITS.currentA.min)
+    .max(STRAIGHT_WIRE_FIELD_LIMITS.currentA.max),
+  direction: z.enum(["up", "down"]),
+  distanceM: finiteNumber
+    .min(STRAIGHT_WIRE_FIELD_LIMITS.distanceM.min)
+    .max(STRAIGHT_WIRE_FIELD_LIMITS.distanceM.max),
+  angleDeg: finiteNumber
+    .min(STRAIGHT_WIRE_FIELD_LIMITS.angleDeg.min)
+    .max(STRAIGHT_WIRE_FIELD_LIMITS.angleDeg.max),
+  timeS: finiteNumber
+    .min(STRAIGHT_WIRE_FIELD_LIMITS.timeS.min)
+    .max(STRAIGHT_WIRE_FIELD_LIMITS.timeS.max),
+});
+const fieldEnvelope = envelope("edu-phy-field", fieldData, z.int().min(0).max(STRAIGHT_WIRE_LAST_FRAME));
 
 export const schemas = {
   "edu-phy-kinematics": envelope(
@@ -139,6 +157,27 @@ export const schemas = {
         code: "custom",
         path: ["state", "params", "timeS"],
         message: "演示时间须为帧号 × 0.05 s",
+      });
+    }
+  }),
+  "edu-phy-field": fieldEnvelope.extend({
+    state: fieldEnvelope.shape.state.unwrap().extend({
+      demoBase: fieldData.optional(),
+    }).optional(),
+  }).superRefine(({ data, state }, ctx) => {
+    if (!state) return;
+    if (state.mode !== "demo") {
+      if (state.demoBase) ctx.addIssue({
+        code: "custom", path: ["state", "demoBase"], message: "仅演示模式可携带起始参数",
+      });
+      return;
+    }
+    const expected = straightWireFieldAtFrame(state.demoBase ?? data, state.frame);
+    for (const key of Object.keys(expected) as Array<keyof typeof expected>) {
+      if (state.params[key] !== expected[key]) ctx.addIssue({
+        code: "custom",
+        path: ["state", "params", key],
+        message: "演示参数须与起始参数及帧号一致",
       });
     }
   }),

@@ -19,8 +19,6 @@ import {
   DEFAULT_PATH_EDGES,
   DEFAULT_SORT_ARRAY,
 } from "./packages/it/src/kernels";
-import { art } from "./art";
-import { bindLesson } from "./lesson";
 import {
   INQUIRY_GUIDES,
   INQUIRY_GRADE_NAMES,
@@ -34,28 +32,35 @@ import {
   serializeVisited,
   type InquiryGuide,
 } from "./inquiry-guides";
-// Keep unrelated Lit panels and their renderers off the museum's startup path.
-const subjects = {
-  it: async () => (await import("./packages/it/src/index")).register2D(),
-  math: async () => (await import("./packages/math/src/index")).registerMath(),
-  tech: async () => (await import("./packages/tech/src/index")).registerTech(),
-  physics: async () => (await import("./packages/physics/src/index")).registerPhysics(),
-  science: async () => (await import("./packages/science/src/index")).registerScience(),
-  geography: async () => (await import("./packages/geography/src/index")).registerGeography(),
-  chemistry: async () => (await import("./packages/chemistry/src/index")).registerChemistry(),
-};
-const individualPanels: Partial<Record<string, () => Promise<void>>> = {
-  sorter: async () => (await import("./packages/it/src/sorter")).register3D(),
-  "math-cone": async () => (await import("./packages/math/src/cone-panel")).registerMathCone(),
-  "tech-gears": async () => (await import("./packages/tech/src/gears-panel")).registerTechGears(),
-  "phy-pendulum": async () => (await import("./packages/physics/src/pendulum-panel")).registerPhysicsPendulum(),
-};
+// Use the same subpath and registration function as the integration snippet.
+// Importing an entire subject here would register unrelated panels and load their UI.
+const panels = import.meta.glob<Record<string, () => void>>(
+  "./packages/{math,physics,tech,science,geography}/src/*-panel.ts",
+);
+async function loadPanel(it: Entry, path: string, register: string) {
+  if (customElements.get(it.tag)) return;
+  if (it.subject === "it") {
+    if (it.name === "signal") return (await import("./packages/it/src/signal-panel")).registerSignal();
+    if (it.name === "sorter") return (await import("./packages/it/src/sorter")).register3D();
+    return (await import("./packages/it/src/index")).register2D();
+  }
+  if (it.subject === "chemistry") {
+    return (await import("./packages/chemistry/src/index")).registerChemistry();
+  }
+  const file = it.name === "sci-shadow" || it.name === "sci-circuit" ? it.name : path.slice(1);
+  const load = panels[`./packages/${it.subject}/src/${file}-panel.ts`];
+  if (!load) throw new Error(`没有找到实验台 ${it.tag}`);
+  (await load())[register]();
+}
 
 const componentExamples: Partial<Record<string, {
   path: string;
   register: string;
   example: {data: object};
 }>> = {
+  "math-section": { path: "/section", register: "registerMathSection", example: mathExamples["edu-math-section"] },
+  "tech-crank": { path: "/crank", register: "registerTechCrank", example: techExamples["edu-tech-crank"] },
+  "phy-field": { path: "/field", register: "registerPhysicsField", example: physicsExamples["edu-phy-field"] },
   "geo-climate": { path: "/climate", register: "registerGeographyClimate", example: geographyExamples["edu-geo-climate"] },
   "geo-contour": { path: "/contour", register: "registerGeographyContour", example: geographyExamples["edu-geo-contour"] },
   "geo-graticule": { path: "/graticule", register: "registerGeographyGraticule", example: geographyExamples["edu-geo-graticule"] },
@@ -81,6 +86,41 @@ const componentExamples: Partial<Record<string, {
   "tech-control": { path: "/control", register: "registerTechControl", example: techExamples["edu-tech-control"] },
   "tech-gears": { path: "/gears", register: "registerTechGears", example: techExamples["edu-tech-gears"] },
   "tech-system": { path: "/system", register: "registerTechSystem", example: techExamples["edu-tech-system"] },
+};
+
+const integrationPaths: Partial<Record<string, [string, string]>> = {
+  "sorter": ["/sorter", "register3D"],
+  "parameter": ["/controls", "registerParameter"],
+  "playback": ["/controls", "registerPlayback"],
+  "waveform": ["/waveform", "registerWaveform"],
+  "scatter": ["/scatter", "registerScatter"],
+  "record-table": ["/record-table", "registerRecordTable"],
+  "linked-analysis": ["/linked-analysis", "registerLinkedAnalysis"],
+  "clustering": ["/clustering", "registerClustering"],
+  "association": ["/association", "registerAssociation"],
+  "knn": ["/knn", "registerKnn"],
+  "cleaning": ["/cleaning", "registerCleaning"],
+  "stream-sampling": ["/stream", "registerStreamSampling"],
+  "pathfinding": ["/pathfinding", "registerPathfinding"],
+  "sequence": ["/sequence", "registerSequence"],
+  "flowchart": ["/flowchart", "registerFlowchart"],
+  "encoding": ["/encoding", "registerEncoding"],
+  "binary": ["/binary", "registerBinary"],
+  "sort-search": ["/sort-search", "registerSortSearch"],
+  "structures": ["/structures", "registerStructures"],
+  "network": ["/network", "registerNetwork"],
+  "control-loop": ["/control-loop", "registerControlLoop"],
+  "security": ["/security", "registerSecurity"],
+  "qa-rules": ["/qa-rules", "registerQaRules"],
+  "logic-cpu": ["/logic-cpu", "registerLogicCpu"],
+  "math-sampling": ["/sampling", "registerMathSampling"],
+  "math-simpson": ["/simpson", "registerMathSimpson"],
+  "math-function": ["/function", "registerMathFunction"],
+  "tech-structure": ["/structure", "registerTechStructure"],
+  "tech-workflow": ["/workflow", "registerTechWorkflow"],
+  "phy-kinematics": ["/kinematics", "registerPhysicsKinematics"],
+  "phy-circuit": ["/circuit", "registerPhysicsCircuit"],
+  "phy-optics": ["/optics", "registerPhysicsOptics"],
 };
 
 const entries = [
@@ -429,6 +469,30 @@ const entries = [
     "#47e4d2",
   ],
   [
+    "math-section",
+    "正方体截面",
+    "移动切平面，找出三角形到六边形的截面。",
+    "先观察穿过六条棱中点的截面，再平移切面。哪些顶点会重合？",
+    "#161c36",
+    "#acbaff",
+  ],
+  [
+    "tech-crank",
+    "曲柄滑块机构",
+    "转动曲柄，追踪连杆怎样带动滑块往复运动。",
+    "转到 90° 时滑块正好走过一半行程吗？固定曲柄半径，再把连杆调长试试。",
+    "#102f2f",
+    "#54e2b5",
+  ],
+  [
+    "phy-field",
+    "直导线周围的磁场",
+    "移动测点、反转电流，验证右手定则。",
+    "从上方看电流朝向自己时，磁感线沿哪个方向环绕？把测点距离加倍，再比较磁场大小。",
+    "#202537",
+    "#ffc170",
+  ],
+  [
     "math-cone",
     "圆锥展开与扇形",
     "展开圆锥，比较母线、扇形弧长和底面周长。",
@@ -606,15 +670,12 @@ const RETAINED_3D_NAMES = [
 ] as const;
 const RETAINED_3D = new Set<string>(RETAINED_3D_NAMES);
 /** 面板内嵌 3D 舞台的新组件（不进美术馆，画廊标记 3D 并按子路径加载）。 */
-const EMBEDDED_3D = new Set<string>(["math-cone", "tech-gears", "phy-pendulum", "sci-moon", "math-cylinder", "math-blocks", "geo-contour", "geo-graticule", "geo-seasons", "phy-forces"]);
+const featured = new Set(["math-section", "tech-crank", "phy-field"]);
+const unpublished = new Set([...featured, "math-cone", "tech-gears", "phy-pendulum", "sci-moon", "math-cylinder"]);
+const EMBEDDED_3D = new Set<string>([...unpublished, "math-blocks", "geo-contour", "geo-graticule", "geo-seasons", "phy-forces"]);
 const retained3DEntries = RETAINED_3D_NAMES.map(
   (name) => entries.find((it) => it.name === name)!,
 );
-const chemistryPreviews = import.meta.glob<string>("./docs/chemistry/previews/*-panel.png",{eager:true,import:"default",query:"?url"});
-function cardArt(name:string){
- const src=chemistryPreviews["./docs/chemistry/previews/"+name+"-panel.png"];
- return src ? '<img loading="lazy" alt="" src="'+src+'">' : art(name);
-}
 const SUBJECT_NAMES: Record<string, string> = INQUIRY_SUBJECT_NAMES;
 const has3D = (name: string) => RETAINED_3D.has(name) || EMBEDDED_3D.has(name);
 
@@ -656,92 +717,33 @@ function enforce2DDisplay(component: HTMLElement, name: string) {
 }
 
 const el = (id: string) => document.getElementById(id)!;
-el("jump-catalog").textContent = "组件目录";
-
-function initFxCanvas() {
-  const canvas = document.getElementById("fx-bg") as HTMLCanvasElement | null;
-  if (!canvas || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  let w = 0;
-  let h = 0;
-  const mouse = { x: -9999, y: -9999 };
-  const pts = Array.from({ length: 34 }, () => ({
-    x: Math.random(),
-    y: Math.random(),
-    vx: (Math.random() - 0.5) * 0.00045,
-    vy: (Math.random() - 0.5) * 0.00045,
-    r: 1.3 + Math.random() * 1.4,
-  }));
-  const resize = () => {
-    w = canvas.width = window.innerWidth;
-    h = canvas.height = window.innerHeight;
-  };
-  resize();
-  window.addEventListener("resize", resize);
-  window.addEventListener("pointermove", (e) => {
-    mouse.x = e.clientX;
-    mouse.y = e.clientY;
-  });
-  const tick = () => {
-    ctx.clearRect(0, 0, w, h);
-    for (const p of pts) {
-      p.x = (p.x + p.vx + 1) % 1;
-      p.y = (p.y + p.vy + 1) % 1;
-      const px = p.x * w;
-      const py = p.y * h;
-      const dm = Math.hypot(px - mouse.x, py - mouse.y);
-      if (dm < 170) {
-        ctx.strokeStyle = `rgba(45,212,191,${(1 - dm / 170) * 0.45})`;
-        ctx.beginPath();
-        ctx.moveTo(px, py);
-        ctx.lineTo(mouse.x, mouse.y);
-        ctx.stroke();
-      }
-      ctx.fillStyle = "rgba(45,212,191,0.55)";
-      ctx.beginPath();
-      ctx.arc(px, py, p.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    for (let i = 0; i < pts.length; i++) {
-      for (let j = i + 1; j < pts.length; j++) {
-        const ax = pts[i].x * w;
-        const ay = pts[i].y * h;
-        const bx = pts[j].x * w;
-        const by = pts[j].y * h;
-        const d = Math.hypot(ax - bx, ay - by);
-        if (d < 130) {
-          ctx.strokeStyle = `rgba(14,165,233,${(1 - d / 130) * 0.22})`;
-          ctx.beginPath();
-          ctx.moveTo(ax, ay);
-          ctx.lineTo(bx, by);
-          ctx.stroke();
-        }
-      }
-    }
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-}
-
-initFxCanvas();
-
 // 全库目录抽屉：从 3D 科学教室随时检索全部组件。
-const indexDrawer = document.getElementById("index-drawer");
-const indexBackdrop = document.getElementById("index-backdrop");
-const openIndex = () => {
-  if (!indexDrawer || !indexBackdrop) return;
-  indexBackdrop.hidden = false;
-  indexDrawer.hidden = false;
+const indexDrawer = el("index-drawer");
+const indexBackdrop = el("index-backdrop");
+const catalogButton = el("jump-catalog");
+const background = [document.querySelector<HTMLElement>(".top")!, el("gallery"), el("detail")];
+function openIndex() {
+  if (!indexDrawer.hidden) return;
+  indexBackdrop.hidden = indexDrawer.hidden = false;
+  catalogButton.setAttribute("aria-expanded", "true");
+  for (const node of background) node.inert = true;
   activeMuseum?.setCovered(true);
-};
-const closeIndex = () => {
-  if (!indexDrawer || !indexBackdrop) return;
-  indexBackdrop.hidden = true;
-  indexDrawer.hidden = true;
+  if (!cards.size) {
+    catalog.forEach(cardFor);
+    list();
+  }
+  // 手机打开目录时避免键盘自动弹出，桌面可直接输入。
+  (matchMedia("(pointer: coarse)").matches ? el("close-index") : search).focus({ preventScroll: true });
+}
+function closeIndex() {
+  if (indexDrawer.hidden) return;
+  indexBackdrop.hidden = indexDrawer.hidden = true;
+  for (const node of background) node.inert = false;
+  catalogButton.setAttribute("aria-expanded", "false");
   activeMuseum?.setCovered(false);
-};
-document.getElementById("jump-catalog")?.addEventListener("click", openIndex);
+  catalogButton.focus({ preventScroll: true });
+}
+catalogButton.addEventListener("click", openIndex);
 document.getElementById("close-index")?.addEventListener("click", closeIndex);
 indexBackdrop?.addEventListener("click", closeIndex);
 document.getElementById("cards")?.addEventListener("click", (e) => {
@@ -761,6 +763,7 @@ let activeGuideId = INQUIRY_GUIDES[0].id;
 let activeDetailName = "";
 const inquiryDialog = document.getElementById("inquiry-dialog") as HTMLDialogElement | null;
 const inquiryTabs = document.getElementById("inquiry-tabs");
+el("guide-count").textContent = String(INQUIRY_GUIDES.length);
 const inquiryMain = document.getElementById("inquiry-main");
 const inquirySteps = document.getElementById("inquiry-steps");
 const inquiryLinks = document.getElementById("inquiry-links");
@@ -840,6 +843,8 @@ function openInquiry(guideId?: string) {
   activeGuideId = selected.id;
   renderInquiry();
   if (inquiryDialog && !inquiryDialog.open) inquiryDialog.showModal();
+  inquiryMain?.scrollTo(0, 0);
+  inquiryTabs?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
 function renderInquiryLinks(name: string) {
@@ -881,6 +886,8 @@ inquiryTabs?.addEventListener("click", (event) => {
   if (!button?.dataset.guide) return;
   activeGuideId = button.dataset.guide;
   renderInquiry();
+  inquiryMain?.scrollTo(0, 0);
+  inquiryTabs?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
 });
 inquirySteps?.addEventListener("click", (event) => {
   if ((event.target as HTMLElement).closest("[data-inquiry-link]")) closeInquiry();
@@ -890,21 +897,17 @@ inquiryLinks?.addEventListener("click", (event) => {
   if (button?.dataset.guide) openInquiry(button.dataset.guide);
 });
 window.addEventListener("keydown", (e) => {
-  if (document.activeElement?.tagName === "INPUT") return;
   if (document.querySelector("dialog[open]")) return;
+  if (e.key === "Escape" && !indexDrawer.hidden) {
+    e.preventDefault();
+    closeIndex();
+    return;
+  }
+  if (document.activeElement?.tagName === "INPUT") return;
   if ((e.key === "i" || e.key === "I") && !el("gallery").hidden) {
     if (indexDrawer?.hidden) openIndex();
     else closeIndex();
-  } else if (e.key === "Escape" && indexDrawer && !indexDrawer.hidden) {
-    closeIndex();
   }
-});
-document.getElementById("cards")?.addEventListener("pointermove", (e) => {
-  const card = (e.target as HTMLElement).closest<HTMLElement>(".card");
-  if (!card) return;
-  const r = card.getBoundingClientRect();
-  card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-  card.style.setProperty("--my", `${e.clientY - r.top}px`);
 });
 const GRADE_MAP: Record<string, string[]> = {
   signal: ["primary", "junior", "senior"],
@@ -941,6 +944,9 @@ const GRADE_MAP: Record<string, string[]> = {
   "phy-buoyancy": ["junior"],
   "sci-heat": ["primary"],
   "math-cylinder": ["primary", "junior"],
+  "math-section": ["junior", "senior"],
+  "tech-crank": ["junior", "senior"],
+  "phy-field": ["junior", "senior"],
   "math-cone": ["junior", "senior"],
   "tech-gears": ["junior", "senior"],
   "phy-pendulum": ["junior", "senior"],
@@ -984,38 +990,58 @@ const subjectFilters = Array.from(
 let group = 0;
 let grade = "";
 let subject = "";
+for (const id of ["drawer-count", "usage-count", "usage-count-mobile"]) {
+  el(id).textContent = String(entries.length);
+}
+const modelCount = entries.filter(it => has3D(it.name)).length;
+el("model-count").textContent = el("usage-model-count").textContent = String(modelCount);
+el("usage-museum-count").textContent = String(RETAINED_3D.size);
+el("usage-embedded-count").textContent = String(modelCount - RETAINED_3D.size);
+type Entry = (typeof entries)[number];
+const cards = new Map<string, HTMLAnchorElement>();
+const catalog = [...entries].sort((a, b) => Number(featured.has(b.name)) - Number(featured.has(a.name)));
+let artModule: Promise<typeof import("./art")> | undefined;
+function cardFor(it: Entry) {
+  const cached = cards.get(it.name);
+  if (cached) return cached;
+  const link = document.createElement("a");
+  link.className = "card";
+  link.dataset.subject = it.subject;
+  link.href = "#" + it.name;
+  const mode = !has3D(it.name) ? "2D" :
+    (it.name === "sorter" || it.subject === "chemistry" || EMBEDDED_3D.has(it.name)) ? "3D" : "2D+3D";
+  link.innerHTML = `<div class="art"><span>${mode}</span></div>
+    <div class="copy"><div class="line"><strong>${it.title}</strong><span class="arrow" aria-hidden="true">↗</span></div>
+      <p>${it.desc}</p><div class="card-meta"><span>${SUBJECT_NAMES[it.subject]}</span><code title="&lt;${it.tag}&gt;">&lt;${it.tag}&gt;</code></div>
+    </div>`;
+  cards.set(it.name, link);
+  return link;
+}
+
 function list() {
-  const q = search.value.trim().toLowerCase();
-  const items = entries.filter(
-    (it) =>
-      (!group || it.group === group || (group === 3 && has3D(it.name))) &&
-      (!grade || (GRADE_MAP[it.name]?.includes(grade) ?? false)) &&
-      (!subject || it.subject === subject) &&
-      [it.title, it.desc, it.tag, it.subject==="chemistry"?"3d 化学":has3D(it.name) ? "3d 2d" : "2d"]
-        .join(" ")
-        .toLowerCase()
-        .includes(q),
-  );
-  const drawerCount = document.getElementById("drawer-count");
-  if (drawerCount) drawerCount.textContent = String(entries.length);
-  for (const id of ["usage-count", "usage-count-mobile"]) {
-    const usageCount = document.getElementById(id);
-    if (usageCount) usageCount.textContent = String(entries.length);
-  }
-  const drawerTitle = document.getElementById("drawer-title");
-  if (drawerTitle) {
-    drawerTitle.textContent =
-      items.length === entries.length
-        ? `组件目录 · ${entries.length} 实验台`
-        : `组件目录 · ${items.length} / ${entries.length} 实验台`;
-  }
-  el("cards").innerHTML = items
-    .map(
-      (it) =>
-        `<a class="card" data-subject="${it.subject}" href="#${it.name}"><div class="art" style="background:${it.bg};color:${it.color}">${cardArt(it.name)}<span>${has3D(it.name) ? ((it.name === "sorter" || it.subject==="chemistry" || EMBEDDED_3D.has(it.name)) ? "3D" : "2D+3D") : "2D"}</span></div><div class="copy"><div class="line"><strong>${it.title}</strong><span class="arrow">↗</span></div><p>${it.desc}</p><code title="&lt;${it.tag}&gt;">&lt;${it.tag}&gt;</code></div></a>`,
-    )
-    .join("");
+  const terms = search.value.trim().toLowerCase().split(/\s+/);
+  const items = catalog.filter(it => {
+    if (group === 3 ? !has3D(it.name) : group && it.group !== group) return false;
+    if (grade && !GRADE_MAP[it.name]?.includes(grade)) return false;
+    if (subject && it.subject !== subject) return false;
+    const mode = it.subject === "chemistry" ? "3d" : has3D(it.name) ? "3d 2d" : "2d";
+    const text = [it.title, it.desc, it.tag, SUBJECT_NAMES[it.subject], mode].join(" ").toLowerCase();
+    return terms.every(term => text.includes(term));
+  });
+  el("drawer-count").textContent = items.length === entries.length
+    ? String(entries.length) : `${items.length} / ${entries.length}`;
+  el("cards").replaceChildren(...items.map(cardFor));
   el("empty").hidden = !!items.length;
+  indexDrawer.scrollTop = 0;
+  // 先呈现文本链接。插图模块加载失败时，筛选和跳转仍可用。
+  if (!artModule) {
+    artModule = import("./art");
+    void artModule.then(({ cardArt }) => {
+      for (const [name, card] of cards) {
+        card.querySelector(".art")!.insertAdjacentHTML("afterbegin", cardArt(name));
+      }
+    }).catch(() => { artModule = undefined; });
+  }
 }
 filters.forEach((btn, i) =>
   btn.addEventListener("click", () => {
@@ -1047,7 +1073,6 @@ el("empty").querySelector("button")!.onclick = () => {
   subjectFilters.forEach((b, idx) => b.setAttribute("aria-pressed", String(idx === 0)));
   filters[0].click();
 };
-list();
 const usageDialog = el("usage-dialog") as HTMLDialogElement;
 el("guide").onclick = () => usageDialog.showModal();
 el("close").onclick = () => usageDialog.close();
@@ -1119,6 +1144,7 @@ let disposeLesson: (() => void) | undefined;
 let revision = 0;
 let scroll = 0;
 async function route() {
+  closeIndex();
   disposeLesson?.();
   disposeLesson = undefined;
   const rev = ++revision;
@@ -1179,86 +1205,12 @@ async function route() {
   el("copy").textContent = "复制代码";
   el("copy-ai").textContent = "复制给 AI 的提示词";
   document.querySelector("details")!.open = false;
-  const isSorter3D = it.name === "sorter";
   const hasModel3D = has3D(it.name);
   const local = componentExamples[it.name];
-  const [path, register] = local ? [local.path, local.register] : it.subject==="chemistry"?["","registerChemistry"]:isSorter3D
-    ? ["/sorter", "register3D"]
-    : it.name === "parameter"
-      ? ["/controls", "registerParameter"]
-      : it.name === "playback"
-        ? ["/controls", "registerPlayback"]
-        : it.name === "waveform"
-          ? ["/waveform", "registerWaveform"]
-          : it.name === "scatter"
-            ? ["/scatter", "registerScatter"]
-            : it.name === "record-table"
-              ? ["/record-table", "registerRecordTable"]
-          : it.name === "linked-analysis"
-            ? ["/linked-analysis", "registerLinkedAnalysis"]
-            : it.name === "clustering"
-              ? ["/clustering", "registerClustering"]
-              : it.name === "association"
-                ? ["/association", "registerAssociation"]
-                : it.name === "knn"
-                  ? ["/knn", "registerKnn"]
-                  : it.name === "cleaning"
-                    ? ["/cleaning", "registerCleaning"]
-                    : it.name === "stream-sampling"
-                      ? ["/stream", "registerStreamSampling"]
-                      : it.name === "pathfinding"
-                        ? ["/pathfinding", "registerPathfinding"]
-                        : it.name === "sequence"
-                          ? ["/sequence", "registerSequence"]
-                          : it.name === "flowchart"
-                            ? ["/flowchart", "registerFlowchart"]
-                            : it.name === "encoding"
-                              ? ["/encoding", "registerEncoding"]
-                              : it.name === "binary"
-                                ? ["/binary", "registerBinary"]
-                                : it.name === "sort-search"
-                                  ? ["/sort-search", "registerSortSearch"]
-                                  : it.name === "structures"
-                                    ? ["/structures", "registerStructures"]
-                                    : it.name === "network"
-                                      ? ["/network", "registerNetwork"]
-                                      : it.name === "control-loop"
-                                        ? ["/control-loop", "registerControlLoop"]
-                                        : it.name === "security"
-                                          ? ["/security", "registerSecurity"]
-                                          : it.name === "qa-rules"
-                                            ? ["/qa-rules", "registerQaRules"]
-                                            : it.name === "logic-cpu"
-                                              ? ["/logic-cpu", "registerLogicCpu"]
-                                              : it.name === "math-sampling"
-                                                ? ["/sampling", "registerMathSampling"]
-                                                : it.name === "math-simpson"
-                                                  ? ["/simpson", "registerMathSimpson"]
-                                                  : it.name === "math-function"
-                                                    ? ["/function", "registerMathFunction"]
-                                                    : it.name === "tech-structure"
-                                                      ? ["/structure", "registerTechStructure"]
-                                                      : it.name === "tech-workflow"
-                                                        ? ["/workflow", "registerTechWorkflow"]
-                                                        : it.name === "phy-kinematics"
-                                                          ? ["/kinematics", "registerPhysicsKinematics"]
-                                                          : it.name === "phy-circuit"
-                                                            ? ["/circuit", "registerPhysicsCircuit"]
-                                                            : it.name === "phy-optics"
-                                                              ? ["/optics", "registerPhysicsOptics"]
-                                                              : ["", "register2D"];
-  const pkg = it.subject==="chemistry"?"@cleverfengliang/chemistry":
-    it.subject === "math"
-      ? "@cleverfengliang/math"
-      : it.subject === "tech"
-        ? "@cleverfengliang/tech"
-        : it.subject === "physics"
-          ? "@cleverfengliang/physics"
-          : it.subject === "science"
-            ? "@cleverfengliang/science"
-            : it.subject === "geography"
-              ? "@cleverfengliang/geography"
-              : "@cleverfengliang/it";
+  const [path, register] = local ? [local.path, local.register]
+    : it.subject === "chemistry" ? ["", "registerChemistry"]
+    : integrationPaths[it.name] ?? ["", "register2D"];
+  const pkg = `@cleverfengliang/${it.subject}`;
   const input = {
     version: 1,
     id: it.name,
@@ -1354,14 +1306,16 @@ async function route() {
                                                                 ? { focalLength: 10, objectDistance: 20, objectHeight: 4, occludedHalf: false }
                                                                 : {},
   };
-  const availability = local ? "工作区示例，接入前核对所用包版本的导出路径。" : "";
+  const availability = unpublished.has(it.name) ? "工作区示例，接入前核对所用包版本的导出路径。" : "";
   const esmCode =
     `${availability ? "// " + availability + "\n" : ""}${hasModel3D ? "// 需要 three 0.180.0 和 WebGL2\n" : ""}import { ${register} } from '${pkg}${path}'
 ${register}()
 const component = document.createElement('${it.tag}')
 component.input = ${JSON.stringify(input, null, 2)}
 document.body.append(component)`;
-  const npmCode = hasModel3D
+  const npmCode = availability
+    ? "# 当前为工作区候选，npm 已发布版本暂不包含此组件。\n# 使用本地打包产物接入，详见仓库 README。"
+    : hasModel3D
     ? `# 安装组件包与 3D 运行时依赖\nnpm install ${pkg} three@0.180.0\n\n# 或使用 pnpm\npnpm add ${pkg} three@0.180.0`
     : `# 安装零 Three.js 依赖的 2D 组件包\nnpm install ${pkg}\n\n# 或使用 pnpm\npnpm add ${pkg}`;
   lastAiPrompt = `${availability}请使用 ${pkg} 中的 <${it.tag}> 组件（${it.title}）制作一页可交互教学页面：
@@ -1383,18 +1337,19 @@ ${JSON.stringify(input, null, 2)}`;
       `<span class="meta-pill">${pkg}</span>`,
     ].join(" ");
   }
-  if (!customElements.get(it.tag)) {
-    preview.textContent = "正在加载实验台…";
-    try {
-      const load = individualPanels[it.name] ?? subjects[it.subject as keyof typeof subjects];
-      await load();
-    } catch (error) {
-      if (rev === revision) {
-        console.error("实验台加载失败", error);
-        preview.textContent = "实验台加载失败，请刷新后重试。";
-      }
-      return;
+  preview.textContent = "正在加载实验台…";
+  let lesson: typeof import("./lesson");
+  try {
+    [lesson] = await Promise.all([
+      import("./lesson"),
+      loadPanel(it, path, register),
+    ]);
+  } catch (error) {
+    if (rev === revision) {
+      console.error("实验台加载失败", error);
+      preview.textContent = "实验台加载失败，请刷新后重试。";
     }
+    return;
   }
   if (rev !== revision) return;
   const component = document.createElement(it.tag);
@@ -1402,7 +1357,7 @@ ${JSON.stringify(input, null, 2)}`;
   if (!hasModel3D) enforce2DDisplay(component, it.name);
   preview.replaceChildren(component);
   applyPreviewTheme();
-  disposeLesson = bindLesson(it.name, it.title, component, input);
+  disposeLesson = lesson.bindLesson(it.name, it.title, component, input);
 }
 // 首页为 3D 科学剧场：导演台、章节导航、光学控制与紧凑展品导航。
 type ViewMode = "curated" | "roam";

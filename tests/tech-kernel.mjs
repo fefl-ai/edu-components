@@ -13,6 +13,15 @@ import {
   evaluateGears,
   toothPhase,
 } from "../packages/tech/src/gears.ts";
+import {
+  CRANK_DEFAULT_PARAMS,
+  CRANK_DEMO_STEP_DEG,
+  CRANK_LAST_FRAME,
+  CRANK_LIMITS,
+  CRANK_PRESETS,
+  crankParamsAtFrame,
+  evaluateCrank,
+} from "../packages/tech/src/crank.ts";
 import { validateTechInput } from "../packages/tech/src/contracts.ts";
 
 test("TCH01 结构受力与稳定性：三角形抗剪切、倾角越界倾倒与加宽支撑恢复", () => {
@@ -508,4 +517,278 @@ test("LAB01 主动轮转满一圈，从动轮按齿数比保留累计转角", ()
   const delta = (driven.angleDeg-driven.phaseDeg+360)%360;
   assert.ok(Math.abs(delta-90)<1e-9, "顺时针 270° 等价于逆时针 90°");
   assert.equal(result.driverAngleDeg,360);
+});
+
+const crankBase = {
+  crankRadiusM: 0.1,
+  rodLengthM: 0.3,
+  crankAngleDeg: 90,
+  speedRpm: 30,
+};
+const crankNear = (actual, expected, tolerance, message) => {
+  assert.ok(
+    Math.abs(actual - expected) <= tolerance,
+    `${message}: ${actual} vs ${expected}`,
+  );
+};
+
+test("LAB02 曲柄滑块反例：曲柄转到 90° 时滑块不在行程中点", () => {
+  const right = evaluateCrank(crankBase);
+  crankNear(
+    right.sliderXM,
+    Math.sqrt(0.3 ** 2 - 0.1 ** 2),
+    1e-12,
+    "90° 滑块位置",
+  );
+  crankNear(
+    right.sliderOffsetFromMidpointM,
+    right.sliderXM - 0.3,
+    1e-12,
+    "距中点偏差",
+  );
+  assert.ok(right.sliderOffsetFromMidpointM < 0, "90° 时滑块应位于中点左侧");
+  assert.ok(right.sliderOffsetPercentStroke > 8.5);
+  assert.equal(right.isRightAngle, true);
+  assert.equal(right.offsetDirection, "left");
+  assert.match(right.summary, /反例/);
+
+  const opposite = evaluateCrank({ ...crankBase, crankAngleDeg: 270 });
+  crankNear(opposite.sliderXM, right.sliderXM, 1e-12, "90° 与 270° 位置相同");
+  assert.equal(opposite.isRightAngle, true);
+  assert.ok(opposite.sliderVelocityMps > 0, "270° 向右运动");
+  assert.ok(right.sliderVelocityMps < 0, "90° 向左运动");
+});
+
+test("LAB02 止点：0°/180° 速度为 0，行程等于 2r，加速度仍非零", () => {
+  const outer = evaluateCrank({ ...crankBase, crankAngleDeg: 0 });
+  const inner = evaluateCrank({ ...crankBase, crankAngleDeg: 180 });
+  crankNear(
+    outer.sliderXM,
+    crankBase.rodLengthM + crankBase.crankRadiusM,
+    1e-12,
+    "外止点",
+  );
+  crankNear(
+    inner.sliderXM,
+    crankBase.rodLengthM - crankBase.crankRadiusM,
+    1e-12,
+    "内止点",
+  );
+  crankNear(
+    outer.sliderXM - inner.sliderXM,
+    2 * crankBase.crankRadiusM,
+    1e-12,
+    "行程",
+  );
+  crankNear(outer.sliderVelocityMps, 0, 1e-10, "外止点速度");
+  crankNear(inner.sliderVelocityMps, 0, 1e-10, "内止点速度");
+
+  const omega = (2 * Math.PI * crankBase.speedRpm) / 60;
+  const r = crankBase.crankRadiusM;
+  const l = crankBase.rodLengthM;
+  crankNear(
+    outer.sliderAccelerationMps2,
+    -r * omega ** 2 * (1 + r / l),
+    1e-8,
+    "外止点加速度",
+  );
+  crankNear(
+    outer.sliderAccelerationMps2 * -1,
+    r * omega ** 2 * (1 + r / l),
+    1e-8,
+    "外止点加速度方向",
+  );
+  crankNear(
+    inner.sliderAccelerationMps2,
+    r * omega ** 2 * (1 - r / l),
+    1e-8,
+    "内止点加速度",
+  );
+});
+
+test("LAB02 刚体约束：任意角度下曲柄销到滑块销距离恒为连杆长度", () => {
+  for (const crankRadiusM of [0.06, 0.1, 0.15]) {
+    for (const rodLengthM of [0.24, 0.4, 0.6]) {
+      if (rodLengthM <= crankRadiusM) continue;
+      for (let angle = 0; angle <= 360; angle += 15) {
+        const res = evaluateCrank({
+          crankRadiusM,
+          rodLengthM,
+          crankAngleDeg: angle,
+          speedRpm: 45,
+        });
+        const dx = res.sliderXM - res.crankPinXM;
+        const dy = -res.crankPinYM;
+        crankNear(Math.hypot(dx, dy), rodLengthM, 1e-11, `连杆长度 ${angle}°`);
+        crankNear(
+          res.rodAngleRad,
+          Math.atan2(dy, dx),
+          1e-12,
+          `连杆方向 ${angle}°`,
+        );
+      }
+    }
+  }
+});
+
+test("LAB02 解析速度、加速度与位移数值微分一致", () => {
+  const h = 1e-5;
+  const hDeg = (h * 180) / Math.PI;
+  for (const crankAngleDeg of [1, 37, 90, 143, 180, 232, 270, 329, 359]) {
+    const cur = evaluateCrank({ ...crankBase, crankAngleDeg });
+    const plus = evaluateCrank({
+      ...crankBase,
+      crankAngleDeg: crankAngleDeg + hDeg,
+    });
+    const minus = evaluateCrank({
+      ...crankBase,
+      crankAngleDeg: crankAngleDeg - hDeg,
+    });
+    const omega = cur.omegaRadS;
+    const dx = (plus.sliderXM - minus.sliderXM) / (2 * h);
+    const dv = (plus.sliderVelocityMps - minus.sliderVelocityMps) / (2 * h);
+    crankNear(cur.sliderVelocityMps, dx * omega, 1e-7, `速度 ${crankAngleDeg}°`);
+    crankNear(
+      cur.sliderAccelerationMps2,
+      dv * omega,
+      1e-6,
+      `加速度 ${crankAngleDeg}°`,
+    );
+  }
+});
+
+test("LAB02 转速只改变运动快慢：行程与位置不变，v 线性、a 平方增长", () => {
+  const slow = evaluateCrank({ ...crankBase, speedRpm: 20 });
+  const fast = evaluateCrank({ ...crankBase, speedRpm: 40 });
+  crankNear(fast.sliderXM, slow.sliderXM, 1e-12, "位置不随转速变化");
+  crankNear(fast.strokeM, slow.strokeM, 1e-12, "行程不随转速变化");
+  crankNear(fast.sliderVelocityMps, slow.sliderVelocityMps * 2, 1e-10, "速度随 ω");
+  crankNear(
+    fast.sliderAccelerationMps2,
+    slow.sliderAccelerationMps2 * 4,
+    1e-8,
+    "加速度随 ω²",
+  );
+  crankNear(fast.cyclePeriodS, slow.cyclePeriodS / 2, 1e-12, "周期与转速反比");
+});
+
+test("LAB02 短连杆放大 90° 偏差，预设和边界均可计算", () => {
+  const normal = evaluateCrank(crankBase);
+  const short = evaluateCrank({
+    crankRadiusM: 0.12,
+    rodLengthM: 0.24,
+    crankAngleDeg: 90,
+    speedRpm: 30,
+  });
+  assert.ok(
+    Math.abs(short.rightAngleDeviationM) >
+      Math.abs(normal.rightAngleDeviationM),
+  );
+
+  assert.ok(CRANK_PRESETS.length >= 3);
+  for (const preset of CRANK_PRESETS) {
+    assert.ok(Number.isFinite(evaluateCrank(preset.params).sliderXM));
+  }
+  for (const crankRadiusM of [
+    CRANK_LIMITS.crankRadiusM.min,
+    CRANK_LIMITS.crankRadiusM.max,
+  ]) {
+    for (const rodLengthM of [
+      CRANK_LIMITS.rodLengthM.min,
+      CRANK_LIMITS.rodLengthM.max,
+    ]) {
+      for (const crankAngleDeg of [0, 90, 180, 360]) {
+        const res = evaluateCrank({
+          crankRadiusM,
+          rodLengthM,
+          crankAngleDeg,
+          speedRpm: CRANK_LIMITS.speedRpm.max,
+        });
+        assert.ok(Number.isFinite(res.sliderXM));
+        assert.ok(Number.isFinite(res.sliderVelocityMps));
+        assert.ok(Number.isFinite(res.sliderAccelerationMps2));
+      }
+    }
+  }
+});
+
+test("LAB02 越界、非有限值与退化连杆明确拒绝", () => {
+  assert.throws(
+    () => evaluateCrank({ ...crankBase, crankRadiusM: 0.05 }),
+    /曲柄半径/,
+  );
+  assert.throws(
+    () => evaluateCrank({ ...crankBase, rodLengthM: 0.61 }),
+    /连杆长度/,
+  );
+  assert.throws(
+    () => evaluateCrank({ ...crankBase, crankAngleDeg: 361 }),
+    /曲柄转角/,
+  );
+  assert.throws(
+    () => evaluateCrank({ ...crankBase, speedRpm: 0 }),
+    /转速/,
+  );
+  assert.throws(
+    () => evaluateCrank({ ...crankBase, speedRpm: Number.NaN }),
+    /转速/,
+  );
+  assert.throws(
+    () =>
+      evaluateCrank({
+        ...crankBase,
+        crankRadiusM: 0.15,
+        rodLengthM: 0.14,
+      }),
+    /连杆/,
+  );
+});
+
+test("LAB02 演示时间轴与严格契约保持一致", () => {
+  assert.equal(CRANK_LAST_FRAME * CRANK_DEMO_STEP_DEG, 360);
+  assert.equal(
+    crankParamsAtFrame(CRANK_DEFAULT_PARAMS, 18).crankAngleDeg,
+    90,
+  );
+  assert.throws(() => crankParamsAtFrame(CRANK_DEFAULT_PARAMS, 73), /帧/);
+
+  const example = {
+    version: 1,
+    id: "crank-example",
+    kind: "edu-tech-crank",
+    config: { mode: "interactive" },
+    data: crankBase,
+  };
+  assert.equal(validateTechInput(example), null);
+  const demo = {
+    ...example,
+    config: { mode: "demo" },
+    data: { ...crankBase, crankAngleDeg: 0 },
+    state: {
+      mode: "demo",
+      frame: 18,
+      params: { ...crankBase, crankAngleDeg: 90 },
+    },
+  };
+  assert.equal(validateTechInput(demo), null);
+
+  assert.ok(
+    validateTechInput({
+      ...demo,
+      state: { ...demo.state, params: { ...crankBase, crankAngleDeg: 89 } },
+    }),
+  );
+  assert.ok(validateTechInput({ ...example, extra: true }));
+  assert.ok(
+    validateTechInput(
+      { ...example, data: { ...crankBase, rodLengthM: 0.2 } },
+      "edu-tech-crank",
+    ),
+  );
+  assert.ok(
+    validateTechInput(
+      { ...example, kind: "edu-tech-gears" },
+      "edu-tech-crank",
+    ),
+  );
 });

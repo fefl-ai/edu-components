@@ -78,5 +78,18 @@
       "phaseDifferenceDeg": 0,
       "superpose": false
     }
+  },
+  "edu-phy-field": {
+    "version": 1,
+    "id": "edu-phy-field-example",
+    "kind": "edu-phy-field",
+    "config": { "mode": "interactive" },
+    "data": {
+      "currentA": 5,
+      "direction": "up",
+      "distanceM": 1,
+      "angleDeg": 30,
+      "timeS": 0
+    }
   }
 }

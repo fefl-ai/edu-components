@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { describeIssue, kindError, type EduError } from "@cleverfengliang/core/errors";
 import { TECH_CONTROL_MODES } from "./control.ts";
+import { CRANK_DEMO_STEP_DEG, CRANK_LIMITS } from "./crank.ts";
 import {
   GEAR_ANGLE_MAX,
   GEAR_ANGLE_MIN,
@@ -49,6 +50,21 @@ const gearParamsSchema = z.strictObject({
   driverAngleDeg: finiteNumber.min(GEAR_ANGLE_MIN).max(GEAR_ANGLE_MAX),
 });
 
+const crankParamsSchema = z.strictObject({
+  crankRadiusM: finiteNumber
+    .min(CRANK_LIMITS.crankRadiusM.min)
+    .max(CRANK_LIMITS.crankRadiusM.max),
+  rodLengthM: finiteNumber
+    .min(CRANK_LIMITS.rodLengthM.min)
+    .max(CRANK_LIMITS.rodLengthM.max),
+  crankAngleDeg: finiteNumber
+    .min(CRANK_LIMITS.crankAngleDeg.min)
+    .max(CRANK_LIMITS.crankAngleDeg.max),
+  speedRpm: finiteNumber
+    .min(CRANK_LIMITS.speedRpm.min)
+    .max(CRANK_LIMITS.speedRpm.max),
+});
+
 function sameGearParams(left: GearParams, right: GearParams) {
   return (
     left.driverTeeth === right.driverTeeth &&
@@ -81,8 +97,34 @@ const gearsEnvelope = envelope("edu-tech-gears", gearParamsSchema)
     }
   });
 
+const crankEnvelope = envelope("edu-tech-crank", crankParamsSchema)
+  .extend({
+    state: z
+      .strictObject({
+        mode: modes,
+        frame: z.int().min(0).max(72),
+        params: crankParamsSchema,
+      })
+      .optional(),
+  })
+  .superRefine(({ state }, ctx) => {
+    if (!state || state.mode !== "demo") return;
+    if (
+      Math.abs(
+        state.params.crankAngleDeg - state.frame * CRANK_DEMO_STEP_DEG,
+      ) > 1e-6
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["state", "params", "crankAngleDeg"],
+        message: "演示转角须为帧号 × 5°",
+      });
+    }
+  });
+
 export const schemas = {
   "edu-tech-gears": gearsEnvelope,
+  "edu-tech-crank": crankEnvelope,
   "edu-tech-structure": envelope(
     "edu-tech-structure",
     z.strictObject({

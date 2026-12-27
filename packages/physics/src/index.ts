@@ -9,6 +9,7 @@ export { PhysicsBuoyancyPanel, registerPhysicsBuoyancy } from "./buoyancy-panel.
 export { PhysicsWavePanel, registerPhysicsWave } from "./wave-panel.ts";
 export { PhysicsForcesPanel, registerPhysicsForces } from "./forces-panel.ts";
 export { PhysicsPendulumPanel, registerPhysicsPendulum } from "./pendulum-panel.ts";
+export { PhysicsFieldPanel, registerPhysicsField } from "./field-panel.ts";
 
 import { registerPhysicsKinematics } from "./kinematics-panel.ts";
 import { registerPhysicsCircuit } from "./circuit-panel.ts";
@@ -18,6 +19,7 @@ import { registerPhysicsBuoyancy } from "./buoyancy-panel.ts";
 import { registerPhysicsWave } from "./wave-panel.ts";
 import { registerPhysicsForces } from "./forces-panel.ts";
 import { registerPhysicsPendulum } from "./pendulum-panel.ts";
+import { registerPhysicsField } from "./field-panel.ts";
 
 export function registerPhysics() {
   registerPhysicsKinematics();
@@ -28,4 +30,5 @@ export function registerPhysics() {
   registerPhysicsWave();
   registerPhysicsForces();
   registerPhysicsPendulum();
+  registerPhysicsField();
 }

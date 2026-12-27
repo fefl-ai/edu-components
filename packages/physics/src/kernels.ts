@@ -6,3 +6,4 @@ export * from "./buoyancy.ts";
 export * from "./forces.ts";
 export * from "./wave.ts";
 export * from "./pendulum.ts";
+export * from "./field.ts";

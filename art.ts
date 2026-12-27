@@ -423,6 +423,44 @@ export function art(id: string) {
         .join("") +
       `<path d="M242 75l5 4-5 4" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
+  if (id === "math-section") {
+    // The six highlighted points are midpoints of the cube edges.
+    drawing = `<defs><linearGradient id="cut" x2=".8" y2="1"><stop stop-color="#a7fcdf"/><stop offset="1" stop-color="#08ac98"/></linearGradient></defs>
+      <path d="M140 12 218 42 218 108 140 136 62 106 62 40Z" fill="currentColor" opacity=".1"/>
+      <g fill="none" stroke="currentColor" stroke-linejoin="round">
+        <path d="M62 106 140 78 218 108M140 78V12" stroke-dasharray="4 3" opacity=".7"/>
+        <path d="M140 12 218 42V108L140 136 62 106V40Z" stroke-width="1.8"/>
+      </g>
+      <path d="M101 26 179 27 218 75 179 122 101 121 62 73Z" fill="url(#cut)" fill-opacity=".7" stroke="#adffe6" stroke-width="2"/>
+      <path d="M62 40 140 70 218 42M140 70V136" stroke="#e0deff" stroke-width="2.2" fill="none"/>
+      <path d="M101 26 179 122M179 27 101 121M62 73 218 75" stroke="#edf9ff" stroke-dasharray="3 4" opacity=".45"/>
+      ${[[101,26],[179,27],[218,75],[179,122],[101,121],[62,73]].map(([x,y])=>dot(x,y,3.6)).join("")}`;
+  }
+  if (id === "tech-crank") {
+    drawing = `<defs><linearGradient id="steel" x2=".1" y2="1"><stop stop-color="#c4e8ec"/><stop offset=".5" stop-color="#658597"/><stop offset="1" stop-color="#315168"/></linearGradient></defs>
+      <rect x="117" y="66" width="145" height="40" rx="5" fill="#1b373a" stroke="#75b9bc"/>
+      <path d="M123 70H256M123 102H256" stroke="url(#steel)" stroke-width="5"/>
+      <rect x="171" y="72" width="47" height="28" rx="4" fill="currentColor"/>
+      <circle cx="74" cy="86" r="48" fill="#173945" stroke="#7eaaa9" stroke-width="7"/>
+      ${seq(6, i => `<circle cx="74" cy="55" r="10" fill="#0b171d" stroke="#366272" transform="rotate(${i*60} 74 86)"/>`)}
+      <path d="M74 86V46" stroke="#efa43c" stroke-width="19" stroke-linecap="round"/>
+      <path d="M74 46 194 86" stroke="#274956" stroke-width="21" stroke-linecap="round"/>
+      <path d="M74 46 194 86" stroke="url(#steel)" stroke-width="16" stroke-linecap="round"/>
+      <path d="M92 52 176 80" stroke="#d9f8ff" stroke-width="2"/>
+      ${dot(74,86,5)}${dot(74,46,5)}${dot(194,86,5)}
+      ${line("M165 118H230m-7-5 7 5-7 5M172 113l-7 5 7 5")}`;
+  }
+  if (id === "phy-field") {
+    drawing = `<defs><linearGradient id="copper"><stop stop-color="#9e482b"/><stop offset=".4" stop-color="#ffcf8a"/><stop offset=".9" stop-color="#ac512c"/></linearGradient></defs>
+      <g fill="none" stroke="#62e6d3" stroke-width="1.8">
+        ${[39,72,108].map(r => `<ellipse cx="140" cy="78" rx="${r}" ry="${r*.4}" opacity=".68"/><path transform="translate(${140+r*.5} ${78+r*.3464}) rotate(-13)" d="M-5 5 6 0-5-5Z" fill="#62e6d3"/>`).join("")}
+      </g>
+      <rect x="133" y="10" width="14" height="128" rx="5" fill="url(#copper)"/>
+      <path d="M140 78H212" stroke="#ffd895" stroke-dasharray="4 3"/>
+      <path d="M162 51V15m-6 8 6-8 6 8" stroke="currentColor" stroke-width="3" fill="none"/>
+      <circle cx="212" cy="78" r="19" fill="#092934" stroke="#b1d1dc" stroke-width="2"/>
+      <path d="M212 61 217 78H207Z" fill="#fc7759"/><path d="M212 95 217 78H207Z" fill="#cbedf9"/>`;
+  }
   if (id === "math-cone")
     drawing = `
       <defs><linearGradient id="cone-ink"><stop stop-color="#086b72"/><stop offset=".65" stop-color="currentColor"/><stop offset="1" stop-color="#20878c"/></linearGradient></defs>
@@ -563,4 +601,14 @@ export function art(id: string) {
       `<path d="M113 84q20 5 34 24" fill="none" stroke="white" stroke-width="1.4" stroke-dasharray="4 4" opacity=".55"/>` +
       `<circle cx="141" cy="109" r="3" fill="#fbbf24"/><circle cx="141" cy="109" r="8" fill="none" stroke="#fbbf24" stroke-width="1.2" opacity=".58"/><circle cx="141" cy="109" r="13" fill="none" stroke="#fbbf24" stroke-width="1" opacity=".3"/>`;
   return `<svg viewBox="0 0 280 148" aria-hidden="true">${drawing}</svg>`;
+}
+
+const chemistryPreviews = import.meta.glob<string>(
+  "./docs/chemistry/previews/*-panel.png",
+  { eager: true, import: "default", query: "?url" },
+);
+
+export function cardArt(name: string) {
+  const src = chemistryPreviews["./docs/chemistry/previews/" + name + "-panel.png"];
+  return src ? `<img loading="lazy" alt="" src="${src}">` : art(name);
 }

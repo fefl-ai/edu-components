@@ -75,6 +75,17 @@
     "config": { "mode": "interactive" },
     "data": { "radius": 2, "height": 5, "progress": 65 }
   },
+  "edu-math-section": {
+    "version": 1,
+    "id": "edu-math-section-example",
+    "kind": "edu-math-section",
+    "config": { "mode": "interactive" },
+    "data": {
+      "yaw": 45,
+      "pitch": 54.735610317245346,
+      "offset": 0
+    }
+  },
   "edu-math-blocks": {
     "version": 1,
     "id": "edu-math-blocks-example",

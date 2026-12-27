@@ -25,6 +25,10 @@ import {
   BLOCKS_CUBE_MIN,
   BLOCKS_DEMO_FRAME_MAX,
 } from "./blocks.ts";
+import {
+  isSectionDemoParams,
+  SECTION_DEMO_FRAME_MAX,
+} from "./section.ts";
 
 const modes = z.enum(["interactive", "demo"]);
 const finiteNumber = z.number().finite();
@@ -201,7 +205,37 @@ const netEnvelope = <K extends "edu-math-cylinder" | "edu-math-cone">(tag: K) =>
     ctx.addIssue({code:"custom",path:["state","frame"],message:"帧序号与展开程度不一致"});
 });
 
+const sectionData = z.strictObject({
+  yaw: finiteNumber.min(0).max(360),
+  pitch: finiteNumber.min(0).max(90),
+  offset: finiteNumber.min(-2).max(2),
+});
+
+const sectionEnvelope = envelope("edu-math-section", sectionData)
+  .extend({
+    state: z
+      .strictObject({
+        mode: modes,
+        frame: z.int().min(0).max(SECTION_DEMO_FRAME_MAX),
+        params: sectionData,
+      })
+      .optional(),
+  })
+  .superRefine(({ state }, ctx) => {
+    if (
+      state?.mode === "demo" &&
+      !isSectionDemoParams(state.frame, state.params)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["state", "params"],
+        message: "演示帧与预设截面参数不一致",
+      });
+    }
+  });
+
 export const schemas = {
+  "edu-math-section": sectionEnvelope,
   "edu-math-cylinder": netEnvelope("edu-math-cylinder"),
   "edu-math-cone": netEnvelope("edu-math-cone"),
   "edu-math-sampling": envelope(

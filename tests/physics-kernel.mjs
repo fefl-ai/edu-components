@@ -6,9 +6,13 @@ import {
   evaluateOptics,
   evaluateLever,
   evaluatePendulum,
+  evaluateStraightWireField,
   LEVER_PRESETS,
   PENDULUM_LIMITS,
   PENDULUM_PRESETS,
+  STRAIGHT_WIRE_FIELD_LIMITS,
+  STRAIGHT_WIRE_FIELD_PRESETS,
+  straightWireFieldAtFrame,
 } from "../packages/physics/src/kernels.ts";
 import { validatePhysicsInput } from "../packages/physics/src/contracts.ts";
 import { evaluateForces } from "../packages/physics/src/forces.ts";
@@ -731,4 +735,205 @@ test("PENDULUM09 预设与严格输入契约：交互、演示时间及受控快
 test("LAB01 单摆的交互快照也不能越过演示时间轴上限", () => {
   const input = {version:1,id:"bob",kind:"edu-phy-pendulum",config:{},data:base};
   assert.ok(validatePhysicsInput({...input,state:{mode:"interactive",params:base,frame:121}}));
+});
+
+test("LAB02 直导线磁场反例：电流反向大小不变方向反转，距离加倍磁场减半", () => {
+  const base = {
+    currentA: 5,
+    direction: "up",
+    distanceM: 1,
+    angleDeg: 0,
+    timeS: 0,
+  };
+  const field = evaluateStraightWireField(base);
+  assert.ok(Math.abs(field.magnitudeT - 1e-6) < 1e-12);
+  assert.ok(Math.abs(field.magnitudeUT - 1) < 1e-9);
+  assert.ok(Math.abs(field.probeX - 1) < 1e-12);
+  assert.ok(Math.abs(field.probeZ) < 1e-12);
+  assert.ok(Math.abs(field.fieldX) < 1e-12);
+  assert.ok(Math.abs(field.fieldZ + 1e-6) < 1e-12);
+  assert.equal(field.circulation, "counterclockwise");
+  assert.match(field.circulationLabel, /逆时针/);
+
+  const reversed = evaluateStraightWireField({ ...base, direction: "down" });
+  assert.ok(Math.abs(reversed.magnitudeT - field.magnitudeT) < 1e-15);
+  assert.ok(Math.abs(reversed.fieldX + field.fieldX) < 1e-15);
+  assert.ok(Math.abs(reversed.fieldZ + field.fieldZ) < 1e-15);
+  assert.equal(reversed.circulation, "clockwise");
+  assert.match(reversed.circulationLabel, /顺时针/);
+
+  const far = evaluateStraightWireField({ ...base, distanceM: 2 });
+  assert.ok(Math.abs(far.magnitudeT * 2 - field.magnitudeT) < 1e-15);
+  const strong = evaluateStraightWireField({ ...base, currentA: 10 });
+  assert.ok(Math.abs(strong.magnitudeT - 2 * field.magnitudeT) < 1e-15);
+});
+
+test("LAB02 直导线磁场空间关系：切向垂直于半径，方位不改变大小，零电流无磁场", () => {
+  const base = {
+    currentA: 8,
+    direction: "up",
+    distanceM: 2.5,
+    angleDeg: 0,
+    timeS: 1.25,
+  };
+  for (const angleDeg of [0, 30, 90, 180, 270, 360]) {
+    const result = evaluateStraightWireField({ ...base, angleDeg });
+    assert.ok(
+      Math.abs(result.fieldX * result.radialX + result.fieldZ * result.radialZ) <
+        1e-15,
+      `angle ${angleDeg} field perpendicular to radius`,
+    );
+    assert.ok(
+      Math.abs(result.magnitudeT - evaluateStraightWireField(base).magnitudeT) <
+        1e-15,
+      `angle ${angleDeg} magnitude invariant`,
+    );
+  }
+  const right = evaluateStraightWireField({ ...base, angleDeg: 90 });
+  assert.ok(Math.abs(right.probeX) < 1e-12);
+  assert.ok(Math.abs(right.probeZ + 2.5) < 1e-12);
+  assert.ok(Math.abs(right.fieldX + right.magnitudeT) < 1e-15);
+  assert.ok(Math.abs(right.fieldZ) < 1e-15);
+
+  const off = evaluateStraightWireField({ ...base, currentA: 0 });
+  assert.equal(off.magnitudeT, 0);
+  assert.equal(off.magnitudeUT, 0);
+  assert.equal(off.fieldX, 0);
+  assert.equal(off.fieldZ, 0);
+  assert.equal(off.circulation, "none");
+  assert.match(off.circulationLabel, /无磁场/);
+});
+
+test("LAB02 直导线磁场边界、预设与演示时间轴同源", () => {
+  const base = {
+    currentA: 5,
+    direction: "up",
+    distanceM: 1,
+    angleDeg: 30,
+    timeS: 0,
+  };
+  assert.throws(
+    () => evaluateStraightWireField({ ...base, currentA: -0.5 }),
+    /电流/,
+  );
+  assert.throws(
+    () => evaluateStraightWireField({ ...base, currentA: 10.5 }),
+    /电流/,
+  );
+  assert.throws(
+    () =>
+      evaluateStraightWireField({
+        ...base,
+        distanceM: STRAIGHT_WIRE_FIELD_LIMITS.distanceM.min - 0.01,
+      }),
+    /距离/,
+  );
+  assert.throws(
+    () => evaluateStraightWireField({ ...base, angleDeg: 361 }),
+    /方位角/,
+  );
+  assert.throws(
+    () => evaluateStraightWireField({ ...base, timeS: 4.01 }),
+    /时间/,
+  );
+  assert.throws(
+    () =>
+      evaluateStraightWireField({
+        ...base,
+        direction: "sideways",
+      }),
+    /方向/,
+  );
+  assert.throws(
+    () => evaluateStraightWireField({ ...base, currentA: Number.NaN }),
+    /电流/,
+  );
+  assert.equal(STRAIGHT_WIRE_FIELD_PRESETS.length, 5);
+  for (const preset of STRAIGHT_WIRE_FIELD_PRESETS) {
+    const result = evaluateStraightWireField(preset.params);
+    assert.ok(Number.isFinite(result.magnitudeUT));
+    assert.ok(result.magnitudeUT >= 0);
+  }
+
+  const frame40 = straightWireFieldAtFrame(base, 40);
+  const frame50 = straightWireFieldAtFrame(base, 50);
+  const at40 = evaluateStraightWireField(frame40);
+  const at50 = evaluateStraightWireField(frame50);
+  assert.equal(frame40.direction, "up");
+  assert.equal(frame50.direction, "down");
+  assert.ok(Math.abs(at40.magnitudeUT - at50.magnitudeUT) < 1e-12);
+  assert.ok(Math.abs(at40.fieldX + at50.fieldX) < 1e-12);
+  assert.ok(Math.abs(at40.fieldZ + at50.fieldZ) < 1e-12);
+  assert.equal(frame50.timeS, 2.5);
+
+  const frame60 = straightWireFieldAtFrame(base, 60);
+  const frame80 = straightWireFieldAtFrame(base, 80);
+  const at60 = evaluateStraightWireField(frame60);
+  const at80 = evaluateStraightWireField(frame80);
+  assert.ok(Math.abs(frame80.distanceM - 2) < 1e-12);
+  assert.ok(Math.abs(at80.magnitudeUT * 2 - at60.magnitudeUT) < 1e-12);
+});
+
+test("LAB02 直导线磁场严格契约：合法交互与演示快照通过，伪造帧与未知字段拒收", () => {
+  const base = {
+    currentA: 5,
+    direction: "up",
+    distanceM: 1,
+    angleDeg: 30,
+    timeS: 0,
+  };
+  const interactive = {
+    version: 1,
+    id: "field",
+    kind: "edu-phy-field",
+    config: { mode: "interactive" },
+    data: base,
+  };
+  assert.equal(validatePhysicsInput(interactive), null);
+  const replayState = { mode: "demo", frame: 70, params: straightWireFieldAtFrame(base, 70), demoBase: base };
+  assert.equal(validatePhysicsInput({ ...interactive, state: replayState }), null);
+  assert.ok(validatePhysicsInput({ ...interactive, state: {
+    ...replayState, demoBase: { ...base, direction: base.direction === "up" ? "down" : "up" },
+  } }));
+  assert.equal(
+    validatePhysicsInput({
+      ...interactive,
+      config: { mode: "demo" },
+      state: {
+        mode: "demo",
+        frame: 20,
+        params: straightWireFieldAtFrame(base, 20),
+      },
+    }),
+    null,
+  );
+  assert.ok(
+    validatePhysicsInput({
+      ...interactive,
+      state: {
+        mode: "demo",
+        frame: 20,
+        params: { ...base, timeS: 1.02 },
+      },
+    }),
+  );
+  assert.ok(validatePhysicsInput({ ...interactive, extra: true }));
+  assert.ok(
+    validatePhysicsInput({
+      ...interactive,
+      data: { ...base, direction: "left" },
+    }),
+  );
+  assert.ok(
+    validatePhysicsInput({
+      ...interactive,
+      data: { ...base, currentA: STRAIGHT_WIRE_FIELD_LIMITS.currentA.max + 1 },
+    }),
+  );
+  assert.ok(
+    validatePhysicsInput(
+      { ...interactive, kind: "edu-phy-lever" },
+      "edu-phy-field",
+    ),
+  );
 });

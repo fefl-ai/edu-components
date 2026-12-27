@@ -1219,6 +1219,206 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "tag": "edu-phy-field",
+      "example": {
+        "version": 1,
+        "id": "edu-phy-field-example",
+        "kind": "edu-phy-field",
+        "config": {
+          "mode": "interactive"
+        },
+        "data": {
+          "currentA": 5,
+          "direction": "up",
+          "distanceM": 1,
+          "angleDeg": 30,
+          "timeS": 0
+        }
+      },
+      "schema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "kind": {
+            "type": "string",
+            "const": "edu-phy-field"
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "currentA": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "up",
+                  "down"
+                ]
+              },
+              "distanceM": {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 4
+              },
+              "angleDeg": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 360
+              },
+              "timeS": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 4
+              }
+            },
+            "required": [
+              "currentA",
+              "direction",
+              "distanceM",
+              "angleDeg",
+              "timeS"
+            ],
+            "additionalProperties": false
+          },
+          "state": {
+            "type": "object",
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "interactive",
+                  "demo"
+                ]
+              },
+              "params": {
+                "type": "object",
+                "properties": {
+                  "currentA": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": [
+                      "up",
+                      "down"
+                    ]
+                  },
+                  "distanceM": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 4
+                  },
+                  "angleDeg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 360
+                  },
+                  "timeS": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4
+                  }
+                },
+                "required": [
+                  "currentA",
+                  "direction",
+                  "distanceM",
+                  "angleDeg",
+                  "timeS"
+                ],
+                "additionalProperties": false
+              },
+              "frame": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 80
+              },
+              "demoBase": {
+                "type": "object",
+                "properties": {
+                  "currentA": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10
+                  },
+                  "direction": {
+                    "type": "string",
+                    "enum": [
+                      "up",
+                      "down"
+                    ]
+                  },
+                  "distanceM": {
+                    "type": "number",
+                    "minimum": 0.5,
+                    "maximum": 4
+                  },
+                  "angleDeg": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 360
+                  },
+                  "timeS": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 4
+                  }
+                },
+                "required": [
+                  "currentA",
+                  "direction",
+                  "distanceM",
+                  "angleDeg",
+                  "timeS"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "mode",
+              "params",
+              "frame"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version",
+          "id",
+          "kind",
+          "config",
+          "data"
+        ],
+        "additionalProperties": false
+      }
     }
   ]
 }
