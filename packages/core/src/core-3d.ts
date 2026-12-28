@@ -1,3 +1,4 @@
+import { disposeTree } from "./dispose-tree.ts";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
@@ -430,13 +431,7 @@ export class Edu3DStage {
     const room = new RoomEnvironment();
     this.envRT = this.pmrem.fromScene(room, 0.04);
     this.scene.environment = this.envRT.texture;
-    room.traverse((o) => {
-      const m = o as T.Mesh;
-      if (m.isMesh) {
-        m.geometry.dispose();
-        (m.material as T.Material).dispose();
-      }
-    });
+    disposeTree(room);
 
     // 台面
     const r = this.floorRadius * 2.2;
@@ -1193,18 +1188,6 @@ export class Edu3DStage {
     this.renderer.domElement.remove();
     this.root.remove();
   }
-}
-
-function disposeTree(root: T.Object3D) {
-  root.traverse((obj) => {
-    const m = obj as T.Mesh;
-    if (m.isMesh || (obj as T.Line).isLine || (obj as T.Points).isPoints) {
-      m.geometry?.dispose();
-      const mat = m.material;
-      if (Array.isArray(mat)) mat.forEach((x) => x.dispose());
-      else mat?.dispose();
-    }
-  });
 }
 
 /** 悬停高亮：对 Standard 材质叠加 focus 色自发光；color=null 恢复 */

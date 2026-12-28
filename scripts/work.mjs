@@ -1,3 +1,4 @@
+import { checkArchitecture } from "./architecture.mjs";
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -10,12 +11,7 @@ const report = "docs/verification.md";
 const inventory = () =>
   git("ls-files", "-z", "--cached", "--others", "--exclude-standard")
     .split("\0")
-    .filter(
-      (p) =>
-        p &&
-        existsSync(p) &&
-        !p.endsWith(".md"),
-    )
+    .filter((p) => p && existsSync(p) && !p.endsWith(".md"))
     .sort();
 
 const fingerprint = () => {
@@ -32,10 +28,8 @@ const fingerprint = () => {
 };
 
 const isCodeFile = (p) =>
-  /^(packages|tests|scripts)\//.test(p) ||
-  /^(main\.ts|art\.ts|index\.html|preview\.mjs|package\.json|tsconfig\.json|eslint\.config\.js)$/.test(
-    p,
-  );
+  /^(packages|tests|scripts|gallery|museum|examples)\//.test(p) ||
+  (/\.(ts|js|mjs|html|json|css)$/.test(p) && !p.startsWith("docs/"));
 
 const isSyncedDoc = (p) =>
   (/^docs\/.+\.md$/.test(p) && p !== report) ||
@@ -107,10 +101,9 @@ if (cmd === "resume") {
 } else if (cmd === "gate") {
   const stagedOnly = process.argv.includes("--staged");
   checkDocSyncGate({ stagedOnly });
+  await checkArchitecture(stagedOnly);
   console.log(
-    stagedOnly
-      ? "门禁通过（暂存区）：文档已同步"
-      : "门禁通过：文档已同步",
+    stagedOnly ? "门禁通过（暂存区）：文档已同步" : "门禁通过：文档已同步",
   );
 } else if (cmd === "verify") {
   const targets = process.argv
@@ -125,6 +118,7 @@ if (cmd === "resume") {
 
   checkDocSyncGate({ stagedOnly: false });
 
+  await checkArchitecture();
   const commands = [
     ["exec", "eslint", "--", ...targets],
     ["build"],
@@ -135,9 +129,13 @@ if (cmd === "resume") {
   let log = `# 最近本地验证\n\n${new Date().toISOString()} · Node ${process.version} · ${next?.[2] ?? "回归"}\n\n代码及配置 SHA-256（不含 Markdown、忽略项和 Git 元数据）\n\n${hash}\n\n`;
   writeFileSync(report, log + "验证进行中，若中断请重新运行。\n");
   for (const args of commands) {
-    const r = spawnSync(process.execPath, [process.execPath ? process.env.npm_execpath : "", ...args], {
-      stdio: "inherit",
-    });
+    const r = spawnSync(
+      process.execPath,
+      [process.execPath ? process.env.npm_execpath : "", ...args],
+      {
+        stdio: "inherit",
+      },
+    );
     log +=
       "- pnpm " +
       args.join(" ") +

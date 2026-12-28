@@ -1,0 +1,995 @@
+[
+  {
+    "name": "signal",
+    "subject": "it",
+    "title": "信号数字化",
+    "desc": "对照采样点、量化阶梯和重建曲线。",
+    "hint": "把采样率设为 8 Hz，再把信号从 2 Hz 调到 10 Hz，比较两组码字。",
+    "bg": "#eae7ff",
+    "color": "#6550d9",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "",
+    "register": "register2D"
+  },
+  {
+    "name": "sorter",
+    "subject": "it",
+    "title": "智能分拣",
+    "desc": "调节输送带速度，观察夹爪能否抓住物体。",
+    "hint": "点「横移」查看成功夹持，再把夹取时刻改为 2.3 秒对比漏抓。漫游时可拖动旋转、滚轮缩放。",
+    "bg": "#dcf4f1",
+    "color": "#087b79",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/sorter",
+    "register": "register3D",
+    "museum": 1
+  },
+  {
+    "name": "expression",
+    "subject": "it",
+    "title": "表达式求值",
+    "desc": "编辑算式，沿表达式树追踪求值顺序。",
+    "hint": "试试给 a + b 加括号，比较 14 和 20 的由来。点击树中节点可跳到对应步骤。",
+    "bg": "#ffeddb",
+    "color": "#b85c22",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "",
+    "register": "register2D"
+  },
+  {
+    "name": "branch",
+    "subject": "it",
+    "title": "条件分支",
+    "desc": "沿着判断路径，找出实际执行的分支。",
+    "hint": "试试 and 和 or 短路。输入为 0 时，为什么 10 / x 不会报错？",
+    "bg": "#e4efff",
+    "color": "#366ac1",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "",
+    "register": "register2D"
+  },
+  {
+    "name": "loop",
+    "subject": "it",
+    "title": "循环调试器",
+    "desc": "追踪嵌套循环与 while 的每一步。",
+    "hint": "点击格子跳到对应迭代。切换到 while，把步长调为 0，看看循环为什么停不下来。",
+    "bg": "#ffe6ed",
+    "color": "#b6456f",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "",
+    "register": "register2D"
+  },
+  {
+    "name": "linked-analysis",
+    "subject": "it",
+    "title": "联动可视分析台",
+    "desc": "联动散点刷选、尺度切换、聚合柱与记录表。",
+    "hint": "在散点图拖拽矩形刷选，切换「对数」展开长尾分布，点击表格行或散点双向定位。",
+    "bg": "#e6f7f1",
+    "color": "#0f7b6c",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/linked-analysis",
+    "register": "registerLinkedAnalysis"
+  },
+  {
+    "name": "clustering",
+    "subject": "it",
+    "title": "确定性聚类实验台",
+    "desc": "拖动聚类中心与样本标签，观察质心重算与空簇处理。",
+    "hint": "点击「执行一步」观察中心移动；拖动中心或改样本簇标签后可点击「回退」恢复。",
+    "bg": "#fff1e6",
+    "color": "#c2560a",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/clustering",
+    "register": "registerClustering"
+  },
+  {
+    "name": "association",
+    "subject": "it",
+    "title": "关联规则探针",
+    "desc": "追踪支持度、置信度分母与共现筛选路径。",
+    "hint": "比较「甲 → 乙」与「乙 → 甲」的置信度分母差异，点击路径按钮回查对应原始记录。",
+    "bg": "#f2ecff",
+    "color": "#673ab7",
+    "grades": [
+      "senior"
+    ],
+    "path": "/association",
+    "register": "registerAssociation"
+  },
+  {
+    "name": "knn",
+    "subject": "it",
+    "title": "分类边界实验台",
+    "desc": "调节近邻数 k、移动样本与制造样本偏见，观察边界翻转。",
+    "hint": "在 k=3 与 k=2 之间切换观察平票规则，再点「制造样本偏见」看同一点预测如何翻转。",
+    "bg": "#e7f5ff",
+    "color": "#1864ab",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/knn",
+    "register": "registerKnn"
+  },
+  {
+    "name": "cleaning",
+    "subject": "it",
+    "title": "记录清洗与溯源台",
+    "desc": "缺失填充、去重溯源、字段类型切换与隐私脱敏。",
+    "hint": "对比编号「文本」与「数值」前导零变化，开启去重与脱敏后查看来源 ID 与导出内容。",
+    "bg": "#f3f0ff",
+    "color": "#5f3dc4",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/cleaning",
+    "register": "registerCleaning"
+  },
+  {
+    "name": "stream-sampling",
+    "subject": "it",
+    "title": "数据流与采样偏差台",
+    "desc": "调节流入速率与处理窗口，对比均匀与偏置采样分布。",
+    "hint": "在速率大于窗口时切换「偏置采样」，观察保留数 + 丢弃数与采样均值偏移。",
+    "bg": "#e3fafc",
+    "color": "#0c8599",
+    "grades": [
+      "senior"
+    ],
+    "path": "/stream",
+    "register": "registerStreamSampling"
+  },
+  {
+    "name": "pathfinding",
+    "subject": "it",
+    "title": "路径搜索台",
+    "desc": "编辑边权与断路，单步回溯非负权最短路径。",
+    "hint": "比较直达 9 与经停 B (3+4=7) 的总代价；尝试将关键边设为断路观察不可达状态。",
+    "bg": "#edf2ff",
+    "color": "#3b5bdb",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/pathfinding",
+    "register": "registerPathfinding"
+  },
+  {
+    "name": "sequence",
+    "subject": "it",
+    "title": "顺序执行台",
+    "desc": "追踪输入消费、字符串拼接与数值相加，支持逐步回退。",
+    "hint": "先直接步进观察 \"12\" + \"3\" = \"123\"，再启用 int() 对比 15；回退一步输入与输出同步恢复。",
+    "bg": "#fff4e6",
+    "color": "#d9480f",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/sequence",
+    "register": "registerSequence"
+  },
+  {
+    "name": "flowchart",
+    "subject": "it",
+    "title": "流程图执行器",
+    "desc": "校验判断出口、追踪循环变量并在达到上限时保护停止。",
+    "hint": "点击「模拟缺少否出口」观察节点定位；步进观察 1+2+3 累加，或调低步数上限触发保护停止。",
+    "bg": "#e6fcf5",
+    "color": "#087f5b",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/flowchart",
+    "register": "registerFlowchart"
+  },
+  {
+    "name": "encoding",
+    "subject": "it",
+    "title": "媒体编码检查器",
+    "desc": "分别检查 UTF-8 多字节序列、黑白点阵与彩色位图字节布局。",
+    "hint": "输入「中」观察 3 字节与单字节解码报错；切到像素适配器比较 1-bit 与 24-bit 字节数。",
+    "bg": "#fff0f6",
+    "color": "#a61e4d",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/encoding",
+    "register": "registerEncoding"
+  },
+  {
+    "name": "binary",
+    "subject": "it",
+    "title": "二进制与校验码实验台",
+    "desc": "8421 位权开关同步十/二/十六进制，验证奇偶校验检错与漏检反例。",
+    "hint": "点按位权开关观察进制同步；先模拟翻转 1 位报错，再对比同时翻转 2 位的漏检反例。",
+    "bg": "#f8f0fc",
+    "color": "#862e9c",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/binary",
+    "register": "registerBinary"
+  },
+  {
+    "name": "sort-search",
+    "subject": "it",
+    "title": "排序与查找步进器",
+    "desc": "对比冒泡/选择/插入排序与顺序/二分查找的比较和交换次数。",
+    "hint": "切到有序数组对比插入与选择排序比较次数；切到二分查找观察最多 4 次比较定位。",
+    "bg": "#e7f5ff",
+    "color": "#1971c2",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/sort-search",
+    "register": "registerSortSearch"
+  },
+  {
+    "name": "structures",
+    "subject": "it",
+    "title": "线性结构与二叉树操作台",
+    "desc": "演练栈、队列、链表指针重连与二叉树四种遍历序列。",
+    "hint": "试试连续出栈触发栈空保护；切到链表反例观察先改前驱导致的断链丢节点。",
+    "bg": "#fff9db",
+    "color": "#e67700",
+    "grades": [
+      "senior"
+    ],
+    "path": "/structures",
+    "register": "registerStructures"
+  },
+  {
+    "name": "network",
+    "subject": "it",
+    "title": "网络分包与路由转发台",
+    "desc": "演练 DNS 分级解析、子网判断、MTU 分包与 TTL 丢包。",
+    "hint": "将 TTL 设为 1 或断开中间链路 NE2，观察分片在对应跳丢弃与超时提示。",
+    "bg": "#e7f5ff",
+    "color": "#1864ab",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/network",
+    "register": "registerNetwork"
+  },
+  {
+    "name": "control-loop",
+    "subject": "it",
+    "title": "过程与控制闭环仿真台",
+    "desc": "对比开环定时与闭环反馈控制，观察阈值抖动与滞回防抖。",
+    "hint": "在闭环模式下开关「滞回防抖」，对比执行器切换次数与温度稳定曲线。",
+    "bg": "#ebfbee",
+    "color": "#2b8a3e",
+    "grades": [
+      "primary",
+      "junior"
+    ],
+    "path": "/control-loop",
+    "register": "registerControlLoop"
+  },
+  {
+    "name": "security",
+    "subject": "it",
+    "title": "密码与数字安全实验台",
+    "desc": "体验密码强度、凯撒/非对称密钥分离及摘要雪崩防篡改。",
+    "hint": "点「模拟中间人篡改」观察摘要雪崩变化与验签失败。",
+    "bg": "#fff5f5",
+    "color": "#c92a2a",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/security",
+    "register": "registerSecurity"
+  },
+  {
+    "name": "qa-rules",
+    "subject": "it",
+    "title": "领域问答与规则推理",
+    "desc": "追踪知识规则匹配、反例失效条件与越界拒答。",
+    "hint": "点击「注入反例」或「测试超范围问句」，观察规则模拟如何拒答。",
+    "bg": "#f3f0ff",
+    "color": "#6741d9",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/qa-rules",
+    "register": "registerQaRules"
+  },
+  {
+    "name": "logic-cpu",
+    "subject": "it",
+    "title": "逻辑门与指令执行台",
+    "desc": "演练与/或/非/异或门、半加器进位与取指-译码-执行周期。",
+    "hint": "半加器输入 A=1、B=1 观察和 0 进位 1；切到指令周期步进观察 PC/IR/R1 变化。",
+    "bg": "#e6fcf5",
+    "color": "#099268",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/logic-cpu",
+    "register": "registerLogicCpu"
+  },
+  {
+    "name": "recursion",
+    "subject": "it",
+    "title": "递归调用追踪",
+    "desc": "联动递归树、调用栈与返回轨迹，分清基例和子调用。",
+    "hint": "切换阶乘与斐波那契，单步观察父调用如何等待并接收返回值。",
+    "bg": "#e7f0ff",
+    "color": "#3b5bdb",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/recursion",
+    "register": "registerRecursion",
+    "general": true
+  },
+  {
+    "name": "waveform",
+    "subject": "it",
+    "title": "波形观察器",
+    "desc": "拖动游标查看采样时刻和幅值。",
+    "hint": "在波形上拖动，或按方向键逐点测量。按 Esc 可取消拖动。",
+    "bg": "#e0f4f9",
+    "color": "#047d98",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/waveform",
+    "register": "registerWaveform",
+    "general": true
+  },
+  {
+    "name": "scatter",
+    "subject": "it",
+    "title": "刷选散点基础件",
+    "desc": "拖拽矩形框选散点，支持键盘步进与稳定记录定位。",
+    "hint": "在散点图上拖拽框选多个点，或使用方向键移动高亮记录。",
+    "bg": "#e6f7f1",
+    "color": "#0f7b6c",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/scatter",
+    "register": "registerScatter",
+    "general": true
+  },
+  {
+    "name": "record-table",
+    "subject": "it",
+    "title": "记录表基础件",
+    "desc": "按稳定记录 ID 行选与高密度字段浏览，支持双向定位。",
+    "hint": "点击表格行高亮当前记录，可与散点或清洗面板联动。",
+    "bg": "#f3f0ff",
+    "color": "#5f3dc4",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/record-table",
+    "register": "registerRecordTable"
+  },
+  {
+    "name": "parameter",
+    "subject": "it",
+    "title": "参数控制器",
+    "desc": "用滑块调节数值，演示等距步进。",
+    "hint": "拖动增益，或用键盘方向键按 0.1 步进。演示模式会逐档播放。",
+    "bg": "#efe7fc",
+    "color": "#8451bc",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/controls",
+    "register": "registerParameter"
+  },
+  {
+    "name": "playback",
+    "subject": "it",
+    "title": "播放控制器",
+    "desc": "逐帧定位、暂停、回放和重置。",
+    "hint": "播放 12 帧序列，拖动进度条定位，试试从末帧重播。",
+    "bg": "#e4edff",
+    "color": "#4462ca",
+    "grades": [
+      "primary",
+      "junior",
+      "senior"
+    ],
+    "path": "/controls",
+    "register": "registerPlayback"
+  },
+  {
+    "name": "math-fraction",
+    "subject": "math",
+    "title": "分数条与等值分数",
+    "desc": "在相同长度的整体上，比较分数大小和分数单位。",
+    "hint": "先比较二分之一和四分之一，再把其中一条改成四分之二，看两条的终点。",
+    "bg": "#e0f6f3",
+    "color": "#087b72",
+    "grades": [
+      "primary",
+      "junior"
+    ],
+    "path": "/fraction",
+    "register": "registerMathFraction"
+  },
+  {
+    "name": "math-sampling",
+    "subject": "math",
+    "title": "大数定律与抽样偏差",
+    "desc": "对比均匀抽样收敛与偏置抽样反例。",
+    "hint": "观察前 5 次小样本波动，再切换「偏置抽样反例」看均值为何系统性偏高。",
+    "bg": "#e6f7f1",
+    "color": "#0f7b6c",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/sampling",
+    "register": "registerMathSampling"
+  },
+  {
+    "name": "math-simpson",
+    "subject": "math",
+    "title": "辛普森悖论",
+    "desc": "两组均胜出却在合并后发生方向反转。",
+    "hint": "用医院轻症/重症两组治疗案例，直观看到分组都赢、合并却反超的权重陷阱。",
+    "bg": "#fff1e6",
+    "color": "#c2560a",
+    "grades": [
+      "senior"
+    ],
+    "path": "/simpson",
+    "register": "registerMathSimpson"
+  },
+  {
+    "name": "math-function",
+    "subject": "math",
+    "title": "函数变换与切线极值",
+    "desc": "调节参数与切点，联动计算导数与极值。",
+    "hint": "观察二次函数驻点 x₀=1 处斜率为 0，再切换正弦函数对比振幅与周期。",
+    "bg": "#edf2ff",
+    "color": "#3b5bdb",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/function",
+    "register": "registerMathFunction"
+  },
+  {
+    "name": "tech-structure",
+    "subject": "tech",
+    "title": "结构受力与稳定性",
+    "desc": "对比四边形剪切变形、三角形桁架与倾倒角。",
+    "hint": "切换三角形桁架消除剪切变形，再加宽支撑面观察重心垂线回归稳定。",
+    "bg": "#e3fafc",
+    "color": "#0c8599",
+    "grades": [
+      "senior"
+    ],
+    "path": "/structure",
+    "register": "registerTechStructure",
+    "museum": 4
+  },
+  {
+    "name": "tech-workflow",
+    "subject": "tech",
+    "title": "流程优化与关键路径",
+    "desc": "计算关键路径、总工期与非关键工序时差。",
+    "hint": "尝试缩短非关键工序 T3，观察总工期为何仍为 19 分钟。",
+    "bg": "#f3f0ff",
+    "color": "#5f3dc4",
+    "grades": [
+      "senior"
+    ],
+    "path": "/workflow",
+    "register": "registerTechWorkflow"
+  },
+  {
+    "name": "phy-kinematics",
+    "subject": "physics",
+    "title": "运动图像与匀变速联动",
+    "desc": "x-t 与 v-t 图像联动，直击折返点加速度反例。",
+    "hint": "观察 t=4s 速度为 0 时加速度仍为 -2 m/s²，再到 t=8s 对比位移与路程。",
+    "bg": "#e7f5ff",
+    "color": "#1864ab",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/kinematics",
+    "register": "registerPhysicsKinematics",
+    "museum": 3
+  },
+  {
+    "name": "phy-circuit",
+    "subject": "physics",
+    "title": "闭合电路与最大功率",
+    "desc": "串/并联与闭合电路内阻分压、R=r 最大输出功率。",
+    "hint": "对比 R1=4Ω 与 R1=20Ω 的输出功率，验证外电阻越大功率未必越大。",
+    "bg": "#fff1e6",
+    "color": "#c2560a",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/circuit",
+    "register": "registerPhysicsCircuit",
+    "museum": 2
+  },
+  {
+    "name": "phy-lever",
+    "subject": "physics",
+    "title": "杠杆平衡与力臂",
+    "desc": "移动挂点、改变力的大小，观察两侧力矩与平衡条件。",
+    "hint": "先让两边的力相同，再移动一个挂点。能否用更小的力恢复平衡？",
+    "bg": "#e5edff",
+    "color": "#3456b8",
+    "grades": [
+      "junior"
+    ],
+    "path": "/lever",
+    "register": "registerPhysicsLever"
+  },
+  {
+    "name": "phy-optics",
+    "subject": "physics",
+    "title": "透镜成像与半透遮挡",
+    "desc": "薄凸透镜光路联动，击穿半透遮挡成半像错觉。",
+    "hint": "开启「遮挡下半个透镜」观察像依然完整但亮度减半，再试 u=f 不成像。",
+    "bg": "#e6fcf5",
+    "color": "#099268",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/optics",
+    "register": "registerPhysicsOptics",
+    "museum": 0
+  },
+  {
+    "name": "math-transform",
+    "subject": "math",
+    "title": "方格变换与对应顶点",
+    "desc": "选择旋转中心与平移向量，追踪对应顶点，验证面积不变。",
+    "hint": "先绕 (6,5) 逆时针旋转 90°，再把中心换成 (5,5) 比较像顶点。面积始终不变。",
+    "bg": "#e6fcf5",
+    "color": "#099268",
+    "grades": [
+      "primary",
+      "junior"
+    ],
+    "path": "/transform",
+    "register": "registerMathTransform"
+  },
+  {
+    "name": "phy-buoyancy",
+    "subject": "physics",
+    "title": "浮力与阿基米德原理",
+    "desc": "改变浸入深度与液体密度，同标尺对比重力与浮力。",
+    "hint": "把物体完全浸没后继续下放，浮力条不再增长。再换成盐水看浮力如何变化。",
+    "bg": "#e7f5ff",
+    "color": "#1864ab",
+    "grades": [
+      "junior"
+    ],
+    "path": "/buoyancy",
+    "register": "registerPhysicsBuoyancy"
+  },
+  {
+    "name": "sci-heat",
+    "subject": "science",
+    "title": "热传递与热平衡",
+    "desc": "对比不同材料在同一热水中的升温曲线与最终温度。",
+    "hint": "先预测谁升温快、谁最终温度高，再播放到 30 分钟看三块是否同温。",
+    "bg": "#fff4e6",
+    "color": "#d9480f",
+    "grades": [
+      "primary"
+    ],
+    "path": "/heat",
+    "register": "registerScienceHeat"
+  },
+  {
+    "name": "math-cylinder",
+    "subject": "math",
+    "title": "圆柱展开与表面积",
+    "desc": "沿母线剪开展平侧面，找出矩形的长和宽。",
+    "hint": "先翻出两个底面，再拉开橙色切口。改变半径，比较圆周长和侧面展开后的长度。",
+    "bg": "#112a3c",
+    "color": "#47e4d2",
+    "grades": [
+      "primary",
+      "junior"
+    ],
+    "path": "/cylinder",
+    "register": "registerMathCylinder",
+    "embedded": true,
+    "candidate": true
+  },
+  {
+    "name": "math-section",
+    "subject": "math",
+    "title": "正方体截面",
+    "desc": "移动切平面，找出三角形到六边形的截面。",
+    "hint": "先观察穿过六条棱中点的截面，再平移切面。哪些顶点会重合？",
+    "bg": "#161c36",
+    "color": "#acbaff",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/section",
+    "register": "registerMathSection",
+    "embedded": true,
+    "candidate": true,
+    "featured": true
+  },
+  {
+    "name": "tech-crank",
+    "subject": "tech",
+    "title": "曲柄滑块机构",
+    "desc": "转动曲柄，追踪连杆怎样带动滑块往复运动。",
+    "hint": "转到 90° 时滑块正好走过一半行程吗？固定曲柄半径，再把连杆调长试试。",
+    "bg": "#102f2f",
+    "color": "#54e2b5",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/crank",
+    "register": "registerTechCrank",
+    "embedded": true,
+    "candidate": true,
+    "featured": true
+  },
+  {
+    "name": "phy-field",
+    "subject": "physics",
+    "title": "直导线周围的磁场",
+    "desc": "移动测点、反转电流，验证右手定则。",
+    "hint": "从上方看电流朝向自己时，磁感线沿哪个方向环绕？把测点距离加倍，再比较磁场大小。",
+    "bg": "#202537",
+    "color": "#ffc170",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/field",
+    "register": "registerPhysicsField",
+    "embedded": true,
+    "candidate": true,
+    "featured": true
+  },
+  {
+    "name": "math-cone",
+    "subject": "math",
+    "title": "圆锥展开与扇形",
+    "desc": "展开圆锥，比较母线、扇形弧长和底面周长。",
+    "hint": "固定底面半径，调高圆锥。展开后，扇形的弧长和圆心角分别怎样变化？",
+    "bg": "#0e2831",
+    "color": "#50e1ce",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/cone",
+    "register": "registerMathCone",
+    "embedded": true,
+    "candidate": true
+  },
+  {
+    "name": "tech-gears",
+    "subject": "tech",
+    "title": "齿轮传动与转速比",
+    "desc": "数齿、转动主动轮，比较加装惰轮前后的转向和转速。",
+    "hint": "把主动轮设为 24 齿，从动轮设为 32 齿。加装惰轮后，哪个轮子的转向发生了改变？",
+    "bg": "#192334",
+    "color": "#81d7ff",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/gears",
+    "register": "registerTechGears",
+    "embedded": true,
+    "candidate": true
+  },
+  {
+    "name": "phy-pendulum",
+    "subject": "physics",
+    "title": "单摆周期与能量",
+    "desc": "改变摆长、质量和振幅，观察单摆的周期与能量转换。",
+    "hint": "先把摆球质量加倍，再单独改变摆长。比较两次实验的周期和总机械能。",
+    "bg": "#11223b",
+    "color": "#8fd3ff",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/pendulum",
+    "register": "registerPhysicsPendulum",
+    "embedded": true,
+    "candidate": true
+  },
+  {
+    "name": "math-blocks",
+    "subject": "math",
+    "title": "积木三视图",
+    "desc": "搭积木并切换正/侧/俯视图，理解相同正视图的不同搭法。",
+    "hint": "移走一个被遮挡的后排方块，正视图不变但俯视图改变。",
+    "bg": "#e6fcf5",
+    "color": "#099268",
+    "grades": [
+      "primary",
+      "junior"
+    ],
+    "path": "/blocks",
+    "register": "registerMathBlocks",
+    "embedded": true
+  },
+  {
+    "name": "geo-contour",
+    "subject": "geography",
+    "title": "等高线与地形剖面",
+    "desc": "切换等高距并沿选线切出剖面，真实坡度保持不变。",
+    "hint": "把等高距从 100 m 改成 200 m，剖面两端高程与坡度不变。",
+    "bg": "#e8f4ee",
+    "color": "#1f7a4d",
+    "grades": [
+      "junior"
+    ],
+    "path": "/contour",
+    "register": "registerGeographyContour",
+    "embedded": true
+  },
+  {
+    "name": "geo-graticule",
+    "subject": "geography",
+    "title": "经纬网定位",
+    "desc": "在球面定位并读取东西经、南北纬与最小经度差。",
+    "hint": "标记 179°E、对照 179°W，最小经度差是 2° 而不是 358°。",
+    "bg": "#e7f0ff",
+    "color": "#3b5bdb",
+    "grades": [
+      "junior"
+    ],
+    "path": "/graticule",
+    "register": "registerGeographyGraticule",
+    "museum": 5,
+    "embedded": true
+  },
+  {
+    "name": "geo-seasons",
+    "subject": "geography",
+    "title": "昼夜长短与季节成因",
+    "desc": "联动太阳赤纬、地轴方向、太阳高度与南北半球昼长。",
+    "hint": "对比夏至日南北纬 40°，再切换直立地轴验证季节差消失。",
+    "bg": "#e8f4ee",
+    "color": "#1f7a4d",
+    "grades": [
+      "junior"
+    ],
+    "path": "/seasons",
+    "register": "registerGeographySeasons",
+    "embedded": true
+  },
+  {
+    "name": "phy-wave",
+    "subject": "physics",
+    "title": "机械波与叠加",
+    "desc": "联动空间波形、观察点振动图与相位叠加。",
+    "hint": "拖动时间看质点不随波迁移，再切换 180° 相位差观察相消。",
+    "bg": "#e7f0ff",
+    "color": "#3b5bdb",
+    "grades": [
+      "senior"
+    ],
+    "path": "/wave",
+    "register": "registerPhysicsWave"
+  },
+  {
+    "name": "phy-forces",
+    "subject": "physics",
+    "title": "斜面与摩擦临界",
+    "desc": "分解重力，比较静摩擦需求与最大静摩擦。",
+    "hint": "把倾角调到临界角两侧，观察摩擦从按需取值切换为 μkN。",
+    "bg": "#fff1e6",
+    "color": "#c2560a",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/forces",
+    "register": "registerPhysicsForces",
+    "embedded": true
+  },
+  {
+    "name": "sci-foodweb",
+    "subject": "science",
+    "title": "食物网与能量流向",
+    "desc": "确认捕食关系连线，追踪多条能量路径与替代食物来源。",
+    "hint": "移除一条路径后捕食者仍有其他食物来源；移除生产者则路径中断。",
+    "bg": "#fff4e6",
+    "color": "#d9480f",
+    "grades": [
+      "primary",
+      "junior"
+    ],
+    "path": "/foodweb",
+    "register": "registerScienceFoodweb"
+  },
+  {
+    "name": "sci-circuit",
+    "subject": "science",
+    "title": "简单电路与导体检测",
+    "desc": "切换串联、并联与短接，接入导体或绝缘体观察灯泡亮暗。",
+    "hint": "接入橡皮观察断路熄灭，切到并联断开支路2验证互不影响，再试短接告警。",
+    "bg": "#fff4e6",
+    "color": "#d9480f",
+    "grades": [
+      "primary"
+    ],
+    "path": "/circuit",
+    "register": "registerScienceCircuit"
+  },
+  {
+    "name": "sci-moon",
+    "subject": "science",
+    "title": "月相观察台",
+    "desc": "从太空和地球同时看月相，比较上弦月与下弦月。",
+    "hint": "沿轨道拖动月球，找出两次亮面各占一半的位置。它们的亮面朝向有什么区别？",
+    "bg": "#09182b",
+    "color": "#60dded",
+    "grades": [
+      "primary",
+      "junior"
+    ],
+    "path": "/moon",
+    "register": "registerScienceMoon",
+    "embedded": true,
+    "candidate": true
+  },
+  {
+    "name": "sci-shadow",
+    "subject": "science",
+    "title": "太阳高度与影长变化",
+    "desc": "改变光源高度角与方位，实时观测地面影长与影向。",
+    "hint": "将高度角调至 80° 对比 25° 影长，观察正午影子最短且朝向始终与光源相反。",
+    "bg": "#fff4e6",
+    "color": "#d9480f",
+    "grades": [
+      "primary"
+    ],
+    "path": "/shadow",
+    "register": "registerScienceShadow"
+  },
+  {
+    "name": "tech-system",
+    "subject": "tech",
+    "title": "系统分析与子系统协调",
+    "desc": "调节供水增益、串联阀门与冗余泵，验证系统整体性与局部过载反例。",
+    "hint": "把前端供水拉到 120% 触发下游过载，观察整体评分反而下降。",
+    "bg": "#f3f0ff",
+    "color": "#5f3dc4",
+    "grades": [
+      "senior"
+    ],
+    "path": "/system",
+    "register": "registerTechSystem"
+  },
+  {
+    "name": "tech-control",
+    "subject": "tech",
+    "title": "控制系统干扰与反馈",
+    "desc": "对比开环、闭环负反馈与正反馈在外部干扰下的稳态偏差。",
+    "hint": "在 +20 干扰下切换开环与闭环负反馈，再试正反馈观察失控发散。",
+    "bg": "#f3f0ff",
+    "color": "#5f3dc4",
+    "grades": [
+      "senior"
+    ],
+    "path": "/control",
+    "register": "registerTechControl"
+  },
+  {
+    "name": "geo-climate",
+    "subject": "geography",
+    "title": "气温曲线与降水柱状图",
+    "desc": "依据 1/7 月气温判读南北半球，按以温定带、以水定型识别气候。",
+    "hint": "对比南半球与北半球地中海气候，验证 7 月低温多雨的反例。",
+    "bg": "#e8f4ee",
+    "color": "#1f7a4d",
+    "grades": [
+      "junior"
+    ],
+    "path": "/climate",
+    "register": "registerGeographyClimate"
+  },
+  {
+    "name": "geo-wind",
+    "subject": "geography",
+    "title": "海陆热力季风与地形雨",
+    "desc": "比较冬夏海陆气压差、地转偏向力与迎风坡/背风坡降水差异。",
+    "hint": "切换冬夏季观察风向反转，并对比山脉迎风坡与背风坡雨影区降水量。",
+    "bg": "#e8f4ee",
+    "color": "#1f7a4d",
+    "grades": [
+      "junior",
+      "senior"
+    ],
+    "path": "/wind",
+    "register": "registerGeographyWind"
+  },
+  {
+    "name": "geo-plate",
+    "subject": "geography",
+    "title": "板块运动与地震火山带",
+    "desc": "对照挤压造山、张裂成海与板块内部地壳稳定性，推算地质位移。",
+    "hint": "对比挤压碰撞与张裂拉伸形成的典型地貌，再切换板块内部观察风险变化。",
+    "bg": "#e8f4ee",
+    "color": "#1f7a4d",
+    "grades": [
+      "junior"
+    ],
+    "path": "/plate",
+    "register": "registerGeographyPlate"
+  }
+]

@@ -27,6 +27,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - run: pnpm gate
       - run: pnpm exec tsc --noEmit
       - run: node scripts/sync-core.mjs --check
       - run: pnpm test:unit

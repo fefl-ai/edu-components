@@ -1,5 +1,15 @@
 # EduKit 组件使用卡与本地验证记录
 
+## ARCH02 展示站接入维护
+
+[架构与门禁](architecture.md)列出新增组件流程、依赖边界、验证方式与预算。非化学组件在 [注册中心](../gallery/registry.json) 维护展示信息、注册函数、路径和学段。化学沿用实验表。探究导览使用组件名引用，门禁检查引用是否有效。
+
+### ARCH01 展示站接入维护
+
+[目录](../gallery/catalog.ts) 由注册中心派生，[接入配置](../gallery/integration.ts) 负责预览和代码示例。默认从对应学科的 `examples.json` 取 data，课堂专用数据写入 `classroomData`，化学实验沿用空对象。预览和复制示例共用当次生成的输入，重新进入详情时复制一份独立数据。
+
+[加载器](../gallery/load-panel.ts) 负责 Vite 动态导入和浏览器注册。信息科技与化学保留专用入口。运行 `node --experimental-strip-types --test tests/gallery.mjs` 可在无 DOM 环境检查目录、包导出路径、示例一致性和实例隔离。交互、演示与实际挂载仍由浏览器测试覆盖。
+
 ## LAB02 空间关系与运动转换
 
 [选题、设计与实拍](lab02/README.md)包含三个工作区候选。启动本地展示站后，用下表入口直达，或在目录中搜索名称。每个组件均可从对应学科包的 `examples.json` 读取输入信封，使用 Three.js 0.180.0 和 WebGL2，缺少 WebGL2 时改为 SVG。
