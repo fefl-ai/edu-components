@@ -12,6 +12,8 @@ import { chromium } from "playwright";
 import { createServer } from "vite";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { entries } from "../gallery/catalog.ts";
+import { integrationFor } from "../gallery/integration.ts";
 const { file, sha } = JSON.parse(readFileSync("dist/it-release.json", "utf8"));
 const { file: coreFile } = JSON.parse(readFileSync("dist/core-release.json", "utf8"));
 assert.equal(
@@ -54,6 +56,11 @@ write(
 );
 write("package.json", JSON.stringify(pkg));
 install();
+const binary = integrationFor(entries.find(it => it.name === "binary"));
+write("single.js", `import manifest from '${binary.pkg}/manifest.json' with { type: 'json' }
+if (!manifest.components.some(c => c.tag === 'edu-binary')) throw Error('missing schema')
+${binary.snippets.esm}`);
+write("single.html", '<!doctype html><body><script type="module" src="/single.js"></script></body>');
 assert.ok(
   !readdirSync(resolve(root, "node_modules/.pnpm")).some((p) =>
     p.startsWith("three@"),
@@ -77,8 +84,22 @@ import {registerScatter} from '@cleverfengliang/it/scatter'
 import {registerRecordTable} from '@cleverfengliang/it/record-table'
 import {registerLinkedAnalysis} from '@cleverfengliang/it/linked-analysis'
 import {registerRecursion} from '@cleverfengliang/it/recursion'
+import {registerSignal} from '@cleverfengliang/it/signal'
+import {registerBranch} from '@cleverfengliang/it/branch'
+import {registerExpression} from '@cleverfengliang/it/expression'
+import {registerLoop} from '@cleverfengliang/it/loop'
 import {validateInput} from '@cleverfengliang/it/contracts'
+for (const [name, register] of Object.entries({
+  signal:registerSignal, branch:registerBranch, expression:registerExpression, loop:registerLoop
+})) {
+  if (customElements.get('edu-'+name)) throw Error('unexpected registration '+name)
+  register()
+  register()
+  if (!customElements.get('edu-'+name)) throw Error('missing '+name)
+}
+if (customElements.get('edu-binary')) throw Error('unrelated panel')
 register2D()
+if (!customElements.get('edu-binary')) throw Error('register2D compatibility')
 registerRecursion()
 registerScatter()
 registerRecordTable()
@@ -91,6 +112,14 @@ write(
   "host.ts",
   `import type {ComponentInput} from '@cleverfengliang/it/contracts'
 import {register2D} from '@cleverfengliang/it'
+import {registerSignal} from '@cleverfengliang/it/signal'
+import {registerBranch} from '@cleverfengliang/it/branch'
+import {registerExpression} from '@cleverfengliang/it/expression'
+import {registerLoop} from '@cleverfengliang/it/loop'
+registerSignal()
+registerBranch()
+registerExpression()
+registerLoop()
 register2D()
 const v: ComponentInput<'edu-signal'>={version:1,id:'a',kind:'edu-signal',config:{},data:{hz:5}}
 console.log(v)`,
@@ -151,6 +180,10 @@ try {
           await page.locator("edu-signal").evaluate((el) => el.data.hz),
           5,
         );
+        await page.goto(server.resolvedUrls.local[0] + "single.html");
+        await page.locator("edu-binary").waitFor();
+        assert.equal(await page.locator("edu-binary [data-edu-error]").count(), 0);
+        assert.equal(await page.evaluate(() => !!customElements.get("edu-signal")), false);
       } else {
         await page.locator("edu-sorter canvas").waitFor();
         assert.ok(await page.locator("edu-sorter").evaluate((el) => !!el.draw));

@@ -1,5 +1,5 @@
 import { html } from "lit";
-import { Panel } from "./base";
+import { Panel, register } from "./base";
 import { loop, whileLoop, type LoopFrame, type Cell } from "./kernels";
 import { renderLegend } from "./tokens";
 
@@ -152,4 +152,8 @@ ${this.code().map((line, i) => html`<div class=${i === f.line ? "active" : ""}>$
     const out = this.renderRoot.querySelector("output[aria-label]");
     if (out) out.scrollTop = out.scrollHeight;
   }
+}
+
+export function registerLoop() {
+  register("edu-loop", Loops);
 }

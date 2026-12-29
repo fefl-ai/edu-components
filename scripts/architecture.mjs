@@ -5,7 +5,8 @@ import { pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 import ts from "typescript";
 
-export function checkBundle(bytes, home = bytes) {
+export function checkBundle(bytes, home = bytes, files = 1) {
+  if (files > 9) throw Error("首页静态 JS 文件超过 9 个: " + files);
   if (home > 1150000) throw Error("展厅静态依赖超出 1150000 B: " + home);
   if (bytes > 145000)
     throw Error(`首屏静态 JS ${bytes} B 超过 145000 B，请检查同步依赖`);
@@ -63,6 +64,16 @@ export function checkRegistry(entries, guides, root = ".") {
     )
       throw Error("面板不在懒加载范围 " + file);
     sources.set(it, resolve(dir, file));
+    if (it.preview && it.subject !== "it")
+      throw Error("不支持独立预览路径 " + it.name);
+    if (it.subject === "it") {
+      const preview = it.preview ?? it;
+      const panel = pkg.exports["." + preview.path];
+      if (!panel || panel === pkg.exports["."])
+        throw Error("预览须提供单件入口 " + it.name);
+      if (it.preview)
+        sources.set({ ...it, ...it.preview }, resolve(dir, panel));
+    }
   }
   for (const guide of guides)
     for (const step of guide.steps)

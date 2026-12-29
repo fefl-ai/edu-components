@@ -12,6 +12,8 @@ export interface Definition {
   grades: string[];
   path: string;
   register: string;
+  // 仅在已发布包还没有单件入口时，为工作区预览指定子路径。
+  preview?: { path: string; register: string };
   general?: boolean;
   museum?: number;
   embedded?: boolean;

@@ -3,7 +3,7 @@ function formatValue(v: unknown) {
 }
 import { html, svg } from "lit";
 
-import { Panel, type Input } from "./base";
+import { Panel, register, type Input } from "./base";
 import { evaluateExpression, type ExprNode } from "./expression";
 import { renderLegend } from "./tokens";
 const defaults = ["a + b * 4", "(a + b) * 4"];
@@ -244,4 +244,8 @@ export class Expression extends Panel {
         </aside>
       </article>`;
   }
+}
+
+export function registerExpression() {
+  register("edu-expression", Expression);
 }

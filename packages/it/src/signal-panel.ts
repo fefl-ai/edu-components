@@ -1,7 +1,7 @@
 import { html } from "lit";
 import { Panel, register } from "./base";
 import { WavePanel } from "./waveform";
-import { waveform, periodic, folded, sample } from "./kernels";
+import { waveform, periodic, folded, sample } from "./signal-kernel";
 import { renderLegend } from "./tokens";
 
 type Fields = Panel["fields"];

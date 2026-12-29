@@ -1,5 +1,28 @@
 # EduKit 组件使用卡与本地验证记录
 
+## EDGE02 信息科技按需接入
+
+展示站可从 `#binary`、`#signal` 等地址直接进入实验台。单件按其子路径加载。数据联动分析会同时注册散点与记录表，数据清洗和关联分析会同时注册记录表。已有宿主继续调用 `register2D()` 可以一次注册全部 28 个 2D 标签。
+
+以下四个子路径仅在本次工作区源码和本地打包产物中验证，尚未发布。信号数字化使用 `@cleverfengliang/it/signal` 的 `registerSignal`，表达式求值使用 `/expression` 的 `registerExpression`，条件分支使用 `/branch` 的 `registerBranch`，循环调试使用 `/loop` 的 `registerLoop`。注册可重复调用，不改变输入、快照、交互和演示接口。
+
+```js
+// 使用本地打包的 it 与 core，页面保留一个条件分支实验台
+import { registerBranch } from "@cleverfengliang/it/branch"
+registerBranch()
+const panel = document.createElement("edu-branch")
+panel.input = {
+  version: 1, id: "branch-1", kind: "edu-branch",
+  config: { mode: "interactive" },
+  data: { x: 60, threshold: 60, scenario: 0 }
+}
+document.body.append(panel)
+```
+
+展示站给使用者复制的这四项示例暂时沿用已发布包的根入口。新版正式发布并核实包导出后，再把注册表中的 `preview` 路径和注册函数转为常规接入字段，更新兼容测试。参见[加载与验收](architecture.md#edge02-入口加载)。
+
+“复制给 AI”包含详情页同一份 ESM 注册与输入示例。独立宿主从包导出的 `@cleverfengliang/<学科>/manifest.json` 读取清单，按 `components[].tag` 查 `schema`。化学在数组中按 `kind` 查 `controls`。候选组件额外标注仓库内的源码清单。校验错误通过组件的 `edu:error` 事件和错误卡定位。浏览器没有剪贴板权限时会自动切到 AI 选件提示词并选中全文，按 Ctrl+C 即可复制。
+
 ## ARCH02 展示站接入维护
 
 [架构与门禁](architecture.md)列出新增组件流程、依赖边界、验证方式与预算。非化学组件在 [注册中心](../gallery/registry.json) 维护展示信息、注册函数、路径和学段。化学沿用实验表。探究导览使用组件名引用，门禁检查引用是否有效。
@@ -8,7 +31,7 @@
 
 [目录](../gallery/catalog.ts) 由注册中心派生，[接入配置](../gallery/integration.ts) 负责预览和代码示例。默认从对应学科的 `examples.json` 取 data，课堂专用数据写入 `classroomData`，化学实验沿用空对象。预览和复制示例共用当次生成的输入，重新进入详情时复制一份独立数据。
 
-[加载器](../gallery/load-panel.ts) 负责 Vite 动态导入和浏览器注册。信息科技与化学保留专用入口。运行 `node --experimental-strip-types --test tests/gallery.mjs` 可在无 DOM 环境检查目录、包导出路径、示例一致性和实例隔离。交互、演示与实际挂载仍由浏览器测试覆盖。
+[加载器](../gallery/load-panel.ts) 负责 Vite 动态导入和浏览器注册。化学保留专用入口。运行 `node --experimental-strip-types --test tests/gallery.mjs` 可在无 DOM 环境检查目录、包导出路径、示例一致性和实例隔离。交互、演示与实际挂载仍由浏览器测试覆盖。
 
 ## LAB02 空间关系与运动转换
 

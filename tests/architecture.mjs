@@ -51,6 +51,17 @@ test("禁止入口静态加载面板、跨层依赖和超预算", () => {
   );
   assert.throws(() => checkBundle(500000));
   assert.throws(() => checkBundle(120000, 3000000));
+  assert.throws(() => checkBundle(120000, 940000, 10), /静态 JS 文件/);
+});
+test("信息科技预览必须使用有效的单件入口，不能捎带整个学科包", () => {
+  const it = entries.find((entry) => entry.name === "signal");
+  for (const preview of [
+    undefined,
+    { path: "/missing", register: "registerSignal" },
+    { path: "/signal", register: "missing" },
+  ]) {
+    assert.throws(() => checkRegistry([{ ...it, preview }], []));
+  }
 });
 test("共享几何、材质、实例缓冲和反射目标仅释放一次，保留外部贴图", () => {
   const g = new T.BoxGeometry(),

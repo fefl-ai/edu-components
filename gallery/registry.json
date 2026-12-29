@@ -13,7 +13,11 @@
       "senior"
     ],
     "path": "",
-    "register": "register2D"
+    "register": "register2D",
+    "preview": {
+      "path": "/signal",
+      "register": "registerSignal"
+    }
   },
   {
     "name": "sorter",
@@ -46,7 +50,11 @@
       "senior"
     ],
     "path": "",
-    "register": "register2D"
+    "register": "register2D",
+    "preview": {
+      "path": "/expression",
+      "register": "registerExpression"
+    }
   },
   {
     "name": "branch",
@@ -62,7 +70,11 @@
       "senior"
     ],
     "path": "",
-    "register": "register2D"
+    "register": "register2D",
+    "preview": {
+      "path": "/branch",
+      "register": "registerBranch"
+    }
   },
   {
     "name": "loop",
@@ -77,7 +89,11 @@
       "senior"
     ],
     "path": "",
-    "register": "register2D"
+    "register": "register2D",
+    "preview": {
+      "path": "/loop",
+      "register": "registerLoop"
+    }
   },
   {
     "name": "linked-analysis",

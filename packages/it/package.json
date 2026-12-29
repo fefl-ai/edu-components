@@ -8,6 +8,10 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./signal": "./src/signal-panel.ts",
+    "./expression": "./src/expression-panel.ts",
+    "./branch": "./src/branch-panel.ts",
+    "./loop": "./src/loop-panel.ts",
     "./sorter": "./src/sorter.ts",
     "./scenes-3d": "./src/scenes-3d.ts",
     "./waveform": "./src/waveform.ts",

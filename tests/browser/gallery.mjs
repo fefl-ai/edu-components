@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {entries} from "../../gallery/catalog.ts";
+import { checkDeepLinks, checkParallel } from "./startup.mjs";
 import { checkControls } from "../controls.mjs";
 import { checkQa } from "../qa.mjs";
 export async function checkGallery({page, open, galleryTimeout, server, browser, latest, newLabs}) {
@@ -7,23 +8,16 @@ export async function checkGallery({page, open, galleryTimeout, server, browser,
   assert.equal(await page.locator("#mode-sandbox,#mode-corridor,#corridor-canvas").count(),0);
   const exhibit = page.locator("#museum-canvas canvas");
   await exhibit.waitFor({timeout:galleryTimeout});
+  const startup=await page.evaluate(()=>performance.getEntriesByType("resource")
+    .filter(r=>r.name.endsWith(".js")).map(r=>r.name));
+  assert.ok(startup.length<=10,"首屏 JS 请求超出预算 "+startup.join(","));
+  assert.equal(new Set(startup).size,startup.length,"预加载不得导致重复下载");
   assert.equal(await page.locator("#fx-bg").count(), 0, "no animation on a permanently hidden canvas");
   assert.equal(await page.locator("#cards *").count(), 0, "keep the closed catalog off the startup path");
   assert.ok(await page.evaluate(names => names.every(n => !customElements.get("edu-"+n)),newLabs),
     "The museum should not register all subject panels at startup");
-  const standalone = await browser.newPage();
-  for (const [name, unrelated] of [
-    ["signal", "linked-analysis"], ["math-cylinder", "math-section"],
-    ["tech-control", "tech-crank"], ["phy-circuit", "phy-field"],
-    ["sci-heat", "sci-moon"], ["geo-climate", "geo-seasons"],
-  ]) {
-    await standalone.goto(server.resolvedUrls.local[0] + "#" + name);
-    await standalone.locator("edu-" + name).waitFor();
-    assert.equal(await standalone.evaluate(id => !!customElements.get("edu-" + id), unrelated), false,
-      name + " should not register unrelated panels");
-    assert.equal(await standalone.locator("#cards *").count(), 0);
-  }
-  await standalone.close();
+  await checkParallel(browser, server.resolvedUrls.local[0], galleryTimeout);
+  await checkDeepLinks(browser, server.resolvedUrls.local[0], galleryTimeout);
   // A blocked WebGL context must leave each new panel usable without a canvas.
   const fallback = await browser.newPage();
   await fallback.addInitScript(() => {
@@ -313,7 +307,8 @@ export async function checkGallery({page, open, galleryTimeout, server, browser,
   );
   await page.locator("#lesson-close").click();
   await open("expression");
-  await open("signal");
+  // 页面重载后，后面的独立实例检查需要先分别注册三个基础件。
+  for (const name of ["parameter", "playback", "waveform"]) await open(name);
   await page.setViewportSize({ width: 1100, height: 840 });
   await open("signal");
   page.setDefaultTimeout(15000);

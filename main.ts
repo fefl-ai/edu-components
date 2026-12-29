@@ -208,20 +208,6 @@ el("theme").onclick = () => {
   preview.classList.toggle("alt");
   applyPreviewTheme();
 };
-el("copy").onclick = async () => {
-  const code = el("snippet");
-  try {
-    await navigator.clipboard.writeText(code.textContent ?? "");
-    el("copy").textContent = "已复制";
-  } catch {
-    const r = document.createRange();
-    r.selectNodeContents(code);
-    const s = getSelection();
-    s?.removeAllRanges();
-    s?.addRange(r);
-    el("copy").textContent = "请手动复制";
-  }
-};
 let codeSnippets: Record<"esm" | "npm" | "ai", string> = { esm: "", npm: "", ai: "" };
 let activeCodeTab: "esm" | "npm" | "ai" = "esm";
 const codeTabButtons = Array.from(
@@ -233,6 +219,7 @@ function renderCodeTab() {
   );
   el("snippet").textContent = codeSnippets[activeCodeTab] ?? "";
   el("copy").textContent = "复制代码";
+  el("copy-ai").textContent = "复制给 AI 的提示词";
 }
 codeTabButtons.forEach((btn) =>
   btn.addEventListener("click", () => {
@@ -245,14 +232,30 @@ const GRADE_LABELS: Record<string, string> = {
   junior: "初中",
   senior: "高中",
 };
-el("copy-ai").onclick = async () => {
+async function copySnippet(ai: boolean) {
+  const source = codeSnippets;
+  const tab = activeCodeTab;
+  const button = el(ai ? "copy-ai" : "copy");
   try {
-    await navigator.clipboard.writeText(codeSnippets.ai);
-    el("copy-ai").textContent = "已复制提示词";
+    await navigator.clipboard.writeText(source[ai ? "ai" : tab]);
+    if (source === codeSnippets && tab === activeCodeTab)
+      button.textContent = ai ? "已复制提示词" : "已复制";
   } catch {
-    el("copy-ai").textContent = "请手动复制代码";
+    if (source !== codeSnippets || tab !== activeCodeTab) return;
+    if (ai) {
+      activeCodeTab = "ai";
+      renderCodeTab();
+    }
+    const range = document.createRange();
+    range.selectNodeContents(el("snippet"));
+    const selection = getSelection();
+    selection?.removeAllRanges();
+    selection?.addRange(range);
+    button.textContent = ai ? "请手动复制提示词" : "请手动复制";
   }
-};
+}
+el("copy").onclick = () => copySnippet(false);
+el("copy-ai").onclick = () => copySnippet(true);
 let disposeLesson: (() => void) | undefined;
 let revision = 0;
 let scroll = 0;
@@ -304,8 +307,6 @@ async function route() {
   const next = entries[(i + 1) % entries.length];
   el("next").textContent = next.title + " →";
   el("next").setAttribute("href", "#" + next.name);
-  el("copy").textContent = "复制代码";
-  el("copy-ai").textContent = "复制给 AI 的提示词";
   document.querySelector("details")!.open = false;
   const hasModel3D = has3D(it);
   const { pkg, input, snippets } = integrationFor(it);

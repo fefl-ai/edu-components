@@ -130,12 +130,15 @@ document.body.append(component)`;
     : hasModel3D
       ? `# 安装组件包与 3D 运行时依赖\nnpm install ${pkg} three@0.180.0\n\n# 或使用 pnpm\npnpm add ${pkg} three@0.180.0`
       : `# 安装零 Three.js 依赖的 2D 组件包\nnpm install ${pkg}\n\n# 或使用 pnpm\npnpm add ${pkg}`;
-  const ai = `${availability}请使用 ${pkg} 中的 <${it.tag}> 组件（${it.title}）制作一页可交互教学页面：
-- ${hasModel3D ? "包含 3D 视图，运行环境需安装 three@0.180.0 并支持 WebGL2" : "为 2D 实验台，不提供 3D 视图"}；
-- 先读取 packages/${it.subject}/manifest.json 校验字段范围；
-- 校验失败时请检查组件顶部 [data-edu-error] 错误卡和 console.warn 的 hint 字段自修正；
-- 最小合法示例 input：
-${JSON.stringify(input, null, 2)}`;
+  const lookup = chemistry
+    ? "在数组中按 kind 找到对应实验，按 controls 校验参数范围和步长。"
+    : "在 components 中按 tag 找到对应组件，按 schema 校验输入。";
+  const ai = `请使用 <${it.tag}>（${it.title}）制作可交互教学页面。
+${it.candidate ? `该组件是工作区候选，请使用当前源码或本地打包产物。源码清单位于 packages/${it.subject}/manifest.json。\n` : ""}先核对宿主中安装的包版本和导出路径。读取 ${pkg}/manifest.json，${lookup}
+若找不到标签或注册入口，请先核对包版本。设置 input 前监听组件的 edu:error 事件，依据 detail.payload 和 [data-edu-error] 提示修正输入。
+以下示例中的 id 在同一宿主内须唯一。
+
+${esmCode}`;
   return {
     pkg,
     path,
